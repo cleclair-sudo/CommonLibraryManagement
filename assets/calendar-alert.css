@@ -1,0 +1,89 @@
+.calsys-alert {
+    /* em padding so the banner grows with the chosen text size */
+    padding: 0.7em 1.1em;
+    line-height: 1.4;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.calsys-alert-stack {
+    /* front-page hero headers often overlap the top of the body, so paint above them */
+    position: relative;
+    z-index: 99990;
+}
+
+body > #calsys-alert {
+    width: var(--calsys-alert-width, 100%);
+    max-width: var(--calsys-alert-width, 100%);
+    min-width: 0;
+    contain: inline-size;
+    overflow-x: clip;
+    margin: 0;
+    margin-left: var(--calsys-alert-offset, 0px);
+    box-sizing: border-box;
+    padding: 0;
+}
+
+.calsys-alert a {
+    color: inherit;
+    text-decoration: underline;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.calsys-alert-sticky {
+    position: sticky;
+    top: 0;
+}
+
+/* leave room for the admin bar when staff are logged in */
+body.admin-bar .calsys-alert-sticky {
+    top: 32px;
+}
+
+@media screen and (max-width: 782px) {
+    body.admin-bar .calsys-alert-sticky {
+        top: 46px;
+    }
+}
+
+/* admin page preview + preset pickers */
+.calsys-alert-preview {
+    margin: 12px 0;
+    max-width: 800px;
+}
+
+.calsys-alert-preview .calsys-alert {
+    position: static;
+}
+
+.calsys-alert-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 16px;
+    margin-bottom: 8px;
+}
+
+.calsys-alert-preset input[type="color"] {
+    width: 48px;
+    height: 32px;
+    padding: 2px;
+    cursor: pointer;
+}
+
+.calsys-alert-options {
+    margin: 16px 0;
+}
+
+.calsys-alert-options > summary {
+    padding: 4px 0;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}

@@ -1,0 +1,1563 @@
+.calsys-events,
+.calsys-calendar-widget,
+.calsys-room-request {
+    --calsys-border: #d7dce2;
+    --calsys-accent: #1d5f8a;
+    --calsys-ink: #1f2933;
+    --calsys-muted: #596675;
+    color: inherit;
+}
+
+.calsys-calendar-widget {
+    margin-block: 1.5rem;
+}
+
+.calsys-room-availability:not(:empty) {
+    background: #fff8e6;
+    border-left: 4px solid #b7791f;
+    color: #49320b;
+    margin: 0.5rem 0;
+    padding: 0.7rem 0.9rem;
+}
+
+.calsys-access-links {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    margin-bottom: 0.6rem;
+}
+
+.calsys-access-links a {
+    color: var(--calsys-accent, #1d5f8a);
+    font-size: 0.9rem;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.calsys-access-status {
+    color: var(--calsys-muted, #596675);
+    font-size: 0.85rem;
+}
+
+.calsys-access-links a:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-calendar-widget-events {
+    --calsys-accent: #1d5f8a;
+}
+
+.calsys-calendar-widget-rooms {
+    --calsys-accent: #99500b;
+}
+
+.calsys-calendar-widget-staff {
+    --calsys-accent: #59458d;
+}
+
+.calsys-calendar {
+    --calsys-border: #d7dce2;
+    --calsys-accent: #1d5f8a;
+    --calsys-event: #1d5f8a;
+    --calsys-room: #99500b;
+    --calsys-staff: #59458d;
+    margin: 0 0 2rem;
+    width: 100%;
+}
+
+.calsys-calendar-heading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.calsys-calendar-heading h2 {
+    margin: 0;
+}
+
+.calsys-calendar-navigation {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+}
+
+.calsys-calendar-navigation a {
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.25rem;
+    display: inline-block;
+    padding: 0.4rem 0.65rem;
+    text-decoration: none;
+}
+
+.calsys-print-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem;
+}
+
+.calsys-calendar-toolbar {
+    align-items: center;
+    background: #f3f7f9;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    padding: 0.65rem;
+}
+
+.calsys-calendar-toolbar button,
+.calsys-calendar-toolbar a {
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.5rem;
+    box-sizing: border-box;
+    color: var(--calsys-ink, #1f2933);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    gap: 0.45rem;
+    justify-content: center;
+    line-height: 1.3;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    text-decoration: none;
+    width: auto;
+}
+
+.calsys-calendar-toolbar button:hover,
+.calsys-calendar-toolbar a:hover {
+    background: #e8f1f8;
+    border-color: var(--calsys-accent, #1d5f8a);
+}
+
+.calsys-calendar-toolbar button:focus-visible,
+.calsys-calendar-toolbar a:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-calendar-toolbar .calsys-access-links {
+    flex-wrap: wrap;
+    margin: 0 0 0 auto;
+}
+
+.calsys-calendar-toolbar .calsys-access-icon {
+    padding: 0.55rem;
+    min-width: 44px;
+}
+
+.calsys-toolbar-icon {
+    flex-shrink: 0;
+    height: 20px;
+    width: 20px;
+}
+
+.calsys-print-page {
+    color: #000;
+    font: 10pt/1.35 sans-serif;
+    margin: 1.5rem;
+}
+
+.calsys-print-page h1 {
+    font-size: 18pt;
+    margin: 0;
+}
+
+.calsys-print-page .calsys-print-period {
+    font-size: 12pt;
+    margin: 0.25rem 0 1rem;
+}
+
+.calsys-print-page .calsys-calendar-table {
+    min-width: 0;
+}
+
+.calsys-print-page .calsys-calendar-table caption {
+    display: none;
+}
+
+.calsys-print-page .calsys-calendar-table th,
+.calsys-print-page .calsys-calendar-day {
+    border: 1px solid #777;
+    height: auto;
+    padding: 0.25rem;
+}
+
+.calsys-print-page .calsys-calendar-day {
+    min-height: 0;
+}
+
+.calsys-print-page .calsys-print-month .calsys-calendar-day {
+    height: 0.75in;
+}
+
+.calsys-print-page .calsys-print-week .calsys-calendar-day {
+    height: 2in;
+}
+
+.calsys-print-page .calsys-calendar-day.is-today {
+    box-shadow: none;
+}
+
+.calsys-print-page .calsys-calendar-entry {
+    background: none;
+    border-left: 0;
+    break-inside: avoid;
+    color: #000;
+    font-size: 9pt;
+    padding: 0;
+}
+
+.calsys-print-page .calsys-print-event {
+    border-top: 1px solid #aaa;
+    break-inside: avoid;
+    padding: 0.5rem 0;
+}
+
+.calsys-print-page .calsys-print-event h2 {
+    font-size: 12pt;
+    margin: 0;
+}
+
+.calsys-print-page .calsys-print-event p {
+    margin: 0.2rem 0;
+}
+
+.calsys-category-filter {
+    background: #f7f9fb;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.75rem;
+    display: grid;
+    gap: 0.35rem 0.8rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin: 0 0 0.6rem;
+    padding: 0.45rem 0.7rem;
+}
+
+.calsys-filter-groups {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.calsys-filter-groups > .calsys-category-filter-options {
+    flex: 1 1 14rem;
+}
+
+.calsys-category-filter-options legend {
+    margin-bottom: 0.2rem;
+}
+
+.calsys-category-filter .screen-reader-text {
+    clip: rect(1px, 1px, 1px, 1px);
+    clip-path: inset(50%);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+
+.calsys-filter-navigation {
+    align-self: start;
+    display: grid;
+    gap: 0.35rem;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    min-width: 0;
+}
+
+.calsys-category-filter .calsys-calendar-navigation {
+    gap: 0.35rem;
+    justify-content: space-between;
+}
+
+.calsys-category-filter .calsys-calendar-navigation a {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    line-height: 1;
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    padding: 0.25rem;
+}
+
+.calsys-category-filter .calsys-calendar-navigation > span {
+    white-space: nowrap;
+}
+
+.calsys-category-filter-options {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.calsys-category-filter-options legend {
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0;
+}
+
+.calsys-category-filter-help {
+    color: var(--calsys-muted, #596675);
+    font-size: 0.85rem;
+    margin: 0.15rem 0 0.4rem;
+}
+
+.calsys-category-checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.calsys-category-choice {
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 0.4rem;
+    line-height: 1.2;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.9rem;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.calsys-category-choice:has(input:checked) {
+    background: #e8f1f8;
+    border-color: var(--calsys-accent, #1d5f8a);
+    color: var(--calsys-accent, #1d5f8a);
+    font-weight: 650;
+}
+
+.calsys-category-choice input {
+    accent-color: var(--calsys-accent, #1d5f8a);
+    margin: 0;
+}
+
+.calsys-category-choice:focus-within {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-category-filter-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+}
+
+.calsys-category-filter .calsys-view-switcher {
+    border: 0;
+    gap: 0.35rem;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+}
+
+.calsys-group-filter-help {
+    color: var(--calsys-muted, #596675);
+    font-size: 0.85rem;
+    margin: 0.15rem 0 0.4rem;
+}
+
+.calsys-series-selection {
+    background: #f7f9fb;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.25rem;
+    margin: 0.75rem 0;
+    overflow: hidden;
+}
+
+.calsys-registration-dialog .calsys-action-card > .calsys-series-selection,
+.calsys-registration-dialog .calsys-action-card > .calsys-series-error {
+    margin: 1rem 1.5rem;
+}
+
+.calsys-series-selection summary {
+    color: var(--calsys-ink, #1f2933);
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0.85rem 1rem;
+}
+
+.calsys-series-selection summary:focus-visible {
+    outline: 2px solid var(--calsys-accent, #1d5f8a);
+    outline-offset: -2px;
+}
+
+.calsys-series-content {
+    border-top: 1px solid var(--calsys-border, #d7dce2);
+    padding: 0.75rem 1rem 1rem;
+}
+
+.calsys-series-help,
+.calsys-series-date,
+.calsys-series-status {
+    color: var(--calsys-muted, #596675);
+    font-size: 0.875rem;
+}
+
+.calsys-series-help {
+    margin: 0 0 0.75rem;
+}
+
+.calsys-form .calsys-series-select-all {
+    margin: 0 0 0.75rem;
+}
+
+.calsys-series-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.calsys-series-list li {
+    background: #fff;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-bottom: 0;
+    margin: 0;
+}
+
+.calsys-series-list li:last-child {
+    border-bottom: 1px solid var(--calsys-border, #d7dce2);
+}
+
+.calsys-form .calsys-series-list .calsys-checkbox-label,
+.calsys-series-event {
+    align-items: flex-start;
+    padding: 0.7rem 0.8rem;
+}
+
+.calsys-form .calsys-series-list .calsys-checkbox-label input {
+    margin-top: 0.2rem;
+}
+
+.calsys-series-date,
+.calsys-series-status {
+    display: block;
+    font-weight: 400;
+}
+
+.calsys-category-filter-actions button,
+.calsys-print-actions button {
+    background: var(--calsys-accent, #1d5f8a);
+    border: 1px solid var(--calsys-accent, #1d5f8a);
+    border-radius: 0.35rem;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    min-height: 2rem;
+    padding: 0.3rem 0.6rem;
+    width: auto;
+}
+
+.calsys-category-filter-actions button:focus-visible,
+.calsys-print-actions button:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-category-filter-actions button {
+    background: #fff;
+    border-color: var(--calsys-border, #d7dce2);
+    border-radius: 0.5rem;
+    color: var(--calsys-ink, #1f2933);
+    font-weight: 600;
+    min-height: 2rem;
+    padding: 0.25rem 0.65rem;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.calsys-category-filter-actions button[type="submit"] {
+    background: #e8f1f8;
+    border-color: #b7cddd;
+    color: #174b6d;
+}
+
+.calsys-category-filter-actions button:hover {
+    background: #e8f1f8;
+    border-color: var(--calsys-accent, #1d5f8a);
+}
+
+.calsys-category-filter-actions a {
+    color: var(--calsys-accent, #1d5f8a);
+    font-size: 0.9rem;
+    text-underline-offset: 0.15em;
+}
+
+.calsys-view-switcher {
+    align-items: center;
+    border-top: 1px solid var(--calsys-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+}
+
+.calsys-view-options {
+    background: #e8edf2;
+    border-radius: 0.55rem;
+    display: inline-flex;
+    gap: 0.2rem;
+    padding: 0.2rem;
+}
+
+.calsys-view-options a {
+    border-radius: 0.4rem;
+    color: var(--calsys-ink);
+    font-weight: 600;
+    padding: 0.45rem 0.85rem;
+    text-decoration: none;
+}
+
+.calsys-view-options a[aria-current="page"] {
+    background: #fff;
+    box-shadow: 0 1px 3px #0002;
+    color: var(--calsys-accent);
+}
+
+.calsys-category-filter .calsys-view-options a {
+    align-items: center;
+    display: inline-flex;
+    line-height: 1.2;
+    min-height: 1.75rem;
+    padding: 0.2rem 0.6rem;
+}
+
+.calsys-view-options a:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-calendar-entry-category,
+.calsys-event-category {
+    color: var(--calsys-muted, #596675);
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.calsys-calendar-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+}
+
+.calsys-calendar-table {
+    border-collapse: collapse;
+    min-width: 42rem;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.calsys-calendar-table th,
+.calsys-calendar-day {
+    border: 1px solid var(--calsys-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.calsys-calendar-table th {
+    background: #f4f6f8;
+    padding: 0.55rem;
+}
+
+.calsys-calendar-day {
+    height: 8rem;
+    padding: 0.4rem;
+    width: 14.285%;
+}
+
+.calsys-calendar-day.is-outside-month {
+    background: #f8f9fa;
+    color: #707780;
+}
+
+.calsys-calendar-day.is-today {
+    box-shadow: inset 0 0 0 2px var(--calsys-accent);
+}
+
+.calsys-calendar-date {
+    display: inline-block;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+}
+
+.calsys-date-mobile {
+    display: none;
+}
+
+.calsys-view-day .calsys-calendar-table {
+    min-width: 0;
+}
+
+.calsys-view-day .calsys-calendar-day {
+    width: 100%;
+}
+
+.calsys-day-action,
+.calsys-entry-action {
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 0.3rem;
+    color: var(--calsys-accent);
+    cursor: pointer;
+    display: inline-block;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.25;
+    margin: 0.1rem 0.15rem 0.25rem 0;
+    padding: 0.22rem 0.4rem;
+    text-decoration: none;
+}
+
+.calsys-day-action:hover,
+.calsys-entry-action:hover {
+    background: var(--calsys-accent);
+    color: #fff;
+    text-decoration: none;
+}
+
+.calsys-day-action:focus-visible,
+.calsys-entry-action:focus-visible,
+.calsys-form button:focus-visible,
+.calsys-form input:focus-visible,
+.calsys-form select:focus-visible,
+.calsys-form textarea:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-calendar-entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.calsys-calendar-entry {
+    border-left: 3px solid var(--calsys-event);
+    background: #edf5fa;
+    background: color-mix(in srgb, var(--calsys-entry-color, var(--calsys-event)) 12%, white);
+    border-radius: 0.15rem;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    margin: 0 0 0.15rem;
+    overflow-wrap: anywhere;
+    padding: 0.15rem 0.25rem;
+}
+
+.calsys-calendar-entry.is-room {
+    border-left-color: var(--calsys-entry-color, var(--calsys-room));
+}
+
+.calsys-calendar-entry.is-staff-meeting {
+    border-left-color: var(--calsys-entry-color, var(--calsys-staff));
+}
+
+.calsys-calendar-entry[class*="is-staff-"] {
+    border-left-color: var(--calsys-entry-color, var(--calsys-staff));
+}
+
+.calsys-calendar-entry-time,
+.calsys-calendar-entry-title,
+.calsys-calendar-entry-detail {
+    display: block;
+}
+
+.calsys-calendar-entry-time::after {
+    content: "";
+}
+
+.calsys-room-equipment summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.calsys-equipment-fields {
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.3rem;
+    margin: 0.5rem 0;
+    padding: 0.75rem;
+}
+
+.calsys-equipment-fields label {
+    align-items: center;
+    display: flex;
+    gap: 0.6rem;
+    justify-content: space-between;
+    margin: 0.4rem 0;
+}
+
+.calsys-equipment-fields input[type="number"] {
+    width: 5rem;
+}
+
+.calsys-event-title-link {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--calsys-accent);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+    padding: 0;
+    text-align: left;
+    text-decoration: underline;
+}
+
+.calsys-event-title-link:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-staff-details-link {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    line-height: inherit;
+    padding: 0;
+    text-align: left;
+    width: 100%;
+}
+
+.calsys-staff-details-link .calsys-calendar-entry-title {
+    color: var(--calsys-accent);
+    font-weight: 650;
+    text-decoration: underline;
+}
+
+.calsys-staff-details-link:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-staff-details-list {
+    margin: 0;
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.calsys-staff-details-list div {
+    margin: 0 0 0.75rem;
+}
+
+.calsys-staff-details-list dt {
+    font-weight: 700;
+}
+
+.calsys-staff-details-list dd {
+    margin: 0.1rem 0 0;
+    white-space: pre-wrap;
+}
+
+.calsys-calendar-entry-time {
+    font-weight: 700;
+}
+
+.calsys-calendar-entry-detail {
+    font-size: 0.9em;
+}
+
+.calsys-calendar-entry.is-event .calsys-calendar-entry-detail {
+    display: block;
+}
+
+.calsys-weekday-long {
+    display: none;
+}
+
+.calsys-privacy-note {
+    font-size: 0.9em;
+    font-weight: 400;
+}
+
+.calsys-event {
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.5rem;
+    margin: 0 0 1.5rem;
+    padding: 1.25rem;
+}
+
+.calsys-event-image,
+.calsys-event-detail-image img {
+    border-radius: 0.5rem;
+    display: block;
+    height: auto;
+    max-width: 100%;
+}
+
+.calsys-event-image {
+    margin-bottom: 1rem;
+}
+
+.calsys-event-detail-image {
+    margin: 0 1.5rem 1rem;
+}
+
+.calsys-event-detail-image img {
+    max-height: 24rem;
+    object-fit: cover;
+    width: 100%;
+}
+
+.calsys-event-image-field {
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.5rem;
+    margin: 0;
+    padding: 0.8rem;
+}
+
+.calsys-event-image-field legend {
+    font-weight: 650;
+    padding: 0 0.35rem;
+}
+
+.calsys-event-image-preview:not(:empty) {
+    margin-bottom: 0.75rem;
+}
+
+.calsys-event-image-preview-img {
+    border-radius: 0.35rem;
+    display: block;
+    height: auto;
+    max-height: 12rem;
+    max-width: 100%;
+    object-fit: cover;
+    width: auto;
+}
+
+.calsys-upcoming-events {
+    margin-block: 1.5rem;
+}
+
+.calsys-upcoming-events-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.calsys-upcoming-event-card {
+    background: #fff;
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.calsys-upcoming-event-image {
+    aspect-ratio: 4 / 3;
+    display: block;
+    height: auto;
+    object-fit: cover;
+    width: 100%;
+}
+
+.calsys-upcoming-event-content {
+    align-items: flex-start;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1rem;
+}
+
+.calsys-upcoming-event-content h3 {
+    font-size: 1.1rem;
+    margin: 0 0 0.5rem;
+}
+
+.calsys-upcoming-event-content p {
+    margin: 0 0 0.65rem;
+}
+
+.calsys-upcoming-event-content .calsys-upcoming-event-date {
+    color: var(--calsys-muted);
+    font-size: 0.88rem;
+}
+
+.calsys-upcoming-event-action {
+    background: var(--calsys-accent);
+    border: 1px solid var(--calsys-accent);
+    border-radius: 0.35rem;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+    margin-top: auto;
+    padding: 0.5rem 0.75rem;
+}
+
+.calsys-upcoming-event-action:hover,
+.calsys-upcoming-event-action:focus-visible {
+    filter: brightness(0.9);
+}
+
+.calsys-upcoming-event-action:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-event h2,
+.calsys-room-request h2,
+.calsys-action-card h2 {
+    margin-top: 0;
+}
+
+.calsys-action-card {
+    background: #fff;
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.85rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(20, 35, 50, 0.08);
+    margin: 1.5rem 0;
+    overflow: hidden;
+}
+
+.calsys-modal {
+    border: 0;
+    border-radius: 0.9rem;
+    box-sizing: border-box;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    max-width: min(42rem, calc(100vw - 2rem));
+    overflow-y: auto;
+    padding: 0;
+    width: 100%;
+}
+
+.calsys-modal[open],
+.calsys-modal.is-open {
+    bottom: auto;
+    display: block;
+    inset: 50% auto auto 50%;
+    left: 50%;
+    margin: 0;
+    position: fixed;
+    right: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 100000;
+}
+
+.calsys-modal.is-open {
+    box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.62);
+}
+
+.calsys-modal::backdrop {
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(2px);
+}
+
+.calsys-modal .calsys-action-card {
+    border: 0;
+    border-radius: 0.9rem;
+    box-shadow: none;
+    margin: 0;
+    overflow: visible;
+}
+
+.calsys-registration-dialog .calsys-event-description,
+.calsys-registration-dialog .calsys-registration-full {
+    margin: 1rem 1.5rem;
+}
+
+.calsys-registration-dialog .calsys-action-form {
+    padding-top: 0.5rem;
+}
+
+.calsys-dialog-title-row {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.calsys-dialog-title-row h2 {
+    margin: 0;
+}
+
+.calsys-dialog-close {
+    align-items: center;
+    background: transparent;
+    border: 1px solid #bcc6d0;
+    border-radius: 50%;
+    color: var(--calsys-ink, #1f2933);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 1.5rem;
+    height: 2.25rem;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    width: 2.25rem;
+}
+
+.calsys-dialog-close:focus-visible {
+    outline: 3px solid #f0ad4e;
+    outline-offset: 2px;
+}
+
+.calsys-action-card-heading {
+    background: linear-gradient(135deg, #f3f7fa, #fff);
+    border-bottom: 1px solid var(--calsys-border, #d7dce2);
+    padding: 1.25rem 1.5rem 1rem;
+}
+
+.calsys-action-card-heading p {
+    color: var(--calsys-muted, #596675);
+    margin-bottom: 0;
+}
+
+.calsys-action-kicker {
+    color: var(--calsys-accent, #1d5f8a);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+}
+
+.calsys-event-date {
+    font-weight: 600;
+}
+
+.calsys-form {
+    max-width: 100%;
+}
+
+.calsys-action-form {
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.calsys-form-grid {
+    display: grid;
+    gap: 0.9rem 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calsys-event-dialog,
+.calsys-room-dialog {
+    border-radius: 0.35rem;
+    max-width: min(48rem, calc(100vw - 2rem));
+}
+
+.calsys-event-dialog .calsys-action-card,
+.calsys-room-dialog .calsys-action-card {
+    border-radius: 0;
+}
+
+.calsys-event-dialog .calsys-action-card-heading,
+.calsys-room-dialog .calsys-action-card-heading {
+    background: #f7f9fb;
+}
+
+.calsys-event-dialog .calsys-dialog-close,
+.calsys-room-dialog .calsys-dialog-close {
+    border-radius: 0.25rem;
+}
+
+.calsys-form-section {
+    border-top: 1px solid var(--calsys-border, #d7dce2);
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+}
+
+.calsys-action-form > section.calsys-form-section:first-of-type {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.calsys-form-section h3 {
+    color: var(--calsys-ink, #1f2933);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 1rem;
+}
+
+.calsys-form-section fieldset {
+    border-radius: 0.2rem;
+    min-width: 0;
+}
+
+.calsys-event-options {
+    border: 1px solid var(--calsys-border, #d7dce2);
+    border-radius: 0.5rem;
+    margin-top: 1rem;
+    padding: 1rem;
+}
+
+.calsys-event-options > summary {
+    color: var(--calsys-ink, #1f2933);
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.calsys-event-options[open] > summary {
+    margin-bottom: 1rem;
+}
+
+.calsys-event-options > summary:focus-visible {
+    outline: 2px solid var(--calsys-accent, #1d5f8a);
+    outline-offset: 4px;
+}
+
+.calsys-event-dialog .calsys-form input,
+.calsys-event-dialog .calsys-form select,
+.calsys-event-dialog .calsys-form textarea,
+.calsys-room-dialog .calsys-form input,
+.calsys-room-dialog .calsys-form select,
+.calsys-room-dialog .calsys-form textarea {
+    border-radius: 0.2rem;
+}
+
+.calsys-form-grid p {
+    margin: 0;
+}
+
+.calsys-datetime-fields {
+    min-width: 0;
+}
+
+.calsys-datetime-fields label + label {
+    margin-top: 0.5rem;
+}
+
+.calsys-form-wide {
+    grid-column: 1 / -1;
+}
+
+.calsys-form label {
+    display: block;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.calsys-form input,
+.calsys-form select,
+.calsys-form textarea {
+    background-color: #fff;
+    border: 1px solid #bcc6d0;
+    border-radius: 0.4rem;
+    box-sizing: border-box;
+    display: block;
+    margin-top: 0.35rem;
+    max-width: 100%;
+    min-height: 2.8rem;
+    padding: 0.5rem;
+    width: 100%;
+}
+
+.calsys-form textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+.calsys-form label[hidden] {
+    display: none;
+}
+
+.calsys-registration-fields-editor {
+    border: 1px solid #d5dce3;
+    border-radius: 0.5rem;
+    margin: 0;
+    padding: 1rem;
+}
+
+.calsys-registration-fields-editor legend {
+    font-weight: 700;
+    padding: 0 0.35rem;
+}
+
+.calsys-registration-field-row {
+    align-items: end;
+    border-bottom: 1px solid #e1e6eb;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.8rem;
+}
+
+.calsys-registration-field-required {
+    align-items: center;
+    display: flex !important;
+    gap: 0.45rem;
+}
+
+.calsys-form .calsys-registration-field-required input {
+    margin: 0;
+    min-height: auto;
+    width: auto;
+}
+
+.calsys-form .calsys-registration-field-row > button {
+    justify-self: start;
+}
+
+.calsys-form .calsys-checkbox-label {
+    align-items: center;
+    display: flex;
+    gap: 0.55rem;
+}
+
+.calsys-form .calsys-checkbox-label input {
+    flex: 0 0 auto;
+    margin: 0;
+    min-height: auto;
+    width: auto;
+}
+
+.calsys-form button {
+    background: var(--calsys-accent);
+    border: 0;
+    border-radius: 0.25rem;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding: 0.6rem 1rem;
+}
+
+.calsys-form button:hover,
+.calsys-form button:focus {
+    filter: brightness(0.9);
+}
+
+.calsys-action-buttons {
+    align-items: center;
+    background: #fff;
+    border-top: 1px solid var(--calsys-border, #d7dce2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+    padding: 0.75rem 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+}
+
+.calsys-delete-form[hidden] {
+    display: none;
+}
+
+.calsys-delete-form {
+    border-top: 1px solid var(--calsys-border, #d7dce2);
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+}
+
+.calsys-delete-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.calsys-delete-form textarea {
+    border: 1px solid #bcc6d0;
+    border-radius: 0.2rem;
+    box-sizing: border-box;
+    display: block;
+    font: inherit;
+    margin-top: 0.35rem;
+    max-width: 100%;
+    padding: 0.5rem;
+    width: 100%;
+}
+
+.calsys-delete-button {
+    background: #a32929 !important;
+    border: 0;
+    border-radius: 0.4rem;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding: 0.6rem 1rem;
+}
+
+.calsys-delete-button:hover,
+.calsys-delete-button:focus-visible {
+    filter: brightness(0.9);
+}
+
+.calsys-delete-form p {
+    color: #5b2525;
+    font-size: 0.9em;
+    margin: 0.5rem 0 0;
+}
+
+.calsys-form .calsys-button-secondary {
+    background: #fff;
+    border: 1px solid #bcc6d0;
+    color: var(--calsys-ink, #1f2933);
+}
+
+.calsys-event-registration-list {
+    margin-top: 1.5rem;
+}
+
+.calsys-notice {
+    border-left: 4px solid var(--calsys-accent);
+    background: #f3f7fa;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+}
+
+.calsys-result-dialog {
+    max-width: min(32rem, calc(100vw - 2rem));
+}
+
+.calsys-result-dialog .calsys-action-card {
+    padding: 1.5rem;
+}
+
+.calsys-result-dialog h2 {
+    margin: 0 0 1rem;
+}
+
+.calsys-result-dialog .calsys-notice {
+    overflow-wrap: anywhere;
+}
+
+.calsys-message-dialog .calsys-action-card {
+    padding: 1.5rem;
+}
+
+.calsys-message-dialog h2 {
+    margin: 0 0 1rem;
+    color: var(--calsys-text, #333);
+}
+
+.calsys-message-dialog p {
+    margin: 0;
+    color: var(--calsys-text, #333);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.calsys-message-dialog .calsys-action-buttons {
+    margin-top: 1.5rem;
+    padding: 0;
+    border-top: 1px solid var(--calsys-border, #d7dce2);
+    background: transparent;
+}
+
+.calsys-result-close {
+    background: var(--calsys-accent, #1d5f8a);
+    border: 0;
+    border-radius: 0.25rem;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    min-height: 2.75rem;
+    padding: 0.6rem 1rem;
+}
+
+.calsys-result-close:focus-visible {
+    outline: 2px solid var(--calsys-accent, #1d5f8a);
+    outline-offset: 3px;
+}
+
+.calsys-admin-form {
+    max-width: 42rem;
+}
+
+.calsys-types-table input.regular-text {
+    max-width: 100%;
+}
+
+.calsys-types-table .wp-picker-container {
+    display: inline-block;
+}
+
+.calsys-inline-form {
+    display: inline-block;
+    margin-right: 0.25rem;
+}
+
+@media (min-width: 48rem) {
+    .calsys-calendar-day {
+        height: 9rem;
+        padding: 0.55rem;
+    }
+
+    .calsys-weekday-short {
+        display: none;
+    }
+
+    .calsys-weekday-long {
+        display: inline;
+    }
+}
+
+@media (max-width: 34rem) {
+    .calsys-public-calendar .calsys-calendar-heading {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .calsys-public-calendar .calsys-calendar-navigation {
+        gap: 0.35rem;
+        justify-content: space-between;
+        min-width: 0;
+    }
+
+    .calsys-public-calendar .calsys-calendar-heading h2 {
+        min-width: 0;
+    }
+
+    .calsys-public-calendar .calsys-calendar-navigation span {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .calsys-category-filter {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0.5rem 0.7rem;
+        margin: 0 0 0.5rem;
+    }
+
+    .calsys-filter-groups {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .calsys-filter-navigation {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: stretch;
+    }
+
+    .calsys-category-filter .calsys-calendar-navigation {
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .calsys-category-filter-actions {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .calsys-category-filter-options legend {
+        font-size: 0.85rem;
+    }
+
+    .calsys-category-checkboxes {
+        gap: 0.3rem;
+    }
+
+    .calsys-category-choice {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.85rem;
+        gap: 0.3rem;
+    }
+
+    .calsys-public-calendar .calsys-calendar-table,
+    .calsys-public-calendar .calsys-calendar-table tbody,
+    .calsys-public-calendar .calsys-calendar-table tr,
+    .calsys-public-calendar .calsys-calendar-day {
+        box-sizing: border-box;
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .calsys-public-calendar .calsys-calendar-table thead {
+        display: none;
+    }
+
+    .calsys-public-calendar .calsys-calendar-day {
+        height: auto;
+        margin-bottom: 0.4rem;
+        padding: 0.7rem;
+    }
+
+    .calsys-public-calendar .calsys-date-compact {
+        display: none;
+    }
+
+    .calsys-public-calendar .calsys-date-mobile {
+        display: inline;
+    }
+
+    .calsys-public-calendar .calsys-day-action,
+    .calsys-public-calendar .calsys-entry-action {
+        padding: 0.5rem 0.65rem;
+    }
+
+    .calsys-public-calendar .calsys-calendar-entry {
+        font-size: 0.9rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .calsys-upcoming-events-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calsys-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calsys-registration-field-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calsys-form-wide {
+        grid-column: auto;
+    }
+
+    .calsys-action-card-heading,
+    .calsys-action-form,
+    .calsys-staff-details-list {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}
+
+@media (min-width: 35rem) and (max-width: 54rem) {
+    .calsys-upcoming-events-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

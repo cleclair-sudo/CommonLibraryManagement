@@ -1,0 +1,159 @@
+.calsys-desk-page .calsys-desk-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.calsys-desk-page .calsys-desk-fields {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.calsys-desk-fields label,
+.calsys-desk-assignment > label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.calsys-desk-page input[type="text"],
+.calsys-desk-page select {
+    min-height: 38px;
+}
+
+.calsys-desk-page summary {
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#calsys-desk-roster {
+    display: block;
+    margin-top: 8px;
+    max-width: 360px;
+    width: 100%;
+}
+
+#calsys-desk-programs {
+    display: block;
+    width: 100%;
+}
+
+.calsys-desk-staff {
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0;
+    padding: 0;
+}
+
+.calsys-desk-staff legend {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.calsys-desk-staff label {
+    background: #edf4f5;
+    border: 1px solid #d5e1e4;
+    border-radius: 7px;
+    padding: 8px 12px;
+}
+
+.calsys-desk-staff label:has(input:checked) {
+    background: #dcefee;
+    border-color: #175c66;
+    color: #175c66;
+}
+
+.calsys-desk-assignment .calsys-desk-fields {
+    max-width: 420px;
+}
+
+@media screen and (min-width: 900px) {
+    .calsys-desk-assignment {
+        position: sticky;
+        top: 46px;
+        z-index: 5;
+        box-shadow: 0 4px 14px rgba(23, 51, 58, 0.1);
+    }
+}
+
+.calsys-desk-actions {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    padding: 16px 20px;
+}
+
+.calsys-desk-scroll {
+    overflow-x: auto;
+}
+
+.calsys-desk-table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 850px;
+}
+
+.calsys-desk-table th,
+.calsys-desk-table td {
+    border: 1px solid #d5e1e4;
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.calsys-desk-table th {
+    background: #edf4f5;
+    color: #17333a;
+    padding: 10px 5px;
+}
+
+.calsys-desk-table small {
+    color: #526372;
+    display: block;
+    font-size: 11px;
+    font-weight: normal;
+    margin-top: 4px;
+}
+
+.calsys-desk-cell {
+    background: #fff;
+    border: 0;
+    color: #646970;
+    cursor: pointer;
+    min-height: 58px;
+    padding: 9px 6px;
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.calsys-desk-cell.has-assignment {
+    background: #f0f8f7;
+    color: #175c66;
+}
+
+.calsys-desk-cell:hover,
+.calsys-desk-cell:focus-visible {
+    background: #dcefee;
+    outline: 2px solid #175c66;
+    outline-offset: -2px;
+}
+
+.calsys-desk-closed {
+    background: #f6f7f7;
+    color: #a7aaad;
+}
+
+.calsys-desk-page .is-error {
+    color: #b32d2e;
+}
+
+.calsys-desk-grid[hidden] {
+    display: none;
+}

@@ -538,12 +538,12 @@ function calsys_alert_preview_script() {
                 var prefix = 'alert_banners[' + i + ']';
                 if (!form.elements[prefix + '[enabled]'].checked) {
                     return;
-                });
+                }
                 enabled = true;
                 if (form.elements[prefix + '[message]'].value.trim()) {
                     box.appendChild(banner(i));
                 }
-            }
+            });
             if (!box.childElementCount) {
                 placeholder(enabled ? emptyText : offText);
             }

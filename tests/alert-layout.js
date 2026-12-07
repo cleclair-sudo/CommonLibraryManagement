@@ -84,4 +84,60 @@ assert.strictEqual(desktop.properties['--calsys-alert-width'], '1000px', 'Deskto
 assert.strictEqual(desktop.properties['--calsys-alert-offset'], '-8px');
 const aligned = layout({ rootWidth: 1000, innerWidth: 1015, barWidth: 1000 });
 assert.strictEqual(aligned.properties['--calsys-alert-width'], undefined, 'An aligned banner must not need a width override');
+
+const previewStart = source.indexOf('    (function() {', source.indexOf('function calsys_alert_preview_script()'));
+const previewEnd = source.indexOf('    </script>', previewStart);
+assert(previewStart >= 0 && previewEnd > previewStart, 'The alert editor script must be available');
+const previewScript = source.slice(previewStart, previewEnd).replace(/<\?php[\s\S]*?\?>/g, '{}');
+const listeners = {};
+const panels = [];
+const form = {
+    elements: { alert_count: { value: '0' } },
+    addEventListener(type, callback) { listeners[type] = callback; }
+};
+const list = {
+    querySelectorAll() { return panels; },
+    insertAdjacentHTML(position, html) {
+        const index = html.match(/data-index="(\d+)"/)[1];
+        const name = { focus() { name.focused = true; } };
+        const media = {};
+        const panel = {
+            dataset: { index },
+            querySelector(selector) { return selector === '.calsys-alert-name' ? name : media; },
+            remove() { panels.splice(panels.indexOf(panel), 1); }
+        };
+        panels.push(panel);
+        this.lastElementChild = panel;
+        form.elements['alert_banners[' + index + '][enabled]'] = { checked: false };
+    }
+};
+const box = {
+    childElementCount: 0,
+    set innerHTML(value) { this.childElementCount = 0; },
+    appendChild() { this.childElementCount++; }
+};
+const elements = {
+    'calsys-alert-form': form,
+    'calsys-alert-preview': box,
+    'calsys-alert-list': list,
+    'calsys-alert-template': { innerHTML: '<details data-index="__INDEX__"></details>' }
+};
+vm.runInNewContext(previewScript, {
+    window: { confirm() { return true; } },
+    document: {
+        getElementById(id) { return elements[id]; },
+        createElement() { return { appendChild() {} }; }
+    }
+});
+const add = { closest(selector) { return selector === '#calsys-alert-add' ? this : null; } };
+listeners.click({ target: add });
+assert.strictEqual(panels.length, 1, 'Adding a banner must insert a panel');
+assert.strictEqual(form.elements.alert_count.value, 1, 'Adding a banner must update the submitted count');
+const first = panels[0];
+const remove = { closest(selector) { return selector === '.calsys-alert-options' ? first : null; } };
+listeners.click({ target: { closest(selector) { return selector === '.calsys-alert-remove' ? remove : null; } } });
+assert.strictEqual(panels.length, 0, 'Removing a banner must remove its panel');
+assert.strictEqual(form.elements.alert_count.value, 0, 'Removing a banner must update the submitted count');
+listeners.click({ target: add });
+assert.strictEqual(panels[0].dataset.index, '1', 'A new banner must not reuse a removed panel index');
 console.log('Alert layout passed.');

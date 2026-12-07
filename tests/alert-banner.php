@@ -8,7 +8,10 @@ function __($value) { return $value; }
 function esc_attr__($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function esc_html_e($value) { echo esc_html($value); }
 function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function checked($value) { if ($value) { echo 'checked="checked"'; } }
+function selected($value, $current) { if ($value == $current) { echo 'selected="selected"'; } }
 function get_option($name, $default = false) { return $GLOBALS['alert_option'] ?? $default; }
 function absint($value) { return abs((int) $value); }
 function wp_timezone() { return new DateTimeZone('America/New_York'); }
@@ -110,6 +113,11 @@ expect(array_slice($settings['presets'], 0, 5) === $palette, 'Upgrading must pre
 expect(count($settings['presets']) === 6, 'The migrated palette must include a sixth usable preset');
 expect($settings['banners'][0] === calsys_alert_normalize_banner($alert_option), 'The existing banner must retain all of its settings');
 expect(count($settings['banners']) === 25 && !$settings['banners'][1]['enabled'] && !$settings['banners'][24]['enabled'], 'Upgrading must provide 25 slots without enabling new banners');
+expect($settings['banners'][0]['name'] === '', 'Existing banners must start with an empty internal name');
+ob_start();
+calsys_alert_banner_panel($settings, 0);
+$panel = ob_get_clean();
+expect(strpos($panel, '>Banner 1</summary>') !== false, 'Unnamed banners must retain their numbered labels');
 
 $alert_option = array(
     'sticky' => 1,
@@ -139,10 +147,26 @@ foreach (calsys_alert_settings()['banners'] as $i => $banner) {
     }
 }
 $post['alert_banners'][1]['message'] = 'Second notice';
+$post['alert_banners'][1]['name'] = 'Summer & reading';
 $parsed = calsys_alert_parse_settings($post);
 $expected = calsys_alert_settings();
 $expected['banners'][1]['message'] = 'Second notice';
+$expected['banners'][1]['name'] = 'Summer & reading';
 expect($parsed === $expected, 'Saving the form must preserve all banner fields and shared settings');
+ob_start();
+calsys_alert_banner_panel($parsed, 1);
+$panel = ob_get_clean();
+expect(strpos($panel, '>Summer &amp; reading</summary>') !== false, 'Saved names must appear escaped in banner labels');
+$saved_option = $alert_option;
+$alert_option = $parsed;
+expect(strpos(calsys_alert_markup(), 'Summer') === false, 'Internal names must not appear in public banners');
+$alert_option = $saved_option;
+$post['alert_banners'][1]['name'] = str_repeat('a', 101);
+expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'Overlong banner names must reject the save');
+$post['alert_banners'][1]['name'] = 'Summer & reading';
+unset($post['alert_banners'][1]['name']);
+expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'An outdated form must not erase saved names');
+$post['alert_banners'][1]['name'] = 'Summer & reading';
 $post['alert_banners'][2]['message'] = 'Updated third notice';
 $alert_option = calsys_alert_parse_settings($post);
 expect(strpos(calsys_alert_markup(), 'Updated third notice') !== false, 'A saved change to the third banner must survive reloading settings');

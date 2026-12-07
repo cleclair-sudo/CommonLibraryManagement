@@ -22,6 +22,7 @@ function calsys_alert_fonts() {
 
 function calsys_alert_normalize_banner($saved) {
     $banner = array(
+        'name' => '',
         'enabled' => 0,
         'message' => '',
         'active' => 0,
@@ -36,6 +37,7 @@ function calsys_alert_normalize_banner($saved) {
         'end' => '',
     );
     $banner = array_merge($banner, is_array($saved) ? array_intersect_key($saved, $banner) : array());
+    $banner['name'] = is_string($banner['name']) ? $banner['name'] : '';
     $banner['enabled'] = !empty($banner['enabled']) ? 1 : 0;
     $banner['message'] = is_string($banner['message']) ? $banner['message'] : '';
     $banner['link'] = is_string($banner['link']) ? $banner['link'] : '';
@@ -437,6 +439,13 @@ function calsys_alert_preview_script() {
                 panel.open = true;
             }
         }, true);
+        form.addEventListener('input', function(e) {
+            if (!e.target.classList.contains('calsys-alert-name')) {
+                return;
+            }
+            var summary = e.target.closest('details').querySelector('summary');
+            summary.textContent = e.target.value.trim() || summary.dataset.defaultName;
+        });
         var fonts = <?php echo wp_json_encode($stacks); ?>;
         var offText = <?php echo wp_json_encode(__('All banners are turned off.', 'community-calendar-study-rooms')); ?>;
         var emptyText = <?php echo wp_json_encode(__('Add a message to an enabled banner to see it here.', 'community-calendar-study-rooms')); ?>;
@@ -564,10 +573,19 @@ function calsys_alert_banner_panel($settings, $i) {
     $alert = $settings['banners'][$i];
     $prefix = 'alert_banners[' . $i . ']';
     $id = 'calsys-alert-' . $i;
+    $default_name = sprintf(__('Banner %d', 'community-calendar-study-rooms'), $i + 1);
+    $name = trim($alert['name']) !== '' ? $alert['name'] : $default_name;
     ?>
     <details class="calsys-settings-card calsys-alert-options" <?php echo $i === 0 ? 'open' : ''; ?>>
-        <summary><?php echo esc_html(sprintf(__('Banner %d', 'community-calendar-study-rooms'), $i + 1)); ?></summary>
+        <summary data-default-name="<?php echo esc_attr($default_name); ?>"><?php echo esc_html($name); ?></summary>
         <table class="form-table" role="presentation"><tbody>
+            <tr>
+                <th scope="row"><label for="<?php echo esc_attr($id); ?>-name"><?php esc_html_e('Banner name', 'community-calendar-study-rooms'); ?></label></th>
+                <td>
+                    <input type="text" id="<?php echo esc_attr($id); ?>-name" name="<?php echo esc_attr($prefix); ?>[name]" class="large-text calsys-alert-name" value="<?php echo esc_attr($alert['name']); ?>" maxlength="100">
+                    <p class="description"><?php esc_html_e('For organizing banners here only; visitors will not see this name. Leave blank to use the numbered label.', 'community-calendar-study-rooms'); ?></p>
+                </td>
+            </tr>
             <tr>
                 <th scope="row"><?php esc_html_e('Show banner', 'community-calendar-study-rooms'); ?></th>
                 <td><label>
@@ -639,7 +657,7 @@ function calsys_admin_alert_page() {
         <?php elseif ($notice === 'error') : ?>
             <div class="notice notice-error"><p><?php esc_html_e('The alert banners could not be saved. Please contact the site administrator.', 'community-calendar-study-rooms'); ?></p></div>
         <?php elseif ($notice === 'invalid') : ?>
-            <div class="notice notice-error"><p><?php esc_html_e('Nothing was saved because some alert settings were incomplete or invalid. Reload the page and check the colors, messages, text sizes, links and scheduled dates. The end must be after the start.', 'community-calendar-study-rooms'); ?></p></div>
+            <div class="notice notice-error"><p><?php esc_html_e('Nothing was saved because some alert settings were incomplete or invalid. Reload the page and check the names, colors, messages, text sizes, links and scheduled dates. The end must be after the start.', 'community-calendar-study-rooms'); ?></p></div>
         <?php endif; ?>
         <form method="post" id="calsys-alert-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_alert_setting'); ?>
@@ -688,7 +706,7 @@ function calsys_alert_parse_settings($post) {
         if (!is_array($row)) {
             return $error;
         }
-        foreach (array('message', 'active', 'size', 'font', 'align', 'link', 'start', 'end') as $field) {
+        foreach (array('name', 'message', 'active', 'size', 'font', 'align', 'link', 'start', 'end') as $field) {
             if (!isset($row[$field]) || !is_string($row[$field])) {
                 return $error;
             }
@@ -710,9 +728,11 @@ function calsys_alert_parse_settings($post) {
             }
             $row[$field] = isset($row[$field]) ? 1 : 0;
         }
+        $row['name'] = sanitize_text_field($row['name']);
         $row['message'] = sanitize_text_field($row['message']);
         $link = esc_url_raw($row['link']);
-        if (preg_match('/^.{0,300}$/us', $row['message']) !== 1 || (trim($row['link']) !== '' && $link === '')) {
+        if (preg_match('/^.{0,100}$/us', $row['name']) !== 1 ||
+            preg_match('/^.{0,300}$/us', $row['message']) !== 1 || (trim($row['link']) !== '' && $link === '')) {
             return $error;
         }
         $row['link'] = $link;

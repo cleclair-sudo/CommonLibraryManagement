@@ -1432,6 +1432,12 @@
 }
 
 @media (max-width: 34rem) {
+    .calsys-modal .calsys-form input,
+    .calsys-modal .calsys-form select,
+    .calsys-modal .calsys-form textarea {
+        font-size: max(16px, 1em);
+    }
+
     .calsys-public-calendar .calsys-calendar-heading {
         align-items: stretch;
         flex-direction: column;
@@ -1494,40 +1500,40 @@
         gap: 0.3rem;
     }
 
-    .calsys-public-calendar .calsys-calendar-table,
-    .calsys-public-calendar .calsys-calendar-table tbody,
-    .calsys-public-calendar .calsys-calendar-table tr,
-    .calsys-public-calendar .calsys-calendar-day {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-table,
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-table tbody,
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-table tr,
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-day {
         box-sizing: border-box;
         display: block;
         min-width: 0;
         width: 100%;
     }
 
-    .calsys-public-calendar .calsys-calendar-table thead {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-table thead {
         display: none;
     }
 
-    .calsys-public-calendar .calsys-calendar-day {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-day {
         height: auto;
         margin-bottom: 0.4rem;
         padding: 0.7rem;
     }
 
-    .calsys-public-calendar .calsys-date-compact {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-date-compact {
         display: none;
     }
 
-    .calsys-public-calendar .calsys-date-mobile {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-date-mobile {
         display: inline;
     }
 
-    .calsys-public-calendar .calsys-day-action,
-    .calsys-public-calendar .calsys-entry-action {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-day-action,
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-entry-action {
         padding: 0.5rem 0.65rem;
     }
 
-    .calsys-public-calendar .calsys-calendar-entry {
+    .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-entry {
         font-size: 0.9rem;
         padding: 0.45rem 0.55rem;
     }

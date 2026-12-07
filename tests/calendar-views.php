@@ -395,4 +395,11 @@ $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'month', $m
 expect(strpos($html, 'data-calsys-open-room') !== false && strpos($html, 'aria-label="Staff log out"') !== false &&
     strpos($html, 'class="calsys-calendar-toolbar"') > strrpos($html, '</dialog>'),
     'Staff room controls and logout must stay available in the toolbar outside hidden dialogs');
+foreach (array('month', 'week', 'day') as $view) {
+    $html = calsys_render_calendar('Rooms', array(), $month, 'combined', $view, $selected, true, 'rooms');
+    expect((strpos($html, 'calsys-mobile-grid') !== false) === ($view !== 'day'),
+        'Room month and week views must use the mobile grid; day view must retain its existing layout');
+}
+$html = calsys_render_calendar('Calendar', array(), $month, 'combined', 'month', $month, true, 'combined');
+expect(strpos($html, 'calsys-mobile-grid') === false, 'The combined public calendar must retain its mobile layout');
 echo "Calendar views passed.\n";

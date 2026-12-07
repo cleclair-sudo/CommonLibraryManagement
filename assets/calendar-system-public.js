@@ -385,9 +385,12 @@
             dialog.setAttribute('open', '');
         }
         dialog.classList.add('is-open');
-        var firstInput = dialog.querySelector('input:not([type="hidden"]), select');
-        if (firstInput) {
-            firstInput.focus();
+        var mobile = window.matchMedia && window.matchMedia('(max-width: 34rem)').matches;
+        var focusTarget = mobile
+            ? dialog.querySelector('.calsys-dialog-close')
+            : dialog.querySelector('input:not([type="hidden"]), select');
+        if (focusTarget) {
+            focusTarget.focus();
         }
         dialog.scrollTop = 0;
     }

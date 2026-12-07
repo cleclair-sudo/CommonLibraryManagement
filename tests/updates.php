@@ -40,19 +40,19 @@ $release = array(
     'tag_name' => 'v0.09.19', 'draft' => false, 'prerelease' => false,
     'assets' => array(array(
         'name' => 'CommonCalendar-0.09.19.zip', 'state' => 'uploaded',
-        'browser_download_url' => 'https://github.com/cleclair-sudo/CommonsCal/releases/download/v0.09.19/CommonCalendar-0.09.19.zip',
+        'browser_download_url' => 'https://github.com/cleclair-sudo/CommonLibraryManagement/releases/download/v0.09.19/CommonCalendar-0.09.19.zip',
     )),
 );
 $response = array('code' => 200, 'body' => json_encode($release));
 $error = true;
 $result = calsys_github_update(false, array(), $plugin);
-expect($requested_url === 'https://api.github.com/repos/cleclair-sudo/CommonsCal/releases/latest', 'Update check must use the existing GitHub repository');
+expect($requested_url === 'https://api.github.com/repos/cleclair-sudo/CommonLibraryManagement/releases/latest', 'Update check must use the current GitHub repository');
 expect($result['version'] === '0.09.19' && $result['package'] === $release['assets'][0]['browser_download_url'] && !$error, 'Valid release not offered');
 expect(calsys_github_update('other', array(), 'other/plugin.php') === 'other', 'Another plugin was modified');
 
 $clm_asset = array(
     'name' => 'CLM-0.09.19.zip', 'state' => 'uploaded',
-    'browser_download_url' => 'https://github.com/cleclair-sudo/CommonsCal/releases/download/v0.09.19/CLM-0.09.19.zip',
+    'browser_download_url' => 'https://github.com/cleclair-sudo/CommonLibraryManagement/releases/download/v0.09.19/CLM-0.09.19.zip',
 );
 $legacy_release = $release;
 $release['assets'][] = $clm_asset;
@@ -75,7 +75,7 @@ expect(calsys_github_update(false, array(), $plugin) === false && $error, 'HTTP 
 
 $wp_filesystem = new TestFilesystem();
 $upgrader = new Plugin_Upgrader();
-$upgrader->new_plugin_data = array('Name' => 'CommonCalendar', 'Version' => '0.09.19', 'UpdateURI' => 'https://github.com/cleclair-sudo/CommonsCal');
+$upgrader->new_plugin_data = array('Name' => 'CommonCalendar', 'Version' => '0.09.19', 'UpdateURI' => 'https://github.com/cleclair-sudo/CommonLibraryManagement');
 $updates = (object) array('response' => array($plugin => (object) array('new_version' => '0.09.19')));
 $source = '/tmp/community-calendar-study-rooms/';
 $hook = array('action' => 'update', 'plugin' => $plugin);

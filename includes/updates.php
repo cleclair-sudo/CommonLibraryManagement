@@ -9,7 +9,7 @@ function calsys_github_update($update, $plugin_data, $plugin_file) {
         return $update;
     }
 
-    $response = wp_remote_get('https://api.github.com/repos/cleclair-sudo/CommonsCal/releases/latest', array(
+    $response = wp_remote_get('https://api.github.com/repos/cleclair-sudo/CommonLibraryManagement/releases/latest', array(
         'timeout' => 10,
         'headers' => array('Accept' => 'application/vnd.github+json'),
     ));
@@ -32,7 +32,7 @@ function calsys_github_update($update, $plugin_data, $plugin_file) {
     $version = $matches[1];
     foreach (array('CLM-', 'CommonCalendar-') as $prefix) {
         $filename = $prefix . $version . '.zip';
-        $package = 'https://github.com/cleclair-sudo/CommonsCal/releases/download/' . rawurlencode($release['tag_name']) . '/' . $filename;
+        $package = 'https://github.com/cleclair-sudo/CommonLibraryManagement/releases/download/' . rawurlencode($release['tag_name']) . '/' . $filename;
         foreach ($release['assets'] as $asset) {
             if (is_array($asset) && ($asset['name'] ?? '') === $filename &&
                 ($asset['browser_download_url'] ?? '') === $package && ($asset['state'] ?? '') === 'uploaded') {
@@ -40,7 +40,7 @@ function calsys_github_update($update, $plugin_data, $plugin_file) {
                 return array(
                     'slug' => dirname($plugin_file),
                     'version' => $version,
-                    'url' => 'https://github.com/cleclair-sudo/CommonsCal/releases',
+                    'url' => 'https://github.com/cleclair-sudo/CommonLibraryManagement/releases',
                     'package' => $package,
                 );
             }
@@ -74,7 +74,7 @@ function calsys_check_update_package($source, $remote_source, $upgrader, $hook_e
     $data = $upgrader->new_plugin_data;
     if (!is_array($data) || !in_array($data['Name'] ?? '', array('CLM', 'CommonCalendar'), true) ||
         ($data['Version'] ?? '') !== $expected ||
-        ($data['UpdateURI'] ?? '') !== 'https://github.com/cleclair-sudo/CommonsCal') {
+        ($data['UpdateURI'] ?? '') !== 'https://github.com/cleclair-sudo/CommonLibraryManagement') {
         return new WP_Error('calsys_invalid_update', __('The CLM update ZIP does not match the advertised release.', 'community-calendar-study-rooms'));
     }
     return $source;

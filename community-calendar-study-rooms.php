@@ -2,11 +2,11 @@
 /**
  * Plugin Name: CLM
  * Description: Publish events, accept registrations, and manage study room requests.
- * Version: 0.09.109
+ * Version: 0.09.110
  * Author: Southern Maine Technology Initiative
  * Requires at least: 6.0
  * Requires PHP: 7.4
- * Update URI: https://github.com/cleclair-sudo/CommonsCal
+ * Update URI: https://github.com/cleclair-sudo/CommonLibraryManagement
  * Text Domain: community-calendar-study-rooms
  */
 
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CALSYS_VERSION', '0.09.109');
+define('CALSYS_VERSION', '0.09.110');
 define('CALSYS_DB_VERSION', '22');
 define('CALSYS_PLUGIN_FILE', __FILE__);
 

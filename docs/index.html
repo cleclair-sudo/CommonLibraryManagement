@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A practical guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.">
+  <meta name="theme-color" content="#153f3d">
+  <title>CLM Guide | Common Library Management</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="search.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="CLM Guide home">
+      <span class="brand-mark" aria-hidden="true">C<span>.</span></span>
+      <span>CLM <small>THE GUIDE</small></span>
+    </a>
+    <a class="github-link" href="https://github.com/cleclair-sudo/CommonLibraryManagement">View on GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <div class="layout" id="top">
+    <aside class="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-label">DOCUMENTATION</p>
+        <nav aria-label="Guide navigation">
+          <a href="#start">Getting started</a>
+          <a href="#calendars">Public calendars</a>
+          <a href="#events">Events &amp; series</a>
+          <a href="#registration">Registration &amp; waitlists</a>
+          <a href="#rooms">Room bookings</a>
+          <a href="#equipment">Equipment</a>
+          <a href="#staff">Staff calendar</a>
+          <a href="#desk">Desk schedules</a>
+          <a href="#personal">Personal calendars &amp; tasks</a>
+          <a href="#communication">Communication</a>
+          <a href="#wiki">Internal wiki</a>
+          <a href="#alerts">Alert banners</a>
+          <a href="#reports">Reports &amp; newsletters</a>
+          <a href="#emails">Email &amp; notifications</a>
+          <a href="#privacy">Privacy &amp; retention</a>
+          <a href="#settings">Settings reference</a>
+          <a href="#shortcodes">Shortcodes</a>
+          <a href="#app">Staff app</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+          <a href="#updates">Updates &amp; developers</a>
+        </nav>
+        <div class="sidebar-note">Made for libraries,<br>by librarians.</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div class="content">
+        <section class="hero">
+          <div class="eyebrow"><span></span> COMMON LIBRARY MANAGEMENT</div>
+          <h1>A little more room<br>for <em>community.</em></h1>
+          <p>Everything you need to set up CLM, run your library's calendar, and make the most of its staff tools.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+            <a class="button button-secondary" href="#settings">Explore settings</a>
+          </div>
+          <div class="hero-decoration" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
+        </section>
+
+        <div class="search-wrap" id="search-area" hidden>
+          <label for="guide-search">Search the guide</label>
+          <div class="search-field"><span aria-hidden="true">⌕</span><input id="guide-search" type="search" placeholder="Try “room approval” or “email”" autocomplete="off"></div>
+          <div id="search-results" class="search-results" aria-live="polite"></div>
+        </div>
+
+        <div class="intro-grid">
+          <a href="#start"><span>01 / START HERE</span><strong>Set up your library</strong><small>Installation, access, and first steps →</small></a>
+          <a href="#events"><span>02 / EVERYDAY WORK</span><strong>Plan an event</strong><small>Events, sign-ups, and series →</small></a>
+          <a href="#settings"><span>03 / REFERENCE</span><strong>Find a setting</strong><small>All the knobs and switches →</small></a>
+        </div>
+
+        <div class="guide">
+          <section class="guide-section" id="start">
+            <p class="section-number">01 / THE BASICS</p>
+            <h2>Getting started</h2>
+            <p class="lead">CLM is a WordPress plugin for library events, room reservations, and staff scheduling. Use the modules together or only the ones your library needs.</p>
+            <h3>Install CLM</h3>
+            <ol>
+              <li>Use WordPress 6.0 or later and PHP 7.4 or later. Newsletter and desk-schedule PDFs also need PHP DOM, mbstring, GD, and the bundled Composer dependencies.</li>
+              <li>Download the versioned <code>CLM-{version}.zip</code> from the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement/releases/latest">latest release</a>. In WordPress, choose <strong>Plugins → Add New → Upload Plugin</strong>, upload it, and activate CLM. Do not use GitHub's automatic source archive; it lacks the bundled dependencies.</li>
+              <li>Under <strong>CLM → Settings</strong>, add rooms, opening hours, booking rules, and notification addresses. Set the WordPress site time zone before accepting requests.</li>
+              <li>Give staff individual WordPress accounts. Administrators and Editors receive <code>manage_calendar_system</code> on activation; other roles need that capability granted separately.</li>
+              <li>Publish a page containing <code>[calendar_event_calendar]</code>. Review requests under <strong>Room Approvals</strong> and sign-ups under <strong>Event Registrations</strong>.</li>
+            </ol>
+            <div class="callout"><strong>Before opening to the public</strong><p>Review your privacy and retention choices, email delivery, room limits, and WordPress scheduled tasks. CLM creates its tables on activation; deactivation does not delete events, registrations, rooms, or bookings.</p></div>
+            <h3>Find your way around</h3>
+            <p>The CLM Home dashboard summarizes upcoming events, pending requests, active rooms, and staff entries, and links to event management. Rooms &amp; Events combines the room calendar and upcoming events. Administrators can show, hide, or reorder dashboard links in <strong>Settings → Dashboard menu</strong>; hiding a link does not disable a feature or delete data. Settings remains available.</p>
+          </section>
+
+          <section class="guide-section" id="calendars">
+            <p class="section-number">02 / FOR YOUR COMMUNITY</p>
+            <h2>Public calendars</h2>
+            <p class="lead">Give visitors one place to discover events and find a room.</p>
+            <p>The unified calendar shows published events and public room bookings. Day, Week, and Month views can be filtered by event category, recurrence, or named series. Selecting both recurring and series filters matches either; leaving both unchecked shows all event types. Room bookings remain visible in combined views.</p>
+            <p>Visitors can open an event, register when available, or request a room. The toolbar provides printing, an event subscription, a monthly newsletter PDF, and staff sign-in or sign-out. Month and Week views can print a chronological event list that respects category filters and excludes rooms. Allow pop-ups for printing.</p>
+            <h3>Subscribe to events</h3>
+            <p>Use the calendar's subscription button or the feed URL in <strong>Settings → Calendar shortcodes</strong> with Google Calendar, Apple Calendar, or Outlook. The iCalendar feed contains published events only, not room bookings, registrations, or staff entries. Refresh timing depends on the calendar app; subscribing does not register someone for an event.</p>
+            <p>Public room entries never expose patron contact details. Administrators can hide room names, booking status, or all room bookings from logged-out visitors. Calendar pages send no-cache headers because staff controls depend on login state; clear site and CDN caches after changes.</p>
+          </section>
+
+          <section class="guide-section" id="events">
+            <p class="section-number">03 / PROGRAMMING</p>
+            <h2>Events &amp; series</h2>
+            <h3>Create an event</h3>
+            <ol>
+              <li>From CLM Home, choose <strong>Manage events</strong>, or use the staff calendar controls.</li>
+              <li>Enter the title, staff initials, category, dates, and visibility. Drafts remain private; published events appear on public calendars.</li>
+              <li>Open the optional sections to add a description and Media Library image, recurrence or series, room and equipment, and registration settings. Save the event.</li>
+            </ol>
+            <p>Collapsed sections retain their values. Invalid fields open their section. Images appear on event details, listings, and upcoming-event cards. Event-linked room reservations can span multiple days.</p>
+            <h3>Recurring events vs. named series</h3>
+            <p>Recurrence creates separate daily, weekly, or monthly occurrences, ending on a date within two years or after up to 100 occurrences. Each has its own registrations. A named series groups individually scheduled events independently of recurrence. Published series events, including past events, appear together in event details; drafts remain private.</p>
+            <p>When editing a recurring event, apply the displayed fields to one occurrence, this and future occurrences, or all occurrences. Dates shift by the same amounts and registrations stay with their original occurrences. Room conflicts reject a group edit; equipment shortages do not. Deleting an occurrence deletes only that occurrence. When creating recurring events, conflicting room reservations are skipped and reported, but the event occurrences are still created.</p>
+            <h3>Cancel an event</h3>
+            <p>In the event manager, use <strong>Cancel / delete</strong>. For an event that has not ended, staff may include a message to registered and waitlisted attendees. Deletion also removes registrations and linked room reservations; the cancellation message is not saved.</p>
+          </section>
+
+          <section class="guide-section" id="registration">
+            <p class="section-number">04 / SIGN-UPS</p>
+            <h2>Registration &amp; waitlists</h2>
+            <p>Public registration must be enabled site-wide and for the individual event. Site-wide registration is enabled by default; new events do not enable it by default unless you change that setting. Choose a global and/or event limit: the lower applicable limit wins. An event capacity of zero uses the global setting; a global limit of zero means no global limit. The cutoff is measured in minutes before the event starts.</p>
+            <p>Attendees enter a name and email; the same email cannot register twice for one event. Staff can choose whether to show counts and capacity publicly. Add up to 20 default or event-specific questions: short text, paragraph, email, phone, dropdown, or checkbox, with optional required fields. Defaults are copied to new events, not applied retroactively.</p>
+            <h3>Review sign-ups</h3>
+            <p>Use <strong>CLM → Event Registrations</strong> to see upcoming published and draft events, registrations, custom answers, and waitlists. Past events can be accessed through the event manager. Staff can cancel registrations and waitlist entries; attendees cannot cancel themselves.</p>
+            <h3>Full events and group sign-ups</h3>
+            <p>Visitors can join a full event's waitlist using the same details. When a space opens before registration closes, the earliest waiting person is registered and emailed. WordPress scheduled tasks also reconcile waitlists.</p>
+            <p>For a named series, attendees can select eligible events or select all; the current event is always selected. Staff can also allow registration for all upcoming occurrences of a recurring event. Additional events must be open and have matching registration questions. Full, unavailable, or mismatched events are reported individually; additional events are not automatically waitlisted.</p>
+            <p>Immediate confirmations and opt-in reminders are separate settings. If a confirmation fails, the registration is still saved and the attendee is advised to contact staff. See <a href="#emails">Email &amp; notifications</a>.</p>
+          </section>
+
+          <section class="guide-section" id="rooms">
+            <p class="section-number">05 / SHARED SPACES</p>
+            <h2>Room bookings</h2>
+            <p class="lead">Set the rules once, then let visitors request available time.</p>
+            <h3>Set up rooms and hours</h3>
+            <p>Under <strong>CLM → Settings → Rooms</strong>, add each room's name, capacity, optional calendar color, and availability. Rooms with booking history or linked staff entries cannot be deleted; mark them unavailable for new requests instead.</p>
+            <p>In <strong>Room booking rules</strong>, set the advance window, minimum notice, maximum public duration, time increment, approval requirement, and equipment option. Set each weekday to Open, Closed, or Unrestricted. Open days need opening and closing times with AM or PM. Special dates override weekly hours; a specific date takes precedence over an annual exception. Overnight hours are not supported.</p>
+            <h3>Request and approve</h3>
+            <ol>
+              <li>A visitor chooses a room and a single-day time from the public calendar or <code>[calendar_room_request]</code>, and may include a reason.</li>
+              <li>Availability is checked while entering the request and again on save. Pending and approved overlapping bookings count as conflicts. Public requests cannot override conflicts or book outside the day's hours.</li>
+              <li>Requests need approval by default. Review them in <strong>CLM → Room Approvals</strong>, and approve or deny with an optional requester comment. If approval is disabled, valid requests are confirmed immediately.</li>
+            </ol>
+            <p>Public time dropdowns use 15-minute intervals and enforce any stricter configured increment. Closed days do not show a request button. Staff can make private confirmed bookings outside opening hours with a warning and can acknowledge a double booking. For a recurring public event created from the room form, that acknowledgment covers only its first occurrence.</p>
+            <p>Events and staff-calendar entries can also reserve rooms. Multi-day linked reservations are split into daily segments and block overlapping public requests. Staff can cancel public or staff-created private bookings with an optional message to the room contact.</p>
+          </section>
+
+          <section class="guide-section" id="equipment">
+            <p class="section-number">06 / RESOURCES</p>
+            <h2>Equipment</h2>
+            <p>Add equipment, inventory quantities, and availability under <strong>CLM → Settings → Equipment</strong>. Attach quantities to room requests, staff room bookings, or events, including events without a room. Enable equipment on room forms in <strong>Room booking rules</strong>; disabling it keeps existing reservations and does not affect event editors.</p>
+            <div class="callout"><strong>Shortages are advisory</strong><p>Equipment shortages do not block requests, approvals, event saves, or recurring edits. Staff decide what can be supplied. Unavailable items cannot receive new requests or increased quantities. Staff-calendar entries do not reserve equipment.</p></div>
+            <p>Optional equipment emails can go to up to 10 addresses when equipment is requested or when its quantities or date and time change. Recurring event changes are grouped per recipient. Approval decisions and cancellations do not send these alerts. Mail failures are reported without undoing the saved booking or event.</p>
+          </section>
+
+          <section class="guide-section" id="staff">
+            <p class="section-number">07 / STAFF TOOLS</p>
+            <h2>Staff calendar</h2>
+            <p>The private staff calendar is for meetings, sick time, time off, and other configurable types. Authorized staff can filter by type, add notes, and optionally reserve a room. Staff initials are required when creating or editing staff entries, room bookings, and events; the most recent initials are visible only to staff. Public room requests do not require initials.</p>
+            <p>Staff entries use 15-minute time choices; older entries at other times remain editable. New entries can repeat daily, weekly, or monthly, up to 100 entries or a date within two years, at the same local time. Each occurrence can be edited or deleted individually. Linked room bookings can overlap, with a warning; a database failure rolls back the entire recurring creation.</p>
+            <p>Change staff booking types and colors in <strong>Settings → Calendars</strong>. Types already used by entries cannot be removed. The staff-only shortcode and <a href="#app">staff app</a> offer other ways to access the calendar.</p>
+          </section>
+
+          <section class="guide-section" id="desk">
+            <p class="section-number">08 / STAFF TOOLS</p>
+            <h2>Desk schedules</h2>
+            <ol>
+              <li>Set finite weekly opening hours or Closed for every day in <strong>Settings → Room booking rules</strong>. Unrestricted hours cannot define a desk schedule.</li>
+              <li>Open <strong>CLM → Desk schedule</strong>. Under <strong>Desk names and staff roster</strong>, save three desk names and unique initials for each staff member, using 1–10 letters or numbers.</li>
+              <li>Choose a week beginning date and select <strong>Create this week</strong>. Select a desk and one or more initials, optionally add a note, then click slots to assign them. Click an assigned slot to clear it. A note can be assigned without initials.</li>
+              <li>Add optional <strong>Programs this week</strong>, one per line. Save the week or choose <strong>Save and download PDF</strong> for a landscape letter PDF with the three desks side by side.</li>
+            </ol>
+            <p>Slots are normally 30 minutes, with shorter blocks at opening and closing boundaries. Closed days cannot be assigned. The shared schedule is manual: it does not check availability, prevent simultaneous assignments, or create calendar entries or room reservations. JavaScript is required; save before leaving.</p>
+            <p>Saved weeks keep their own roster and desk names. Current opening hours apply whenever a saved week is opened; assignments outside changed hours are retained in a warning list and return if hours cover them again. Reload if hours change while editing. Concurrent stale saves are rejected. The week remains saved if PDF generation fails; an overfull PDF reports an error rather than clipping assignments.</p>
+          </section>
+
+          <section class="guide-section" id="personal">
+            <p class="section-number">09 / STAFF TOOLS</p>
+            <h2>Personal calendars &amp; tasks</h2>
+            <h3>Personal calendars</h3>
+            <p>Each calendar staff account can create multiple private calendars in <strong>CLM → Personal calendars</strong>. They use shared booking types, colors, week start, and filters, and can have additional private categories. They have no shortcode and do not reserve rooms or equipment. Deleting a personal calendar deletes its entries.</p>
+            <p>Set <strong>Sync with initials</strong> to show staff-calendar entries and room bookings saved with those initials as read-only entries. Personal entries are not shown to other users.</p>
+            <h3>My tasks</h3>
+            <p>Each staff user can enable their own task sidebar in <strong>Settings → My tasks</strong>; it is off by default. Open it with the checkmark on the dashboard, calendars, or staff app. Tasks have a title and either a due date or attached events, not both. They appear in one date-ordered list and can be finished from the sidebar. Add them as all-day entries to personal calendars under a chosen category if desired. Disabling the feature hides the controls without deleting tasks.</p>
+          </section>
+
+          <section class="guide-section" id="communication">
+            <p class="section-number">10 / STAFF TOOLS</p>
+            <h2>Communication</h2>
+            <p>Administrators enable the module and assign individual calendar staff under <strong>Settings → Communication</strong>. Administrators with calendar access can use it while enabled. Disabling it, or removing access, blocks reading, posting, and downloads without deleting existing messages or assignments.</p>
+            <p>Administrators create shared channels in <strong>CLM → Communication</strong>. All assigned staff can read and post in every channel. There are no private channels, direct messages, threads, unread badges, or calls. Open the chatbox from the dashboard, calendar, or staff app; it works independently of My tasks.</p>
+            <p>The latest 50 messages load when opened. Load older messages in batches of 50; history pauses automatic refresh until <strong>Refresh messages</strong> returns to the latest conversation. While the chatbox is open and the page is visible, messages refresh every ten seconds. Staff can delete their own messages; administrators can delete any message, including its attachment.</p>
+            <p>One PDF, JPG, PNG, or plain-text attachment up to 5 MB can be added per message, subject to host limits. Files are stored in the database, not the public Media Library, and access is checked on download. Do not post patron information.</p>
+          </section>
+
+          <section class="guide-section" id="wiki">
+            <p class="section-number">11 / STAFF TOOLS</p>
+            <h2>Internal wiki</h2>
+            <p>This public guide is separate from CLM's optional private staff wiki. An administrator can enable the internal wiki under <strong>Settings → Wiki</strong>. It is off by default; disabling it blocks the editor, folder management, and downloads without deleting documents or files.</p>
+            <p>All calendar staff can read and edit all wiki pages and manage nested folders. In <strong>CLM → Wiki</strong>, create a page with the WordPress Visual/Text editor or use <strong>Manage pages and revisions</strong>. Publishing a wiki page does not make it public. Folder filtering includes descendants, pages can belong to multiple folders, and search covers titles and text. Revision availability depends on WordPress configuration.</p>
+            <p>Attach one private file per save, up to 5 MB and subject to host limits: PDF, JPG, PNG, GIF, WebP, text, Word, Excel, or PowerPoint. Files are stored in the database, downloaded separately, and accessible only to authorized users; the public Media Library upload button is disabled. Trashing blocks downloads but preserves files for restoration; permanent deletion removes them. Attachment errors can occur after the document is saved and are reported separately. Do not store patron or confidential personal information.</p>
+          </section>
+
+          <section class="guide-section" id="alerts">
+            <p class="section-number">12 / WEBSITE</p>
+            <h2>Alert banners</h2>
+            <p>Use <strong>CLM → Alert banner</strong> for closures, weather notices, or other announcements at the top of every page. Add multiple banners, each with an optional internal name, enable switch, message, color, text styling, optional link, and optional start and end date and time in the WordPress site time zone. Leave either date blank for an open-ended schedule; the end time is exclusive.</p>
+            <p>Six editable preset colors are shared, with automatic black or white text. The shared Sticky checkbox pins visible banners together while scrolling. The preview shows enabled banners even outside their schedules. Any save button saves all banners and shared settings. Adding and removing banners requires JavaScript; incomplete saves caused by PHP input limits are rejected.</p>
+          </section>
+
+          <section class="guide-section" id="reports">
+            <p class="section-number">13 / EXPORTS</p>
+            <h2>Reports &amp; newsletters</h2>
+            <h3>Reports and CSV</h3>
+            <p>Use <strong>CLM → Reports</strong> to preview date-filtered room, equipment, and event reports or download separate CSVs. Dates are inclusive and use the site time zone. Room and equipment reports cover approved reservations, including private staff usage without personal contact details. Event reports include published and draft events overlapping the range and registration counts. Equipment usage from before the feature cannot be reconstructed.</p>
+            <h3>Monthly newsletter</h3>
+            <p>In <strong>Settings → Newsletter</strong>, choose a month and download a two-column PDF of published events overlapping that month. It lists events chronologically with titles, dates, times, and up to the first two sentences of their descriptions. Long excerpts are shortened; additional pages are added as needed. Images, drafts, registrations, and room bookings are excluded. The public calendar's newsletter button opens the displayed month's PDF, including all published events regardless of filters.</p>
+          </section>
+
+          <section class="guide-section" id="emails">
+            <p class="section-number">14 / COMMUNICATION</p>
+            <h2>Email &amp; notifications</h2>
+            <p>CLM uses WordPress mail. Configure your host or SMTP service, sender authorization, and spam filtering before relying on delivery. WordPress accepting a message does not guarantee inbox delivery. Save settings before using <strong>Send test email</strong>; it goes to the staff notification address.</p>
+            <h3>Choose who receives what</h3>
+            <ul>
+              <li><strong>Room requests:</strong> Enable staff alerts and/or requester submission receipts. Up to 10 room alert addresses can be set; if the list is empty, the staff notification address is used.</li>
+              <li><strong>Event registrations:</strong> Enable immediate attendee confirmations and staff alerts independently. Staff alerts use the staff address, with up to 10 additional event-specific addresses.</li>
+              <li><strong>Reminders:</strong> Enable 24-hour reminders globally; attendees must opt in. WordPress's hourly task sends reminders and retries failures before the event. Disabling reminders also stops previous opt-ins.</li>
+              <li><strong>Equipment:</strong> Enable alerts and provide at least one, up to 10, equipment recipient addresses.</li>
+            </ul>
+            <h3>Approval links</h3>
+            <p>Pending-request emails can include approve and deny links. They require an HTTPS WordPress admin URL but no login. Opening a link shows a confirmation page; the decision occurs only after confirmation and normal conflict checks still apply. Anyone with the link can make a decision, so send it only to trusted staff.</p>
+            <p>Links default to seven days; you can choose a duration or Never expires. Turning links off pauses existing links; re-enabling restores those not expired. Duration changes apply only to new links. Never-expiring links remain usable until the request is decided or deleted. If links cannot be created, the email directs staff to Room Approvals.</p>
+            <h3>Templates and sender</h3>
+            <p>Edit subjects and plain-text messages in <strong>Settings → Email templates and sender</strong>; messages are sent as styled HTML. Use the placeholders listed for each template. Approval and denial templates must contain <code>{message}</code> or <code>{comment}</code>. Cancellation notices append standard details and otherwise omitted staff messages as needed.</p>
+            <p>The sender name is the WordPress site title, or CLM if blank. Set a plugin-only From address or leave it blank for the WordPress default, and optionally place the site logo at the top or bottom. Mail services may override the sender; clients may block images. Waitlist and status emails use WordPress mail regardless of optional submission-confirmation settings.</p>
+          </section>
+
+          <section class="guide-section" id="privacy">
+            <p class="section-number">15 / RESPONSIBLE DATA</p>
+            <h2>Privacy &amp; retention</h2>
+            <p>Public calendars do not show room requesters' contact information. Under <strong>Settings → Public booking privacy</strong>, choose whether logged-out visitors can see room bookings, room names, and pending or approved status. If names are hidden, public bookings use the default room color. Signed-in users can still see public bookings when they are hidden from logged-out visitors; availability checks still work.</p>
+            <p>WordPress <strong>Tools → Export Personal Data</strong> and <strong>Erase Personal Data</strong> include associated CLM records. Erasure anonymizes matching room bookings and registrations while retaining counts, and removes matching waitlist entries. An anonymized future reservation still occupies its place; cancel it separately to free it.</p>
+            <p>Optional retention, in days, anonymizes old room bookings and registrations after they end and removes old waitlist entries in scheduled batches. Zero disables cleanup. Contact details, request reasons, and registration answers are permanently removed. Retention does not remove tasks, communication, wiki documents, or desk schedules.</p>
+            <p>Personal tasks and notes are included in account-email exports and erasure. Communication exports include messages, channel names, attachment filenames, and timestamps, not attachment contents; erasure removes that account's messages and attached files. Files downloaded elsewhere, quoted messages, backups, logs, emails, and data in other plugins are not removed. Free-text information entered under another person's email may not be identified. Review your privacy policy and backup practices.</p>
+          </section>
+
+          <section class="guide-section" id="settings">
+            <p class="section-number">16 / REFERENCE</p>
+            <h2>Settings reference</h2>
+            <p class="lead">A field guide to <strong>CLM → Settings</strong>. Use the section links on the settings page to jump to a category.</p>
+            <div class="callout"><strong>One form, many save buttons</strong><p>Any general <strong>Save settings</strong> button saves all changes in the general settings form, including other sections. Rooms, equipment, module access, dashboard menu, and My tasks have separate controls.</p></div>
+            <div class="reference-list">
+              <article><h3>My tasks</h3><p>Each staff user enables or disables their own task sidebar. See <a href="#personal">Personal calendars &amp; tasks</a>.</p></article>
+              <article><h3>Dashboard menu</h3><p>Administrators reorder and show or hide CLM links. The default visible links are Rooms &amp; Events, Room Approvals, Event Registrations, Reports, Staff calendar, Settings, and About. Hidden modules retain their data.</p></article>
+              <article><h3>Communication &amp; Wiki</h3><p>Administrators enable the internal modules. Communication also needs individual staff assignments; the wiki is available to all calendar staff when enabled. Each has its own save control.</p></article>
+              <article><h3>Event confirmations and reminders</h3><p>Toggle immediate registration confirmations and opt-in reminders separately. Reminders depend on scheduled tasks and mail delivery. See <a href="#emails">Email &amp; notifications</a>.</p></article>
+              <article><h3>Calendar colors, staff booking types &amp; event categories</h3><p>Set default event, room, and staff colors; add or rename staff types and event categories and choose their colors. Types or categories already in use cannot be removed. Individual rooms can override the default room color.</p></article>
+              <article><h3>Room booking rules</h3><p>Set a day-based booking window (0 means no limit), a separate maximum advance month window (unlimited or 1–5 months from the start of the current month), minimum notice in hours, maximum duration in minutes (0 means no limit), and time increment. Both start and end must align. Choose approval and room equipment behavior, weekly hours, and special or annual dates. See <a href="#rooms">Room bookings</a>.</p></article>
+              <article><h3>Event registration</h3><p>Enable public registration and the default for new events; set global capacity and cutoff; customize instructions, name and email labels, submit text, privacy notice and visibility, reminder label, success, closed, full, and unavailable messages. Configure up to 20 default custom fields for new events.</p></article>
+              <article><h3>Room requests</h3><p>Customize the submission message, already-booked message, and advance-booking-limit informational message.</p></article>
+              <article><h3>Calendar display</h3><p>Choose the site setting or a day for week start, current or next initial month, event category labels, and whether to show the “Filter by category” heading.</p></article>
+              <article><h3>Email notifications</h3><p>Set the staff address, room request recipients, equipment recipients, staff/requester notification switches, and approval link enablement and validity. Event confirmation and reminder switches are in their own section. See <a href="#emails">Email &amp; notifications</a>.</p></article>
+              <article><h3>Email templates and sender</h3><p>Set the plugin From address, site logo placement, and subjects and messages for each notification. The available placeholders are listed next to each template.</p></article>
+              <article><h3>Public booking privacy</h3><p>Hide bookings from logged-out visitors, show or hide room names and status, and set personal data retention in days. Zero disables automatic retention cleanup.</p></article>
+              <article><h3>Calendar shortcodes &amp; test email</h3><p>Find display shortcodes and the event feed URL; send a test email to the saved staff notification address.</p></article>
+              <article><h3>PDF newsletter</h3><p>Select a month and download the published-events newsletter. PDF generation requires the bundled dependencies and PHP extensions listed in <a href="#start">Getting started</a>.</p></article>
+              <article><h3>Rooms &amp; equipment</h3><p>Independently add, edit, or manage room names, capacities, colors and availability; manage equipment names, quantities and availability. These sections save separately from the general form.</p></article>
+            </div>
+          </section>
+
+          <section class="guide-section" id="shortcodes">
+            <p class="section-number">17 / REFERENCE</p>
+            <h2>Shortcodes</h2>
+            <p>Add one calendar shortcode to a WordPress page, post, or shortcode block. Use only one calendar shortcode per page.</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Shortcode</th><th>What it displays</th></tr></thead>
+              <tbody>
+                <tr><td><code>[calendar_event_calendar]</code></td><td>Unified calendar of published events and pending or approved public room bookings.</td></tr>
+                <tr><td><code>[calendar_room_calendar]</code></td><td>Compatibility alias for the unified calendar.</td></tr>
+                <tr><td><code>[calendar_events]</code></td><td>Published events, details, and registration forms.</td></tr>
+                <tr><td><code>[calendar_upcoming_events]</code></td><td>Upcoming cards; defaults to three. Use <code>count="4"</code> or <code>count="5"</code> for up to five.</td></tr>
+                <tr><td><code>[calendar_rooms]</code></td><td>Room bookings and upcoming published events. Private bookings and event-linked room reservations are not separate room entries.</td></tr>
+                <tr><td><code>[calendar_combined]</code></td><td>Combined events and public room bookings calendar.</td></tr>
+                <tr><td><code>[calendar_staff_calendar]</code></td><td>Staff-only monthly calendar; visitors without access cannot see schedule details.</td></tr>
+                <tr><td><code>[calendar_staff_app]</code></td><td>Dedicated installable staff and room calendar app page.</td></tr>
+                <tr><td><code>[calendar_system]</code></td><td>Unified calendar, upcoming event listings, and registration forms.</td></tr>
+                <tr><td><code>[calendar_room_request]</code></td><td>Public room request form.</td></tr>
+              </tbody>
+            </table></div>
+          </section>
+
+          <section class="guide-section" id="app">
+            <p class="section-number">18 / ON THE GO</p>
+            <h2>Staff calendar app</h2>
+            <p>The installable staff app is an online-only progressive web app. It offers staff and room calendars, personal tasks when enabled, and Communication when assigned, without the WordPress dashboard or site navigation. The room calendar also shows published events.</p>
+            <ol>
+              <li>Use HTTPS and a WordPress permalink structure with trailing-slash page URLs, such as Post name.</li>
+              <li>Publish a dedicated public, non-password-protected page that is not the home page or a parent of other pages. Put <code>[calendar_staff_app]</code> on it by itself. The app replaces normal theme content.</li>
+              <li>Exclude the page and its query-string URLs from page, host, and CDN caches. Open it on each device and sign in with a staff account with <code>manage_calendar_system</code>.</li>
+              <li>On iPhone or iPad, use Safari's Share → Add to Home Screen. On Android, use Chrome's Install app or Add to Home screen menu. Desktop Chrome or Edge may offer an install button.</li>
+            </ol>
+            <p>The app requires an internet connection and a working WordPress site. It does not store calendar data for offline booking. WordPress sessions and permissions still apply.</p>
+          </section>
+
+          <section class="guide-section" id="troubleshooting">
+            <p class="section-number">19 / NEED A HAND?</p>
+            <h2>Troubleshooting</h2>
+            <div class="reference-list">
+              <article><h3>A CLM menu item is missing</h3><p>Check <strong>Settings → Dashboard menu</strong>. Some optional links are hidden by default. Also check the module is enabled and the account has the needed permissions.</p></article>
+              <article><h3>A room or time is unavailable</h3><p>Check that the room is active, the date is open, and the request fits the advance, notice, duration, and increment rules. Pending and approved reservations can conflict. Staff bookings outside hours or over a conflict follow different rules.</p></article>
+              <article><h3>Registration is unavailable</h3><p>Check both the site-wide and event registration switches, event publication, capacity, and cutoff. Series or recurring group sign-ups also need matching questions and individually eligible events.</p></article>
+              <article><h3>Email or reminders are missing</h3><p>Check saved addresses, notification switches, the WordPress mail service, spam filtering, and site error logs. Reminders need attendee opt-in and working scheduled tasks; waitlist processing also depends on scheduled tasks.</p></article>
+              <article><h3>Staff controls or the app look wrong</h3><p>Confirm the user has calendar access and is signed in. Clear page, host, and CDN caches; exclude the app page and query strings from caching. Check HTTPS, permalink structure, and the dedicated page setup for the app.</p></article>
+              <article><h3>A PDF cannot be generated</h3><p>Check the bundled <code>vendor</code> directory and the PHP DOM, mbstring, and GD extensions. For desk schedules, use finite or closed hours and reduce content if the PDF reports it cannot fit.</p></article>
+              <article><h3>A change did not save</h3><p>Look for an error notice and the site error log. Remember that rooms, equipment, and optional module settings have separate save controls. Very large alert banner forms may need a higher PHP <code>max_input_vars</code> limit.</p></article>
+            </div>
+            <p>Still stuck? Contact <a href="mailto:cleclair@southernmainetech.org">cleclair@southernmainetech.org</a> or visit the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement">project repository</a>.</p>
+          </section>
+
+          <section class="guide-section" id="updates">
+            <p class="section-number">20 / MAINTENANCE</p>
+            <h2>Updates &amp; developers</h2>
+            <p>Back up the site and database before updating. For a manual update, upload the release ZIP under <strong>Plugins → Add New → Upload Plugin</strong> and choose <strong>Replace current with uploaded</strong>. Keep the <code>community-calendar-study-rooms</code> folder name; data is stored in the database.</p>
+            <p>The first CLM release when upgrading from CommonCalendar or CommonsCal must be installed manually. Once the GitHub repository is public, active CLM installations check published GitHub releases during normal WordPress update checks. The site must be able to reach GitHub. If checks fail, WordPress displays a warning and ZIP upload remains available.</p>
+            <p>For releases, increment the version, publish a stable matching tag and a <code>CLM-{version}.zip</code> asset with a single <code>community-calendar-study-rooms</code> top-level folder and the complete plugin including <code>vendor</code>. Do not reuse a version or commit ZIPs. See the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement#updates">repository update notes</a> for release details and legacy compatibility.</p>
+            <p>The plugin entry point is <code>community-calendar-study-rooms.php</code>; feature modules live in <code>includes</code> and styles and scripts in <code>assets</code>. The <a href="https://github.com/cleclair-sudo/CommonLibraryManagement#developer-notes">developer notes</a> map the modules. After changing PHP dependencies, run <code>composer install --no-dev</code> and include the resulting dependencies in the release ZIP.</p>
+          </section>
+        </div>
+        <footer>
+          <div><strong>CLM <span>THE GUIDE</span></strong><p>Built for librarians, by librarians.</p></div>
+          <div><a href="#top">Back to top ↑</a><a href="https://github.com/cleclair-sudo/CommonLibraryManagement">GitHub ↗</a></div>
+        </footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

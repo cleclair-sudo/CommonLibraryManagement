@@ -14,6 +14,8 @@ A WordPress plugin for library events, room reservations, and staff scheduling, 
 
 Reach out to cleclair@southernmainetech.org with questions, issues or feature requests.
 
+The [CLM Guide](docs/index.html) is a standalone, searchable documentation site. To publish it with GitHub Pages, push these files to the repository, then under **Settings > Pages** select **Deploy from a branch** and choose the desired branch and the `/docs` folder. GitHub will publish the site at the URL shown in Pages settings. Update the guide alongside changes to plugin features and settings.
+
 ## Quick install
 
 **Requirements:** WordPress 6.0 or later and PHP 7.4 or later. Newsletter and desk-schedule PDF generation also require the PHP DOM, mbstring, and GD extensions and the bundled Composer dependencies.

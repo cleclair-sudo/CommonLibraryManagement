@@ -41,6 +41,7 @@
           <a href="#privacy">Privacy &amp; retention</a>
           <a href="#settings">Settings reference</a>
           <a href="#shortcodes">Shortcodes</a>
+          <a href="#staff-workflows">Working outside the dashboard</a>
           <a href="#app">Staff app</a>
           <a href="#troubleshooting">Troubleshooting</a>
           <a href="#updates">Updates &amp; developers</a>
@@ -108,8 +109,8 @@
             <h2>Events &amp; series</h2>
             <h3>Create an event</h3>
             <ol>
-              <li>From CLM Home, choose <strong>Manage events</strong>, or use the staff calendar controls.</li>
-              <li>Enter the title, staff initials, category, dates, and visibility. Drafts remain private; published events appear on public calendars.</li>
+              <li>From CLM Home, choose <strong>Manage events</strong>, or use the room calendar's <strong>Add</strong> control and select <strong>Public event</strong> to create a published event with a room.</li>
+              <li>Enter the title, staff initials, category, and dates. In the event manager, choose draft or published visibility; the room form creates a published event. Drafts remain private.</li>
               <li>Open the optional sections to add a description and Media Library image, recurrence or series, room and equipment, and registration settings. Save the event.</li>
             </ol>
             <p>Collapsed sections retain their values. Invalid fields open their section. Images appear on event details, listings, and upcoming-event cards. Event-linked room reservations can span multiple days.</p>
@@ -142,7 +143,7 @@
             <p>In <strong>Room booking rules</strong>, set the advance window, minimum notice, maximum public duration, time increment, approval requirement, and equipment option. Set each weekday to Open, Closed, or Unrestricted. Open days need opening and closing times with AM or PM. Special dates override weekly hours; a specific date takes precedence over an annual exception. Overnight hours are not supported.</p>
             <h3>Request and approve</h3>
             <ol>
-              <li>A visitor chooses a room and a single-day time from the public calendar or <code>[calendar_room_request]</code>, and may include a reason.</li>
+              <li>A visitor chooses a room and a single-day time from the public calendar and may include a reason. Use a unified or room calendar to provide the Request button; see the <a href="#shortcodes">shortcode notes</a> for the standalone form's current limitation.</li>
               <li>Availability is checked while entering the request and again on save. Pending and approved overlapping bookings count as conflicts. Public requests cannot override conflicts or book outside the day's hours.</li>
               <li>Requests need approval by default. Review them in <strong>CLM → Room Approvals</strong>, and approve or deny with an optional requester comment. If approval is disabled, valid requests are confirmed immediately.</li>
             </ol>
@@ -209,7 +210,8 @@
           <section class="guide-section" id="alerts">
             <p class="section-number">12 / WEBSITE</p>
             <h2>Alert banners</h2>
-            <p>Use <strong>CLM → Alert banner</strong> for closures, weather notices, or other announcements at the top of every page. Add multiple banners, each with an optional internal name, enable switch, message, color, text styling, optional link, and optional start and end date and time in the WordPress site time zone. Leave either date blank for an open-ended schedule; the end time is exclusive.</p>
+            <p>Use <strong>CLM → Alert banner</strong> for closures, weather notices, or other announcements at the top of every page. Add multiple banners, each with an optional internal name, enable switch, message, color, text size, font, bold and italic switches, and left, center, or right alignment. A link can be a web address or an image or PDF selected from the Media Library; choose whether it opens in a new tab.</p>
+            <p>Each banner also has optional start and end dates and times in the WordPress site time zone. Leave the start blank to show it immediately when enabled, or the end blank to keep showing it until disabled. The end is exclusive and must be after the start. Names are only visible in settings; blank names use numbered labels. The message can be up to 300 characters and text size can be 10–48 pixels.</p>
             <p>Six editable preset colors are shared, with automatic black or white text. The shared Sticky checkbox pins visible banners together while scrolling. The preview shows enabled banners even outside their schedules. Any save button saves all banners and shared settings. Adding and removing banners requires JavaScript; incomplete saves caused by PHP input limits are rejected.</p>
           </section>
 
@@ -238,6 +240,17 @@
             <p>Links default to seven days; you can choose a duration or Never expires. Turning links off pauses existing links; re-enabling restores those not expired. Duration changes apply only to new links. Never-expiring links remain usable until the request is decided or deleted. If links cannot be created, the email directs staff to Room Approvals.</p>
             <h3>Templates and sender</h3>
             <p>Edit subjects and plain-text messages in <strong>Settings → Email templates and sender</strong>; messages are sent as styled HTML. Use the placeholders listed for each template. Approval and denial templates must contain <code>{message}</code> or <code>{comment}</code>. Cancellation notices append standard details and otherwise omitted staff messages as needed.</p>
+            <p>Every template accepts <code>{subject}</code> and <code>{message}</code>. The additional placeholders depend on the notification:</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Templates</th><th>Additional placeholders</th></tr></thead>
+              <tbody>
+                <tr><td>New room request for staff; room request received; room booking confirmed</td><td><code>{name}</code> <code>{room}</code> <code>{date}</code> <code>{start}</code> <code>{end}</code></td></tr>
+                <tr><td>Room request approved or denied; room booking cancelled</td><td><code>{name}</code> <code>{room}</code> <code>{date}</code> <code>{start}</code> <code>{end}</code> <code>{comment}</code></td></tr>
+                <tr><td>Event registration confirmed; event reminder; waitlist joined or place confirmed; event registration or waitlist entry cancelled</td><td><code>{name}</code> <code>{event}</code> <code>{datetime}</code></td></tr>
+                <tr><td>Event registration for staff</td><td><code>{name}</code> <code>{email}</code> <code>{event}</code> <code>{datetime}</code> <code>{answers}</code></td></tr>
+                <tr><td>Event cancelled</td><td><code>{name}</code> <code>{event}</code> <code>{datetime}</code> <code>{comment}</code></td></tr>
+              </tbody>
+            </table></div>
             <p>The sender name is the WordPress site title, or CLM if blank. Set a plugin-only From address or leave it blank for the WordPress default, and optionally place the site logo at the top or bottom. Mail services may override the sender; clients may block images. Waitlist and status emails use WordPress mail regardless of optional submission-confirmation settings.</p>
           </section>
 
@@ -261,9 +274,32 @@
               <article><h3>Communication &amp; Wiki</h3><p>Administrators enable the internal modules. Communication also needs individual staff assignments; the wiki is available to all calendar staff when enabled. Each has its own save control.</p></article>
               <article><h3>Event confirmations and reminders</h3><p>Toggle immediate registration confirmations and opt-in reminders separately. Reminders depend on scheduled tasks and mail delivery. See <a href="#emails">Email &amp; notifications</a>.</p></article>
               <article><h3>Calendar colors, staff booking types &amp; event categories</h3><p>Set default event, room, and staff colors; add or rename staff types and event categories and choose their colors. Types or categories already in use cannot be removed. Individual rooms can override the default room color.</p></article>
-              <article><h3>Room booking rules</h3><p>Set a day-based booking window (0 means no limit), a separate maximum advance month window (unlimited or 1–5 months from the start of the current month), minimum notice in hours, maximum duration in minutes (0 means no limit), and time increment. Both start and end must align. Choose approval and room equipment behavior, weekly hours, and special or annual dates. See <a href="#rooms">Room bookings</a>.</p></article>
-              <article><h3>Event registration</h3><p>Enable public registration and the default for new events; set global capacity and cutoff; customize instructions, name and email labels, submit text, privacy notice and visibility, reminder label, success, closed, full, and unavailable messages. Configure up to 20 default custom fields for new events.</p></article>
-              <article><h3>Room requests</h3><p>Customize the submission message, already-booked message, and advance-booking-limit informational message.</p></article>
+              <article><h3>Room booking rules</h3>
+                <ul>
+                  <li><strong>Booking window:</strong> 0–730 days ahead; 0 means no day-based limit.</li>
+                  <li><strong>Maximum advance booking:</strong> unlimited or 1–5 calendar months from the start of the current month. For example, on November 17, two months allows booking through the end of December. This is separate from the day-based window.</li>
+                  <li><strong>Minimum notice:</strong> 0–8,760 hours before the booking; 0 means no minimum.</li>
+                  <li><strong>Maximum booking duration:</strong> 0–1,440 minutes per public booking; 0 means no maximum. Staff bookings are exempt.</li>
+                  <li><strong>Time increments:</strong> Any time, 5, 10, 15, 20, 30, or 60 minutes. Both start and end must align. Public dropdowns still offer 15-minute slots, filtered by the configured increment.</li>
+                  <li><strong>Request approval:</strong> Require staff approval, or confirm valid public requests immediately when unchecked. Approval is required by default.</li>
+                  <li><strong>Room equipment:</strong> Show or hide equipment requests in public and staff room forms. Existing requests stay saved; event forms are unaffected.</li>
+                  <li><strong>Weekly opening hours:</strong> Set each day to Unrestricted, Open with AM/PM opening and closing times, or Closed.</li>
+                  <li><strong>Holiday and special hours:</strong> Add a specific date or an annually repeating date with its availability and hours. Specific dates take precedence over annual exceptions, which override weekly hours. Overnight hours are not supported.</li>
+                </ul>
+                <p>These are public booking rules; staff can book outside hours with a warning. See <a href="#rooms">Room bookings</a>.</p>
+              </article>
+              <article><h3>Event registration</h3>
+                <ul>
+                  <li><strong>Registration and New events:</strong> Enable public registrations site-wide, and separately choose whether registration is enabled when a new event is created.</li>
+                  <li><strong>Maximum attendees:</strong> 0–10,000 per event; 0 means no global limit. The lower applicable global or event limit is used.</li>
+                  <li><strong>Registration cutoff:</strong> 0–525,600 minutes before the event; 0 allows registration until it starts.</li>
+                  <li><strong>Form instructions, name field label, email field label, and submit button text:</strong> Customize the text visitors see.</li>
+                  <li><strong>Privacy notice and optional form content:</strong> Edit the notice and choose whether it appears.</li>
+                  <li><strong>Success message, reminder opt-in label, registration-closed message, registration-full message, and registration-unavailable message:</strong> Customize each result or prompt separately.</li>
+                  <li><strong>Default custom fields for new events:</strong> Add up to 20 questions, with type, label, required status, and dropdown options where applicable. These are copied into new events; edits do not change existing events.</li>
+                </ul>
+              </article>
+              <article><h3>Room requests</h3><p><strong>Submission message</strong> appears after a request. <strong>Room already booked message</strong> customizes the confirmed-booking popup. <strong>Advance booking limit message</strong> is the informational popup for the month-based limit. The final availability check also considers pending requests.</p></article>
               <article><h3>Calendar display</h3><p>Choose the site setting or a day for week start, current or next initial month, event category labels, and whether to show the “Filter by category” heading.</p></article>
               <article><h3>Email notifications</h3><p>Set the staff address, room request recipients, equipment recipients, staff/requester notification switches, and approval link enablement and validity. Event confirmation and reminder switches are in their own section. See <a href="#emails">Email &amp; notifications</a>.</p></article>
               <article><h3>Email templates and sender</h3><p>Set the plugin From address, site logo placement, and subjects and messages for each notification. The available placeholders are listed next to each template.</p></article>
@@ -272,27 +308,58 @@
               <article><h3>PDF newsletter</h3><p>Select a month and download the published-events newsletter. PDF generation requires the bundled dependencies and PHP extensions listed in <a href="#start">Getting started</a>.</p></article>
               <article><h3>Rooms &amp; equipment</h3><p>Independently add, edit, or manage room names, capacities, colors and availability; manage equipment names, quantities and availability. These sections save separately from the general form.</p></article>
             </div>
+            <p>Alert banner controls are on the separate <a href="#alerts">Alert banner</a> page. Desk names, roster, weeks, and programs are configured in <a href="#desk">Desk schedule</a>, not the general settings form.</p>
           </section>
 
           <section class="guide-section" id="shortcodes">
             <p class="section-number">17 / REFERENCE</p>
             <h2>Shortcodes</h2>
-            <p>Add one calendar shortcode to a WordPress page, post, or shortcode block. Use only one calendar shortcode per page.</p>
+            <p>A shortcode is text in square brackets that WordPress replaces with a CLM display. It does not create a new calendar or copy data: each display reads from the same WordPress installation.</p>
+            <h3>Put a shortcode on a page</h3>
+            <ol>
+              <li>In WordPress, choose <strong>Pages → Add New</strong> and give the page a descriptive title, such as Events or Staff calendar.</li>
+              <li>Add a <strong>Shortcode</strong> block and paste one of the codes below exactly, including the brackets. Publish the page and share its URL.</li>
+              <li>Use one calendar shortcode per page. For different calendars, create separate pages; the staff app must be on its own dedicated page. Staff need their own authorized WordPress account even when the page itself is public.</li>
+            </ol>
+            <p>Use the event-only calendar when visitors should not see a room grid; use a combined or room calendar when they should be able to request rooms. A <code>count</code> attribute is supported by upcoming event cards: for example, <code>[calendar_upcoming_events count="5"]</code>.</p>
             <div class="table-wrap"><table>
-              <thead><tr><th>Shortcode</th><th>What it displays</th></tr></thead>
+              <thead><tr><th>Shortcode</th><th>What it displays and when to use it</th></tr></thead>
               <tbody>
-                <tr><td><code>[calendar_event_calendar]</code></td><td>Unified calendar of published events and pending or approved public room bookings.</td></tr>
-                <tr><td><code>[calendar_room_calendar]</code></td><td>Compatibility alias for the unified calendar.</td></tr>
-                <tr><td><code>[calendar_events]</code></td><td>Published events, details, and registration forms.</td></tr>
-                <tr><td><code>[calendar_upcoming_events]</code></td><td>Upcoming cards; defaults to three. Use <code>count="4"</code> or <code>count="5"</code> for up to five.</td></tr>
-                <tr><td><code>[calendar_rooms]</code></td><td>Room bookings and upcoming published events. Private bookings and event-linked room reservations are not separate room entries.</td></tr>
-                <tr><td><code>[calendar_combined]</code></td><td>Combined events and public room bookings calendar.</td></tr>
-                <tr><td><code>[calendar_staff_calendar]</code></td><td>Staff-only monthly calendar; visitors without access cannot see schedule details.</td></tr>
-                <tr><td><code>[calendar_staff_app]</code></td><td>Dedicated installable staff and room calendar app page.</td></tr>
-                <tr><td><code>[calendar_system]</code></td><td>Unified calendar, upcoming event listings, and registration forms.</td></tr>
-                <tr><td><code>[calendar_room_request]</code></td><td>Public room request form.</td></tr>
+                <tr><td><code>[calendar_event_calendar]</code></td><td>Unified day, week, or month calendar for published events and public room bookings. Visitors can open details, register, or request a room. Signed-in staff can manage visible entries.</td></tr>
+                <tr><td><code>[calendar_room_calendar]</code></td><td>Compatibility alias for the same unified calendar. Existing pages using it can keep using it.</td></tr>
+                <tr><td><code>[calendar_events]</code></td><td>Events-only calendar with event details and registration; no room request grid. Staff can edit visible published events.</td></tr>
+                <tr><td><code>[calendar_upcoming_events]</code></td><td>Compact cards for the next three published events, with details and registration. <code>count="4"</code> or <code>count="5"</code> shows more, up to five. This is a card display, not a staff management calendar.</td></tr>
+                <tr><td><code>[calendar_rooms]</code></td><td>Room calendar with published events and room requests. Private bookings and event-linked room reservations are not shown as separate room entries to visitors. Staff can add room bookings or room-linked public events and edit visible entries.</td></tr>
+                <tr><td><code>[calendar_combined]</code></td><td>Combined events and room bookings calendar, with the same front-end room and event controls for authorized staff.</td></tr>
+                <tr><td><code>[calendar_staff_calendar]</code></td><td>Staff-only monthly calendar for adding, viewing, editing, and deleting staff entries. Visitors without staff access receive a sign-in link and cannot see the schedule.</td></tr>
+                <tr><td><code>[calendar_staff_app]</code></td><td>Dedicated installable staff app with staff and room calendar tabs. It replaces the page's normal theme and must be published on its own page; see <a href="#app">Staff app</a>.</td></tr>
+                <tr><td><code>[calendar_system]</code></td><td>Unified calendar plus upcoming event listings and registration forms for visitors. Signed-in staff get calendar management controls instead of the visitor listing.</td></tr>
+                <tr><td><code>[calendar_room_request]</code></td><td>Standalone room request dialog. In the current implementation, visitors without calendar staff access are not given a button to open it. Use a unified or room calendar for public requests; its day-level Request buttons open the form.</td></tr>
               </tbody>
             </table></div>
+            <p>The standalone room request shortcode does provide an opening button for signed-in calendar staff when an active room exists. It does not display a calendar grid. The public calendar subscription URL in Settings is an iCalendar feed, not a shortcode.</p>
+          </section>
+
+          <section class="guide-section" id="staff-workflows">
+            <p class="section-number">STAFF / FRONT-END WORKFLOWS</p>
+            <h2>Work outside the dashboard</h2>
+            <p class="lead">Staff can use calendar pages or the installable app for everyday scheduling without keeping the WordPress dashboard open. Shortcodes do not bypass WordPress permissions.</p>
+            <h3>Set up a staff-friendly workspace</h3>
+            <ol>
+              <li>Publish separate pages with <code>[calendar_staff_calendar]</code> for staff time and <code>[calendar_rooms]</code> for rooms and published events. Alternatively, create the dedicated <code>[calendar_staff_app]</code> page to switch between both calendars in one app.</li>
+              <li>Give each staff member a WordPress account with <code>manage_calendar_system</code>. Administrators and Editors receive it on activation. Share the page URLs or have staff install the app on their devices.</li>
+              <li>Open the calendar and use <strong>Staff login</strong> or the login icon. Sign in with the normal WordPress account; CLM returns you to the calendar. A logged-in account without the capability cannot use staff controls. Sign out from the calendar when finished, especially on shared devices.</li>
+            </ol>
+            <h3>Add and change staff time</h3>
+            <p>On the staff calendar, choose <strong>Add staff time</strong> or <strong>Add</strong> on a date. Enter the title, initials, type, dates and times, and optional notes or room; use the recurrence option if needed, then save. Select an entry to read its details, or choose <strong>Edit</strong> to change or delete it. Each recurring occurrence is managed separately.</p>
+            <h3>Book a room or publish a room-based event</h3>
+            <p>On a room or combined calendar, select <strong>Add</strong> on a date. Enter staff initials, room and time, and contact details for a private booking. Staff bookings are private by default. To create a published event linked to the room instead, check <strong>Public event</strong> and complete the event details and any recurrence, series, equipment, or registration options before saving.</p>
+            <p>Use <strong>Edit</strong> on a visible booking to change or delete it; use <strong>Edit</strong> on a visible published event to change or delete the event. The event editor supports a draft visibility choice, but front-end public calendars load published events only. Use the dashboard event manager to find and manage drafts or to create an event without a room. Linked room conflicts and equipment rules still apply.</p>
+            <h3>Tasks and communication</h3>
+            <p>After a staff user enables <strong>My tasks</strong> in Settings, the checkmark opens their private task sidebar on supported calendar pages and in the app. If an administrator enables Communication and assigns access, its button opens the shared chatbox there too. These controls are available on pages containing <code>[calendar_staff_calendar]</code>, <code>[calendar_rooms]</code>, <code>[calendar_room_calendar]</code>, <code>[calendar_event_calendar]</code>, <code>[calendar_combined]</code>, or <code>[calendar_system]</code>, and in the staff app.</p>
+            <h3>What still needs the dashboard?</h3>
+            <p>Settings and access assignments, room and equipment directories, event registration and waitlist review, reports, desk schedules, personal calendars, the internal wiki, and alert banners are dashboard tools. A pending booking's <strong>Approve / Deny</strong> calendar link opens the dashboard approval page; it does not make the decision on the calendar. If enabled and delivered to trusted staff, an email approval link provides a separate confirmation page without a WordPress login.</p>
+            <div class="callout"><strong>Privacy and caching</strong><p>A public calendar page is not a private staff page merely because it has staff controls. WordPress checks each user's capability before showing staff details and controls. Exclude staff app pages and their query strings from caches, and clear page, host, or CDN caches when access or display settings change.</p></div>
           </section>
 
           <section class="guide-section" id="app">

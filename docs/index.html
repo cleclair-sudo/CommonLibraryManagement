@@ -12,9 +12,9 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="Southern Maine Technology Initiative, CLM Guide home">
+    <a class="brand" href="#top" aria-label="CLM Guide home">
       <img class="brand-logo" src="smti-logo.png" alt="" width="300" height="132">
-      <span>CLM <small>THE GUIDE</small></span>
+      <span class="brand-title">CLM <small>DOCUMENTATION</small></span>
     </a>
     <a class="github-link" href="https://github.com/cleclair-sudo/CommonLibraryManagement">View on GitHub <span aria-hidden="true">↗</span></a>
   </header>
@@ -45,6 +45,7 @@
           <a href="#app">Staff app</a>
           <a href="#troubleshooting">Troubleshooting</a>
           <a href="#updates">Updates &amp; developers</a>
+          <a href="#about">About &amp; support</a>
         </nav>
         <div class="sidebar-note">Technology for good.<br>Built for libraries.</div>
       </div>
@@ -53,14 +54,20 @@
     <main id="main">
       <div class="content">
         <section class="hero">
-          <div class="eyebrow"><span></span> SOUTHERN MAINE TECHNOLOGY INITIATIVE / CLM</div>
-          <h1>A little more room<br>for <em>community.</em></h1>
-          <p>A guide to Common Library Management, built for librarians by librarians in partnership with the McArthur Library.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#start">Get started <span aria-hidden="true">→</span></a>
-            <a class="button button-secondary" href="#settings">Explore settings</a>
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> THE CLM GUIDE</div>
+            <h1>A little more room<br>for <em>community.</em></h1>
+            <p>A practical guide to managing your library's events, rooms, and staff tools.</p>
+            <div class="hero-actions">
+              <a class="button hero-primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+              <a class="button hero-secondary" href="#settings">Explore settings</a>
+            </div>
           </div>
-          <div class="hero-decoration" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
+          <div class="hero-partner">
+            <span>DEVELOPED BY</span>
+            <img src="smti-logo.png" alt="Southern Maine Technology Initiative" width="300" height="132">
+            <p>In partnership with<br><strong>McArthur Library</strong></p>
+          </div>
         </section>
 
         <div class="search-wrap" id="search-area" hidden>
@@ -397,6 +404,22 @@
             <p>The first CLM release when upgrading from CommonCalendar or CommonsCal must be installed manually. Once the GitHub repository is public, active CLM installations check published GitHub releases during normal WordPress update checks. The site must be able to reach GitHub. If checks fail, WordPress displays a warning and ZIP upload remains available.</p>
             <p>For releases, increment the version, publish a stable matching tag and a <code>CLM-{version}.zip</code> asset with a single <code>community-calendar-study-rooms</code> top-level folder and the complete plugin including <code>vendor</code>. Do not reuse a version or commit ZIPs. See the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement#updates">repository update notes</a> for release details and legacy compatibility.</p>
             <p>The plugin entry point is <code>community-calendar-study-rooms.php</code>; feature modules live in <code>includes</code> and styles and scripts in <code>assets</code>. The <a href="https://github.com/cleclair-sudo/CommonLibraryManagement#developer-notes">developer notes</a> map the modules. After changing PHP dependencies, run <code>composer install --no-dev</code> and include the resulting dependencies in the release ZIP.</p>
+          </section>
+
+          <section class="guide-section about-section" id="about">
+            <p class="section-number">21 / ABOUT CLM</p>
+            <h2>Built for libraries. <br>Rooted in community.</h2>
+            <div class="about-card">
+              <div class="about-logos">
+                <img src="smti-logo.png" alt="Southern Maine Technology Initiative" width="300" height="132">
+                <img src="mcarthur-logo.webp" alt="McArthur Library" width="800" height="231">
+              </div>
+              <div>
+                <p>Common Library Management is developed by the <a href="https://southernmainetech.org/">Southern Maine Technology Initiative</a>, a nonprofit working to make technology more accessible.</p>
+                <p>Created in partnership with the <strong>McArthur Library</strong>, CLM is built for librarians by librarians.</p>
+                <a class="button button-primary" href="https://www.paypal.com/ncp/payment/6SQHYLYECYKSE">Donate to Southern Maine Tech <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
           </section>
         </div>
         <footer>

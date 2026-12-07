@@ -5,7 +5,6 @@
   --green: #1b5e44;
   --line: #e2d6c0;
   --cream: #faf6ee;
-  --gold: #e8c76e;
 }
 
 * { box-sizing: border-box; }
@@ -19,8 +18,7 @@ a:focus-visible, input:focus-visible { outline: 3px solid #a9823f; outline-offse
 .topbar { position: sticky; top: 0; z-index: 10; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 5%; border-bottom: 1px solid var(--line); background: rgba(250,246,238,.98); }
 .brand { display: flex; align-items: center; gap: .75rem; color: var(--ink); font-weight: 800; font-size: 1.15rem; text-decoration: none; letter-spacing: -.04em; }
 .brand small { display: block; color: #5f7350; font-size: .53rem; line-height: 1.25; letter-spacing: .1em; }
-.brand-mark { display: block; flex: 0 0 39px; width: 39px; height: 39px; padding: 5px 0 0 10px; border-radius: 12px; background: var(--green); color: #fff; font-family: Georgia, serif; font-size: 1.5rem; line-height: 1; }
-.brand-mark span { color: var(--gold); }
+.brand-logo { display: block; width: 120px; height: auto; }
 .github-link { color: var(--ink); text-decoration: none; font-size: .8rem; font-weight: 700; }
 .github-link span { margin-left: .4rem; }
 .layout { display: grid; grid-template-columns: 252px minmax(0, 1fr); max-width: 1540px; margin: auto; }
@@ -105,7 +103,8 @@ footer a { display: inline-block; margin-left: 1rem; font-size: .8rem; font-weig
 }
 @media (max-width: 600px) {
   .topbar { height: 62px; padding: 0 4%; }
-  .brand small { max-width: 120px; }
+  .brand { gap: .5rem; }
+  .brand-logo { width: 100px; }
   .github-link { flex-shrink: 0; font-size: .73rem; }
   .hero { min-height: 0; padding: 2rem 1.5rem; }
   .hero-decoration { opacity: .35; right: -100px; }

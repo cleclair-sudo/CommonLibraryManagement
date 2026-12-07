@@ -1,3 +1,13 @@
+# License: 0BSD (Zero-Clause BSD)
+
+Copyright (C) 2026 by Southern Maine Technology Initiative
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+This license covers the original CLM code and documentation, including the guide images below. Bundled dependencies in `vendor/` have their own licenses and notices, which remain in their package folders. This disclaimer does not guarantee that any person or organization is immune from liability; seek legal advice for that question.
+
 # CLM (Common Library Management)
 
 A WordPress plugin for library events, room reservations, and staff scheduling, built for librarians by librarians. Developed by the Southern Maine Technology Initiative (a nonprofit) in partnership with the McArthur Library.
@@ -8,13 +18,51 @@ Reach out to cleclair@southernmainetech.org with questions, issues or feature re
 
 **Requirements:** WordPress 6.0 or later and PHP 7.4 or later. Newsletter and desk-schedule PDF generation also require the PHP DOM, mbstring, and GD extensions and the bundled Composer dependencies.
 
-1. Download the installable CLM ZIP, then in WordPress go to **Plugins > Add New > Upload Plugin**, upload it, and activate **CLM**. Alternatively, copy the `community-calendar-study-rooms` folder into `wp-content/plugins/` and activate it.
+1. Download the `CLM-0.09.110.zip` asset from the [latest GitHub release](https://github.com/cleclair-sudo/CommonLibraryManagement/releases/latest), then in WordPress go to **Plugins > Add New > Upload Plugin**, upload it, and activate **CLM**. Do not use GitHub's automatically generated source archive: it does not include the bundled dependencies. Alternatively, copy the `community-calendar-study-rooms` folder, including `vendor/`, into `wp-content/plugins/` and activate it.
 2. Open **CLM > Settings** to add rooms, configure hours and booking rules, and choose your email notification settings.
 3. Give staff WordPress accounts with the Editor role, or grant their role the `manage_calendar_system` capability. Administrators and Editors receive the capability on activation.
 4. Add `[calendar_event_calendar]` to a WordPress page or shortcode block and publish it. See [Shortcodes](#shortcodes) for other displays.
 5. Use **CLM > Room Approvals** for pending room requests and **Event Registrations** to review event sign-ups. The **Home** dashboard links to event management.
 
 The plugin creates its database tables on activation. Deactivating it does not delete events, registrations, rooms, or bookings.
+
+## Everyday guide
+
+CLM's modules can be used independently. Before accepting public requests, check the WordPress site time zone, opening hours, booking rules, privacy settings, and email delivery. Staff need their own WordPress accounts; Administrators and Editors get calendar-management access on activation.
+
+1. **Set up the library:** Under **CLM > Settings**, add rooms, capacities, and colors. Set weekly hours and holiday exceptions, then choose public booking limits, time increments, and whether requests need approval. The **Home** dashboard summarizes today's activity and upcoming requests. Administrators can show, hide, or reorder dashboard links under **Settings > Dashboard menu** without removing module data.
+2. **Publish a calendar:** Put `[calendar_event_calendar]` on a public WordPress page. Visitors can browse day, week, or month views, filter events by category or series, print a view or event list, and subscribe to published events. The calendar never displays patron contact details.
+3. **Run events:** Create a draft or published event with a category, image, room, equipment, and optional registration. Recurrence repeats daily, weekly, or monthly; named series group events on different schedules. Staff review sign-ups and waitlists under **CLM > Event Registrations**. Registrations can ask up to 20 custom questions.
+4. **Handle room requests:** Visitors choose a room and time on the public calendar or `[calendar_room_request]` form. Pending requests appear under **CLM > Room Approvals**. Staff can approve or deny with an optional comment, or configure valid requests to confirm immediately. If enabled, notification emails offer approval links; anyone who has a link can use it, so send them only to trusted staff.
+5. **Use staff tools as needed:** The private staff calendar tracks meetings, time off, and room bookings. Personal calendars and tasks belong to individual staff accounts. The desk schedule is shared and can export a weekly PDF. Communication, Wiki, reports, newsletters, the online staff app, and alert banners are optional tools described below.
+
+Each general-settings **Save settings** button saves the entire general settings form, even changes made in other sections. Rooms, equipment, and some optional modules have separate save controls. Email relies on the site's WordPress mail setup; test delivery and check spam filtering before relying on notifications. Reminders and waitlist processing also depend on WordPress scheduled tasks.
+
+### CLM in pictures
+
+These screenshots from the program guide illustrate the workflow. Some screens show an earlier version; use the current settings and descriptions above when they differ.
+
+#### Rooms and events calendar
+
+![Month view of room bookings and events with category filters and add controls; patron details are omitted.](assets/guide/rooms-events-calendar.png)
+
+#### Personal calendar controls
+
+![Personal calendar with privacy notice, entry controls, filters, and print button.](assets/guide/personal-calendar.png)
+
+#### Room booking limits
+
+![Settings for booking limits, time increments, approvals, and room equipment.](assets/guide/room-booking-limits.png)
+
+#### Opening hours and special dates
+
+![Weekly opening hours and holiday exceptions used to determine public booking availability.](assets/guide/opening-hours.png)
+
+#### Alert banner preview
+
+![Preview of a closure announcement and its color controls.](assets/guide/alert-banner.png)
+
+The banner screenshot predates scheduling controls for up to 25 banners. The room booking screenshot predates the current equipment behavior: shortages are reported to staff but do not prevent saving requests.
 
 ## Features
 

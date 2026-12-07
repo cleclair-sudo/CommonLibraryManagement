@@ -20,7 +20,7 @@ function calsys_newsletter_month($month) {
 function calsys_newsletter_events($start, $end) {
     global $wpdb;
     $events = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, title, description, starts_at, ends_at, image_id
+        "SELECT id, title, description, starts_at, ends_at
         FROM " . calsys_table('events') . "
         WHERE status = 'published' AND starts_at < %s AND ends_at > %s
         ORDER BY starts_at ASC, id ASC",
@@ -34,109 +34,32 @@ function calsys_newsletter_events($start, $end) {
     return $events;
 }
 
-/** Converts a local WordPress image into a safe, self-contained PDF image. */
-function calsys_newsletter_image($attachment_id) {
-    $path = get_attached_file($attachment_id);
-    if (!wp_attachment_is_image($attachment_id) || !is_string($path) || !is_readable($path)) {
-        error_log('CommonCalendar: newsletter image is unavailable for attachment ' . $attachment_id);
-        return new WP_Error('newsletter_image', __('A newsletter image could not be loaded. Check the site logo and event images in the Media Library.', 'community-calendar-study-rooms'));
-    }
-    $editor = wp_get_image_editor($path);
-    if (is_wp_error($editor)) {
-        error_log('CommonCalendar: unable to open newsletter image ' . $attachment_id . ': ' . $editor->get_error_message());
-        return new WP_Error('newsletter_image', __('A newsletter image could not be processed. Check the site error log.', 'community-calendar-study-rooms'));
-    }
-    $size = $editor->get_size();
-    if ($size['width'] > 600 || $size['height'] > 600) {
-        $resized = $editor->resize(600, 600, false);
-        if (is_wp_error($resized)) {
-            error_log('CommonCalendar: unable to resize newsletter image ' . $attachment_id . ': ' . $resized->get_error_message());
-            return new WP_Error('newsletter_image', __('A newsletter image could not be processed. Check the site error log.', 'community-calendar-study-rooms'));
-        }
-    }
-    if (!function_exists('wp_tempnam')) {
-        require_once ABSPATH . 'wp-admin/includes/file.php';
-    }
-    $temp = wp_tempnam('calsys-newsletter');
-    if (!$temp || !is_file($temp)) {
-        error_log('CommonCalendar: unable to create a temporary newsletter image file.');
-        return new WP_Error('newsletter_image', __('A temporary newsletter image could not be created. Check the site error log.', 'community-calendar-study-rooms'));
-    }
-    wp_delete_file($temp);
-    if (file_exists($temp) || !@mkdir($temp, 0700)) {
-        error_log('CommonCalendar: unable to create a private newsletter image directory.');
-        return new WP_Error('newsletter_image', __('A temporary newsletter image could not be created. Check the site error log.', 'community-calendar-study-rooms'));
-    }
-    $png = $temp . DIRECTORY_SEPARATOR . 'image.png';
-    $files_to_delete = array($png);
-    try {
-        $saved = $editor->save($png, 'image/png');
-        if (is_array($saved) && isset($saved['path']) && is_string($saved['path']) &&
-            realpath(dirname($saved['path'])) === realpath($temp) &&
-            preg_match('/^image\.[a-z0-9]+$/i', basename($saved['path']))) {
-            $files_to_delete[] = $saved['path'];
-        }
-        if (is_wp_error($saved) || !is_array($saved) || empty($saved['path']) ||
-            !is_readable($png) || realpath($saved['path']) !== realpath($png)) {
-            $detail = is_wp_error($saved) ? $saved->get_error_message() : 'Image file was not saved.';
-            error_log('CommonCalendar: unable to convert newsletter image ' . $attachment_id . ': ' . $detail);
-            return new WP_Error('newsletter_image', __('A newsletter image could not be processed. Check the site error log.', 'community-calendar-study-rooms'));
-        }
-        $data = file_get_contents($png);
-        if ($data === false) {
-            error_log('CommonCalendar: unable to read converted newsletter image ' . $attachment_id);
-            return new WP_Error('newsletter_image', __('A newsletter image could not be read. Check the site error log.', 'community-calendar-study-rooms'));
-        }
-        return 'data:image/png;base64,' . base64_encode($data);
-    } finally {
-        foreach (array_unique($files_to_delete) as $file) {
-            if (file_exists($file)) {
-                wp_delete_file($file);
-                if (file_exists($file)) {
-                    error_log('CommonCalendar: unable to remove temporary newsletter image: ' . $file);
-                }
-            }
-        }
-        if (!@rmdir($temp)) {
-            error_log('CommonCalendar: unable to remove temporary newsletter directory: ' . $temp);
-        }
-    }
-}
-
-function calsys_newsletter_event_html($event, $images, $date_format, $timezone) {
+function calsys_newsletter_event_html($event, $date_format, $timezone) {
     $time_format = 'g:i A';
     $event_start = new DateTimeImmutable($event->starts_at, $timezone);
     $event_end = new DateTimeImmutable($event->ends_at, $timezone);
     $start_label = wp_date($date_format . ' ' . $time_format, $event_start->getTimestamp(), $timezone);
     $end_label = wp_date($date_format . ' ' . $time_format, $event_end->getTimestamp(), $timezone);
+    $description = preg_replace('/<\s*(?:br\s*\/?|\/(?:p|div|li|h[1-6]|blockquote))\s*>/i', ' ', $event->description);
+    $description = html_entity_decode(wp_strip_all_tags($description), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $description = trim(preg_replace('/\s+/u', ' ', $description));
+    $sentences = preg_split('/(?<=[.!?])\s+/u', $description, 3);
+    $description = implode(' ', array_slice($sentences, 0, 2));
+    if (mb_strlen($description, 'UTF-8') > 350) {
+        $description = rtrim(mb_substr($description, 0, 350, 'UTF-8')) . '...';
+    }
     ?>
     <article>
-        <table class="event-heading"><tbody><tr>
-            <td class="date-badge">
-                <span class="badge-month"><?php echo esc_html(wp_date('M', $event_start->getTimestamp(), $timezone)); ?></span>
-                <span class="badge-day"><?php echo esc_html(wp_date('j', $event_start->getTimestamp(), $timezone)); ?></span>
-                <span class="badge-weekday"><?php echo esc_html(wp_date('D', $event_start->getTimestamp(), $timezone)); ?></span>
-            </td>
-            <td class="event-title">
-                <h2><?php echo esc_html($event->title); ?></h2>
-                <p class="time"><?php echo esc_html(sprintf(__('%1$s - %2$s', 'community-calendar-study-rooms'), $start_label, $end_label)); ?></p>
-            </td>
-        </tr></tbody></table>
-        <div class="event-body">
-            <?php if (!empty($event->image_id) && isset($images[(int) $event->image_id])) : ?>
-                <img class="event-image" src="<?php echo esc_attr($images[(int) $event->image_id]); ?>" alt="">
-            <?php endif; ?>
-            <?php if ($event->description !== '') :
-                $description = preg_replace('/<\s*(?:br\s*\/?|\/(?:p|div|li|h[1-6]|blockquote))\s*>/i', "\n", $event->description);
-                ?>
-                <p class="description"><?php echo nl2br(esc_html(wp_strip_all_tags($description))); ?></p>
-            <?php endif; ?>
-        </div>
+        <h2><?php echo esc_html($event->title); ?></h2>
+        <p class="time"><?php echo esc_html(sprintf(__('%1$s - %2$s', 'community-calendar-study-rooms'), $start_label, $end_label)); ?></p>
+        <?php if ($description !== '') : ?>
+            <p class="description"><?php echo esc_html($description); ?></p>
+        <?php endif; ?>
     </article>
     <?php
 }
 
-function calsys_newsletter_html($start, $events, $images, $logo_id) {
+function calsys_newsletter_html($start, $events) {
     $date_format = get_option('date_format');
     $timezone = wp_timezone();
     $month = wp_date('F Y', $start->getTimestamp(), $timezone);
@@ -146,47 +69,40 @@ function calsys_newsletter_html($start, $events, $images, $logo_id) {
     <!doctype html>
     <html><head><meta charset="utf-8"><style>
         @page { margin: 36pt; }
-        body { font-family: DejaVu Sans, sans-serif; color: #263b42; font-size: 10pt; line-height: 1.55; margin: 0; }
-        .masthead { background: #17333a; color: #fff; padding: 22pt; margin-bottom: 22pt; border-bottom: 5pt solid #2b8388; page-break-inside: avoid; }
-        .logo-wrap { display: inline-block; background: #fff; padding: 8pt 12pt; margin-bottom: 12pt; }
-        .logo { max-width: 150pt; max-height: 54pt; }
-        .eyebrow { color: #c7e2e3; font-size: 8pt; letter-spacing: 1.5pt; text-transform: uppercase; margin: 0 0 6pt; }
-        h1 { font-family: DejaVu Serif, serif; font-size: 25pt; font-weight: normal; line-height: 1.2; margin: 0 0 10pt; overflow-wrap: break-word; }
-        .month { color: #fff; font-size: 12pt; margin: 0; }
-        article { margin-bottom: 20pt; }
-        .event-heading { width: 100%; table-layout: fixed; border-collapse: collapse; background: #edf5f5; border-left: 3pt solid #2b8388; page-break-inside: avoid; page-break-after: avoid; }
-        .event-heading td { vertical-align: middle; }
-        .date-badge { width: 44pt; padding: 10pt; text-align: center; color: #175c66; border-right: 1pt solid #d0e3e4; }
-        .date-badge span { display: block; }
-        .badge-month { font-size: 8pt; text-transform: uppercase; letter-spacing: 1pt; }
-        .badge-day { font-family: DejaVu Serif, serif; font-size: 26pt; line-height: 1.15; }
-        .badge-weekday { font-size: 8pt; }
-        .event-title { padding: 12pt; overflow-wrap: break-word; }
-        h2 { font-family: DejaVu Serif, serif; color: #17333a; font-size: 16pt; line-height: 1.25; margin: 0 0 6pt; }
-        .time { color: #405d65; font-size: 9pt; margin: 0; }
-        .event-body { padding: 10pt 12pt 0; overflow-wrap: break-word; }
-        .event-image { display: block; max-width: 420pt; max-height: 160pt; margin: 0 0 10pt; }
-        .description { margin: 0; orphans: 2; widows: 2; }
+        body { font-family: DejaVu Sans, sans-serif; color: #263b42; font-size: 9pt; line-height: 1.35; margin: 0; }
+        .masthead { border-bottom: 3pt solid #2b8388; margin-bottom: 14pt; padding-bottom: 10pt; }
+        h1 { font-family: DejaVu Serif, serif; color: #17333a; font-size: 20pt; margin: 0 0 4pt; overflow-wrap: break-word; }
+        .month { font-size: 11pt; margin: 0; }
+        .events { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .events tr { page-break-inside: avoid; }
+        .events td { width: 50%; vertical-align: top; padding: 0 10pt 14pt; overflow-wrap: break-word; }
+        .events td:first-child { padding-left: 0; }
+        .events td:last-child { padding-right: 0; }
+        h2 { font-family: DejaVu Serif, serif; color: #17333a; font-size: 12pt; line-height: 1.2; margin: 0 0 4pt; }
+        .time { color: #405d65; font-size: 9pt; margin: 0 0 4pt; }
+        .description { margin: 0; }
         .empty { padding: 18pt; background: #edf5f5; border-left: 3pt solid #2b8388; }
-        .footer { border-top: 1pt solid #d0e3e4; padding-top: 10pt; margin-top: 24pt; color: #526b72; font-size: 8pt; }
     </style></head><body>
     <header class="masthead">
-        <?php if ($logo_id && isset($images[$logo_id])) : ?>
-            <div class="logo-wrap">
-                <img class="logo" src="<?php echo esc_attr($images[$logo_id]); ?>" alt="">
-            </div>
-        <?php endif; ?>
-        <p class="eyebrow"><?php esc_html_e('Library newsletter', 'community-calendar-study-rooms'); ?></p>
         <h1><?php echo esc_html($site_name); ?></h1>
         <p class="month"><?php echo esc_html(sprintf(__('Events for %s', 'community-calendar-study-rooms'), $month)); ?></p>
     </header>
     <?php if (!$events) : ?>
         <p class="empty"><?php esc_html_e('No published events for this month.', 'community-calendar-study-rooms'); ?></p>
+    <?php else : ?>
+        <table class="events"><tbody>
+            <?php foreach (array_chunk($events, 2) as $row) : ?>
+                <tr>
+                    <?php foreach ($row as $event) : ?>
+                        <td><?php calsys_newsletter_event_html($event, $date_format, $timezone); ?></td>
+                    <?php endforeach; ?>
+                    <?php if (count($row) === 1) : ?>
+                        <td></td>
+                    <?php endif; ?>
+                </tr>
+            <?php endforeach; ?>
+        </tbody></table>
     <?php endif; ?>
-    <?php foreach ($events as $event) : ?>
-        <?php calsys_newsletter_event_html($event, $images, $date_format, $timezone); ?>
-    <?php endforeach; ?>
-    <p class="footer"><?php echo esc_html($site_name); ?> &middot; <?php echo esc_html($month); ?></p>
     </body></html>
     <?php
     return ob_get_clean();
@@ -262,23 +178,8 @@ function calsys_newsletter_pdf($start, $end) {
     if (is_wp_error($events)) {
         return $events;
     }
-    $logo_id = absint(get_theme_mod('custom_logo'));
-    $image_ids = $logo_id ? array($logo_id) : array();
-    foreach ($events as $event) {
-        if (!empty($event->image_id)) {
-            $image_ids[] = (int) $event->image_id;
-        }
-    }
-    $images = array();
-    foreach (array_unique($image_ids) as $image_id) {
-        $image = calsys_newsletter_image($image_id);
-        if (is_wp_error($image)) {
-            return $image;
-        }
-        $images[$image_id] = $image;
-    }
     try {
-        $html = calsys_newsletter_html($start, $events, $images, $logo_id);
+        $html = calsys_newsletter_html($start, $events);
     } catch (Throwable $error) {
         error_log('CLM: unable to generate newsletter HTML: ' . $error->getMessage());
         return new WP_Error('newsletter_pdf', __('The newsletter PDF could not be generated. Please check the site error log.', 'community-calendar-study-rooms'));

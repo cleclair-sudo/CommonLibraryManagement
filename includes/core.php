@@ -1151,7 +1151,15 @@ function calsys_send_email($recipient, $subject, $message, $type = '', $context 
         . ($bottom_logo ? '<div style="padding-top:24px;">' . $bottom_logo . '</div>' : '')
         . '</td></tr></table></td></tr></table></body></html>';
     $headers[] = 'Content-Type: text/html; charset=UTF-8';
-    $sent = wp_mail($recipient, $subject, $html, $headers);
+    $site_name = sanitize_text_field(get_bloginfo('name'));
+    $from_name = $site_name !== '' ? $site_name : 'CLM';
+    $sender_name = function () use ($from_name) { return $from_name; };
+    add_filter('wp_mail_from_name', $sender_name, 999);
+    try {
+        $sent = wp_mail($recipient, $subject, $html, $headers);
+    } finally {
+        remove_filter('wp_mail_from_name', $sender_name, 999);
+    }
     if (!$sent) {
         error_log('CommonCalendar: email delivery failed.');
     }

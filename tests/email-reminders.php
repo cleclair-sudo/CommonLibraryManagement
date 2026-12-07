@@ -14,6 +14,14 @@ function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function sanitize_email($value) { return filter_var($value, FILTER_SANITIZE_EMAIL); }
 function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
 function get_option($name, $default = false) { return $GLOBALS['options'][$name] ?? $default; }
+function get_bloginfo($name) { return $GLOBALS['site_name'] ?? 'McArthur Library'; }
+function add_filter($hook, $callback, $priority = 10) { $GLOBALS['filters'][$hook][$priority][] = $callback; }
+function remove_filter($hook, $callback, $priority = 10) {
+    $key = array_search($callback, $GLOBALS['filters'][$hook][$priority] ?? array(), true);
+    if ($key === false) { return false; }
+    unset($GLOBALS['filters'][$hook][$priority][$key]);
+    return true;
+}
 function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function current_time($format) { return '2026-11-12 10:00:00'; }
 function mysql2date($format, $date) { return date($format, strtotime($date)); }
@@ -26,7 +34,11 @@ function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function esc_html__($value) { return esc_html($value); }
 function wp_mail($to, $subject, $body, $headers = array()) {
-    $GLOBALS['mail'][] = compact('to', 'subject', 'body', 'headers');
+    $sender_name = 'WordPress';
+    foreach ($GLOBALS['filters']['wp_mail_from_name'] ?? array() as $callbacks) {
+        foreach ($callbacks as $callback) { $sender_name = $callback($sender_name); }
+    }
+    $GLOBALS['mail'][] = compact('to', 'subject', 'body', 'headers', 'sender_name');
     return $GLOBALS['mail_succeeds'] && $to !== ($GLOBALS['fail_to'] ?? null);
 }
 class BatchReminderDatabase extends ReminderDatabase {
@@ -154,7 +166,13 @@ if ($defaults_only) {
     calsys_send_email('person@example.org', 'Original subject', "Original\nRoom: <Blue & green>\nmessage", 'event_reminder', array('name' => 'Private unused value'));
     expect($mail[0]['subject'] === 'Original subject' &&
         in_array('Content-Type: text/html; charset=UTF-8', $mail[0]['headers'], true) &&
-        count($mail[0]['headers']) === 1, 'Default messages must use HTML and retain the WordPress sender');
+        count($mail[0]['headers']) === 1 &&
+        $mail[0]['sender_name'] === 'McArthur Library' &&
+        empty($filters['wp_mail_from_name'][999]), 'Default messages must use HTML and the site sender name without changing other mail');
+    $site_name = '';
+    calsys_send_email('person@example.org', 'Fallback', 'Message');
+    expect($mail[1]['sender_name'] === 'CLM' && empty($filters['wp_mail_from_name'][999]),
+        'An empty site title must use CLM only for plugin mail');
     expect(strpos($mail[0]['body'], 'Original<br>') !== false &&
         strpos($mail[0]['body'], '<strong style="color:#334b5f;">Room:</strong> &lt;Blue &amp; green&gt;') !== false &&
         strpos($mail[0]['body'], '<Blue & green>') === false &&
@@ -190,7 +208,9 @@ expect($mail[0]['to'] === 'alex@example.org' && $mail[0]['subject'] === 'Soon: S
 expect(strpos($mail[0]['body'], '2026-11-13 9:00 AM') !== false, 'Reminder templates must use 12-hour times even when WordPress uses 24-hour time');
 expect((strpos($mail[0]['body'], '<img') < strpos($mail[0]['body'], 'Hi &lt;Alex&gt;')) !== $bottom, 'Configured logo placement and escaped personalized message must be rendered');
 expect(in_array('From: calendar@example.org', $mail[0]['headers'], true) &&
-    in_array('Content-Type: text/html; charset=UTF-8', $mail[0]['headers'], true), 'Configured sender and HTML logo must be included in the mail headers');
+    in_array('Content-Type: text/html; charset=UTF-8', $mail[0]['headers'], true) &&
+    $mail[0]['sender_name'] === 'McArthur Library' &&
+    empty($filters['wp_mail_from_name'][999]), 'Configured address and site sender name must apply only to plugin mail');
 $mail_succeeds = true;
 calsys_send_due_event_reminders();
 expect(count($mail) === 2 && $wpdb->sent_at === '2026-11-12 10:00:00', 'A successful retry must record the reminder');

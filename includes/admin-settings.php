@@ -762,7 +762,7 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card" id="calsys-settings-email-templates">
             <h2><?php esc_html_e('Email templates and sender', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('These settings apply to CLM emails only. Leave the sender blank to use the WordPress default. Your mail service must allow the chosen sender address.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('CLM emails show the WordPress site title as the sender name (or CLM if the title is empty). Leave the address blank to use the WordPress default address. Your mail service must allow the chosen sender address.', 'community-calendar-study-rooms'); ?></p>
             <table class="form-table" role="presentation"><tbody>
                 <tr><th scope="row"><label for="calsys-from-email"><?php esc_html_e('From email address', 'community-calendar-study-rooms'); ?></label></th>
                     <td><input id="calsys-from-email" class="regular-text" type="email" name="email_settings[from_email]" value="<?php echo esc_attr($settings['email_settings']['from_email']); ?>"></td></tr>

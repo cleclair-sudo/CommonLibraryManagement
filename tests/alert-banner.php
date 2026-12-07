@@ -112,7 +112,7 @@ $settings = calsys_alert_settings();
 expect(array_slice($settings['presets'], 0, 5) === $palette, 'Upgrading must preserve all five customized colors');
 expect(count($settings['presets']) === 6, 'The migrated palette must include a sixth usable preset');
 expect($settings['banners'][0] === calsys_alert_normalize_banner($alert_option), 'The existing banner must retain all of its settings');
-expect(count($settings['banners']) === 25 && !$settings['banners'][1]['enabled'] && !$settings['banners'][24]['enabled'], 'Upgrading must provide 25 slots without enabling new banners');
+expect(count($settings['banners']) === 1, 'Upgrading must retain the existing banner without creating unused slots');
 expect($settings['banners'][0]['name'] === '', 'Existing banners must start with an empty internal name');
 ob_start();
 calsys_alert_banner_panel($settings, 0);
@@ -137,7 +137,7 @@ expect(strpos($rows[1][1], '#345678') !== false && strpos($rows[1][1], 'font-wei
 expect(strpos($rows[1][2], 'href="https://example.org/notice" target="_blank" rel="noopener"') !== false && strpos($rows[1][2], 'Second &lt;notice&gt;') !== false, 'The second banner must retain a safe independent link and escaped message');
 expect(strpos($rows[2][1], '#678901') !== false && strpos($rows[2][1], 'font-size:22px;text-align:left') !== false && $rows[2][2] === 'Third notice', 'The third row must support the sixth preset and independent styling');
 
-$post = array('alert_sticky' => '1', 'alert_presets' => $alert_option['presets'], 'alert_banners' => array());
+$post = array('alert_sticky' => '1', 'alert_presets' => $alert_option['presets'], 'alert_banners' => array(), 'alert_count' => '3', 'alert_complete' => '1');
 foreach (calsys_alert_settings()['banners'] as $i => $banner) {
     $post['alert_banners'][$i] = array_map('strval', calsys_alert_normalize_banner($banner));
     foreach (array('enabled', 'bold', 'italic', 'new_tab') as $field) {
@@ -152,6 +152,7 @@ $parsed = calsys_alert_parse_settings($post);
 $expected = calsys_alert_settings();
 $expected['banners'][1]['message'] = 'Second notice';
 $expected['banners'][1]['name'] = 'Summer & reading';
+$expected['dynamic'] = 1;
 expect($parsed === $expected, 'Saving the form must preserve all banner fields and shared settings');
 ob_start();
 calsys_alert_banner_panel($parsed, 1);
@@ -173,10 +174,16 @@ expect(strpos(calsys_alert_markup(), 'Updated third notice') !== false, 'A saved
 $post['alert_presets'][5] = 'not-a-color';
 expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'Invalid shared colors must reject the save instead of silently replacing a preset');
 $post['alert_presets'][5] = '#678901';
-unset($post['alert_banners'][24]);
-expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'Incomplete or outdated forms must not erase saved banners');
+unset($post['alert_banners'][2]);
+expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'Incomplete forms must not erase saved banners');
+$post['alert_count'] = '2';
+expect(count(calsys_alert_parse_settings($post)['banners']) === 2, 'Removing a banner and updating the count must save the remaining banners');
+$post['alert_complete'] = '';
+expect(calsys_alert_parse_settings($post) instanceof WP_Error, 'A truncated form must not erase saved banners');
+$post['alert_complete'] = '1';
 
 $post['alert_banners'][24] = array_map('strval', calsys_alert_normalize_banner(array()));
+$post['alert_count'] = '3';
 foreach (array('enabled', 'bold', 'italic', 'new_tab') as $field) {
     unset($post['alert_banners'][24][$field]);
 }
@@ -185,8 +192,8 @@ $post['alert_banners'][24]['message'] = 'Scheduled notice';
 $post['alert_banners'][24]['start'] = '2026-03-08T10:00';
 $post['alert_banners'][24]['end'] = '2026-03-08T11:00';
 $parsed = calsys_alert_parse_settings($post);
-expect(!($parsed instanceof WP_Error), 'A valid scheduled 25th banner must be saved');
-$scheduled = $parsed['banners'][24];
+expect(!($parsed instanceof WP_Error), 'A valid scheduled banner with a nonconsecutive key must be saved');
+$scheduled = $parsed['banners'][2];
 $start = (new DateTimeImmutable('2026-03-08 10:00', wp_timezone()))->getTimestamp();
 $end = (new DateTimeImmutable('2026-03-08 11:00', wp_timezone()))->getTimestamp();
 expect(!calsys_alert_is_visible($scheduled, $start - 1), 'Scheduled banners must not appear before their start');
@@ -208,5 +215,31 @@ $alert_option['sticky'] = 0;
 expect(strpos(calsys_alert_markup(), 'calsys-alert-sticky') === false, 'The shared sticky switch must unpin the entire stack');
 $alert_option['banners'][2]['enabled'] = 0;
 expect(calsys_alert_markup() === '', 'An empty stack must not leave a wrapper or whitespace on the page');
+
+$alert_option = array('banners' => array(
+    array(),
+    array('name' => 'Summer'),
+    array('message' => 'Existing notice'),
+    array('start' => '2026-03-08T10:00'),
+    array('name' => '   '),
+));
+$migrated = calsys_alert_settings();
+expect(count($migrated['banners']) === 3 && $migrated['banners'][0]['name'] === 'Summer' &&
+    $migrated['banners'][1]['message'] === 'Existing notice' && $migrated['banners'][2]['start'] !== '',
+    'Migration must discard unused unnamed slots while preserving named, populated, and scheduled banners');
+$alert_option = array('dynamic' => 1, 'banners' => array(array()));
+expect(count(calsys_alert_settings()['banners']) === 1, 'New blank banners must remain saved after migration');
+$empty_post = array('alert_presets' => calsys_alert_default_presets(), 'alert_count' => '0', 'alert_complete' => '1');
+expect(calsys_alert_parse_settings($empty_post)['banners'] === array(), 'Removing all banners must be supported');
+$many_post = $empty_post;
+$many_post['alert_banners'] = array();
+for ($i = 0; $i < 26; $i++) {
+    $many_post['alert_banners'][] = array_map('strval', calsys_alert_normalize_banner(array()));
+    foreach (array('enabled', 'bold', 'italic', 'new_tab') as $field) {
+        unset($many_post['alert_banners'][$i][$field]);
+    }
+}
+$many_post['alert_count'] = '26';
+expect(count(calsys_alert_parse_settings($many_post)['banners']) === 26, 'Saving must support more than 25 banners');
 
 echo "Alert banner tests passed\n";

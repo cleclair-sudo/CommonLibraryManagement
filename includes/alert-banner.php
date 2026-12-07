@@ -7,10 +7,6 @@ function calsys_alert_default_presets() {
     return array('#175c66', '#1d5f8a', '#2e7d32', '#f9a825', '#c62828', '#6f42c1');
 }
 
-function calsys_alert_limit() {
-    return 25;
-}
-
 function calsys_alert_fonts() {
     return array(
         'default' => array(__('Theme default', 'community-calendar-study-rooms'), ''),
@@ -66,11 +62,15 @@ function calsys_alert_settings() {
         $color = $saved['presets'][$i] ?? '';
         $presets[$i] = is_string($color) && sanitize_hex_color($color) ? $color : $fallback;
     }
-    // Keep an existing single banner as Banner 1 without enabling the new slots.
     $rows = isset($saved['banners']) && is_array($saved['banners']) ? $saved['banners'] : array($saved);
     $banners = array();
-    for ($i = 0; $i < calsys_alert_limit(); $i++) {
-        $banners[] = calsys_alert_normalize_banner($rows[$i] ?? array());
+    foreach ($rows as $row) {
+        $banner = calsys_alert_normalize_banner($row);
+        if (empty($saved['dynamic']) && trim($banner['name']) === '' && trim($banner['message']) === '' &&
+            $banner['start'] === '' && $banner['end'] === '') {
+            continue;
+        }
+        $banners[] = $banner;
     }
     return array('presets' => $presets, 'sticky' => !empty($saved['sticky']) ? 1 : 0, 'banners' => $banners);
 }
@@ -433,6 +433,31 @@ function calsys_alert_preview_script() {
         if (!form || !box) {
             return;
         }
+        var list = document.getElementById('calsys-alert-list');
+        var template = document.getElementById('calsys-alert-template');
+        var count = form.elements['alert_count'];
+        var nextIndex = list.querySelectorAll('.calsys-alert-options').length;
+        var removeText = <?php echo wp_json_encode(__('Remove this banner? Save the settings to confirm the removal.', 'community-calendar-study-rooms')); ?>;
+        form.addEventListener('click', function(e) {
+            if (e.target.closest('#calsys-alert-add')) {
+                var html = template.innerHTML.replace(/__INDEX__/g, String(nextIndex++));
+                list.insertAdjacentHTML('beforeend', html);
+                var panel = list.lastElementChild;
+                panel.open = true;
+                if (typeof wp === 'undefined' || !wp.media) {
+                    panel.querySelector('[data-calsys-alert-media]').hidden = true;
+                }
+                panel.querySelector('.calsys-alert-name').focus();
+            } else {
+                var remove = e.target.closest('.calsys-alert-remove');
+                if (!remove || !window.confirm(removeText)) {
+                    return;
+                }
+                remove.closest('.calsys-alert-options').remove();
+            }
+            count.value = list.querySelectorAll('.calsys-alert-options').length;
+            render();
+        });
         form.addEventListener('invalid', function(e) {
             var panel = e.target.closest('details');
             if (panel) {
@@ -508,11 +533,12 @@ function calsys_alert_preview_script() {
         function render() {
             box.innerHTML = '';
             var enabled = false;
-            for (var i = 0; i < <?php echo (int) calsys_alert_limit(); ?>; i++) {
+            list.querySelectorAll('.calsys-alert-options').forEach(function(panel) {
+                var i = panel.dataset.index;
                 var prefix = 'alert_banners[' + i + ']';
                 if (!form.elements[prefix + '[enabled]'].checked) {
-                    continue;
-                }
+                    return;
+                });
                 enabled = true;
                 if (form.elements[prefix + '[message]'].value.trim()) {
                     box.appendChild(banner(i));
@@ -573,10 +599,10 @@ function calsys_alert_banner_panel($settings, $i) {
     $alert = $settings['banners'][$i];
     $prefix = 'alert_banners[' . $i . ']';
     $id = 'calsys-alert-' . $i;
-    $default_name = sprintf(__('Banner %d', 'community-calendar-study-rooms'), $i + 1);
+    $default_name = is_int($i) ? sprintf(__('Banner %d', 'community-calendar-study-rooms'), $i + 1) : __('New banner', 'community-calendar-study-rooms');
     $name = trim($alert['name']) !== '' ? $alert['name'] : $default_name;
     ?>
-    <details class="calsys-settings-card calsys-alert-options" <?php echo $i === 0 ? 'open' : ''; ?>>
+    <details class="calsys-settings-card calsys-alert-options" data-index="<?php echo esc_attr($i); ?>" <?php echo $i === 0 ? 'open' : ''; ?>>
         <summary data-default-name="<?php echo esc_attr($default_name); ?>"><?php echo esc_html($name); ?></summary>
         <table class="form-table" role="presentation"><tbody>
             <tr>
@@ -639,7 +665,10 @@ function calsys_alert_banner_panel($settings, $i) {
                 </td>
             </tr>
         </tbody></table>
-        <p><button type="submit" class="button button-primary"><?php esc_html_e('Save alert banners', 'community-calendar-study-rooms'); ?></button></p>
+        <p>
+            <button type="submit" class="button button-primary"><?php esc_html_e('Save alert banners', 'community-calendar-study-rooms'); ?></button>
+            <button type="button" class="button calsys-alert-remove"><?php esc_html_e('Remove banner', 'community-calendar-study-rooms'); ?></button>
+        </p>
     </details>
     <?php
 }
@@ -651,13 +680,13 @@ function calsys_admin_alert_page() {
     ?>
     <div class="wrap calsys-admin-page">
         <h1><?php esc_html_e('Alert banners', 'community-calendar-study-rooms'); ?></h1>
-        <p class="calsys-admin-intro"><?php esc_html_e('Show up to 25 announcements at the top of every page. Enabled banners appear in order when their scheduled times are active. The preview shows all enabled banners, regardless of schedule. Clear any page or CDN cache after updating the plugin.', 'community-calendar-study-rooms'); ?></p>
+        <p class="calsys-admin-intro"><?php esc_html_e('Add announcements to the top of every page. Enabled banners appear in order when their scheduled times are active. The preview shows all enabled banners, regardless of schedule. Save after adding or removing banners. Clear any page or CDN cache after updating the plugin.', 'community-calendar-study-rooms'); ?></p>
         <?php if ($notice === 'saved') : ?>
             <div class="notice notice-success"><p><?php esc_html_e('The alert banners were saved.', 'community-calendar-study-rooms'); ?></p></div>
         <?php elseif ($notice === 'error') : ?>
             <div class="notice notice-error"><p><?php esc_html_e('The alert banners could not be saved. Please contact the site administrator.', 'community-calendar-study-rooms'); ?></p></div>
         <?php elseif ($notice === 'invalid') : ?>
-            <div class="notice notice-error"><p><?php esc_html_e('Nothing was saved because some alert settings were incomplete or invalid. Reload the page and check the names, colors, messages, text sizes, links and scheduled dates. The end must be after the start.', 'community-calendar-study-rooms'); ?></p></div>
+            <div class="notice notice-error"><p><?php esc_html_e('Nothing was saved because some alert settings were incomplete or invalid. Reload the page and check the names, colors, messages, text sizes, links and scheduled dates. The end must be after the start. If you have many banners, ask your site administrator to check the PHP input limit.', 'community-calendar-study-rooms'); ?></p></div>
         <?php endif; ?>
         <form method="post" id="calsys-alert-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_alert_setting'); ?>
@@ -675,10 +704,21 @@ function calsys_admin_alert_page() {
                 <p><button type="submit" class="button button-primary"><?php esc_html_e('Save alert banners', 'community-calendar-study-rooms'); ?></button></p>
             </section>
             <?php calsys_alert_preview($alert); ?>
-            <?php foreach (array_keys($alert['banners']) as $i) : ?>
-                <?php calsys_alert_banner_panel($alert, $i); ?>
-            <?php endforeach; ?>
+            <div id="calsys-alert-list">
+                <?php foreach (array_keys($alert['banners']) as $i) : ?>
+                    <?php calsys_alert_banner_panel($alert, $i); ?>
+                <?php endforeach; ?>
+            </div>
+            <input type="hidden" name="alert_count" value="<?php echo esc_attr(count($alert['banners'])); ?>">
+            <input type="hidden" name="alert_complete" value="1">
+            <p>
+                <button type="button" id="calsys-alert-add" class="button"><?php esc_html_e('Add banner', 'community-calendar-study-rooms'); ?></button>
+                <button type="submit" class="button button-primary"><?php esc_html_e('Save alert banners', 'community-calendar-study-rooms'); ?></button>
+            </p>
         </form>
+        <template id="calsys-alert-template">
+            <?php calsys_alert_banner_panel(array('banners' => array('__INDEX__' => calsys_alert_normalize_banner(array())), 'presets' => $alert['presets']), '__INDEX__'); ?>
+        </template>
         <?php calsys_alert_media_script(); ?>
         <?php calsys_alert_preview_script(); ?>
     </div>
@@ -687,9 +727,14 @@ function calsys_admin_alert_page() {
 
 function calsys_alert_parse_settings($post) {
     $error = new WP_Error('calsys_alert_invalid', __('Incomplete or invalid alert settings.', 'community-calendar-study-rooms'));
-    if (!isset($post['alert_presets'], $post['alert_banners']) ||
+    if (!isset($post['alert_presets'], $post['alert_count'], $post['alert_complete']) ||
         !is_array($post['alert_presets']) || count($post['alert_presets']) !== 6 ||
-        !is_array($post['alert_banners']) || count($post['alert_banners']) !== calsys_alert_limit()) {
+        !is_string($post['alert_count']) || !ctype_digit($post['alert_count']) ||
+        $post['alert_complete'] !== '1') {
+        return $error;
+    }
+    $rows = $post['alert_banners'] ?? array();
+    if (!is_array($rows) || count($rows) !== (int) $post['alert_count']) {
         return $error;
     }
     $presets = array();
@@ -701,8 +746,7 @@ function calsys_alert_parse_settings($post) {
         $presets[$i] = $color;
     }
     $banners = array();
-    for ($i = 0; $i < calsys_alert_limit(); $i++) {
-        $row = $post['alert_banners'][$i] ?? null;
+    foreach ($rows as $row) {
         if (!is_array($row)) {
             return $error;
         }
@@ -742,6 +786,7 @@ function calsys_alert_parse_settings($post) {
         'presets' => $presets,
         'sticky' => isset($post['alert_sticky']) ? 1 : 0,
         'banners' => $banners,
+        'dynamic' => 1,
     );
 }
 

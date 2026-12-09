@@ -8,6 +8,32 @@ self.addEventListener('activate', function (event) {
     event.waitUntil(self.clients.claim());
 });
 
+self.addEventListener('push', function (event) {
+    var data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (error) {
+        console.error('CLM: invalid push notification data.', error);
+    }
+    if (!data || typeof data !== 'object') {
+        data = {};
+    }
+    var scope = new URL(self.registration.scope);
+    var target = new URL(data.url || scope.href, scope.href);
+    if (target.origin !== scope.origin || target.pathname !== scope.pathname) {
+        target = scope;
+    }
+    event.waitUntil(self.registration.showNotification('CLM Staff', {
+        body: data.body || 'Open the staff app for an update.',
+        data: { url: target.href }
+    }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    event.waitUntil(self.clients.openWindow(event.notification.data.url));
+});
+
 self.addEventListener('fetch', function (event) {
     var url = new URL(event.request.url);
     var scope = new URL(self.registration.scope);

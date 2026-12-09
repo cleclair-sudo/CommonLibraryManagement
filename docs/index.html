@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A practical guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.">
+  <meta name="description" content="A guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.">
   <meta name="theme-color" content="#1b5e44">
   <title>CLM Guide | Common Library Management</title>
   <link rel="stylesheet" href="style.css">
@@ -57,7 +57,7 @@
           <div class="hero-copy">
             <div class="eyebrow"><span></span> THE CLM GUIDE</div>
             <h1>A little more room<br>for <em>community.</em></h1>
-            <p>A practical guide to managing your library's events, rooms, and staff tools.</p>
+            <p>A guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.</p>
             <div class="hero-actions">
               <a class="button hero-primary" href="#start">Get started <span aria-hidden="true">→</span></a>
               <a class="button hero-secondary" href="#settings">Explore settings</a>
@@ -153,6 +153,8 @@
               <li>A visitor chooses a room and a single-day time from the public calendar and may include a reason. Use a unified or room calendar to provide the Request button; see the <a href="#shortcodes">shortcode notes</a> for the standalone form's current limitation.</li>
               <li>Availability is checked while entering the request and again on save. Pending and approved overlapping bookings count as conflicts. Public requests cannot override conflicts or book outside the day's hours.</li>
               <li>Requests need approval by default. Review them in <strong>CLM → Room Approvals</strong>, and approve or deny with an optional requester comment. If approval is disabled, valid requests are confirmed immediately.</li>
+              <li>Staff can also approve/deny room requests by using the email notification links, which take them directly to the approval interface without the need to log in.</li>
+
             </ol>
             <p>Public time dropdowns use 15-minute intervals and enforce any stricter configured increment. Closed days do not show a request button. Staff can make private confirmed bookings outside opening hours with a warning and can acknowledge a double booking. For a recurring public event created from the room form, that acknowledgment covers only its first occurrence.</p>
             <p>Events and staff-calendar entries can also reserve rooms. Multi-day linked reservations are split into daily segments and block overlapping public requests. Staff can cancel public or staff-created private bookings with an optional message to the room contact.</p>
@@ -194,7 +196,8 @@
             <p>Each calendar staff account can create multiple private calendars in <strong>CLM → Personal calendars</strong>. They use shared booking types, colors, week start, and filters, and can have additional private categories. They have no shortcode and do not reserve rooms or equipment. Deleting a personal calendar deletes its entries.</p>
             <p>Set <strong>Sync with initials</strong> to show staff-calendar entries and room bookings saved with those initials as read-only entries. Personal entries are not shown to other users.</p>
             <h3>My tasks</h3>
-            <p>Each staff user can enable their own task sidebar in <strong>Settings → My tasks</strong>; it is off by default. Open it with the checkmark on the dashboard, calendars, or staff app. Tasks have a title and either a due date or attached events, not both. They appear in one date-ordered list and can be finished from the sidebar. Add them as all-day entries to personal calendars under a chosen category if desired. Disabling the feature hides the controls without deleting tasks.</p>
+            <p>Each staff user can enable their own task sidebar in <strong>Settings → My tasks</strong>; it is off by default. Open it with the checkmark on the dashboard, calendars, or staff app. Enter a task and choose either a due date with an optional time or attached events, not both. The default time is 9:30 a.m. in the site time zone, including for existing date-only tasks. Select or clear the event checkboxes to attach or remove events; the earliest event start determines the task's reminder and position in the list.</p>
+            <p>Expand <strong>Add to calendar</strong> to add a task to personal calendars under a chosen category. These entries remain all-day even when the task has a time; the item stays a task rather than becoming an event. Tasks can be finished from the sidebar. Disabling the feature hides the controls without deleting tasks.</p>
           </section>
 
           <section class="guide-section" id="communication">
@@ -267,7 +270,7 @@
             <p>Public calendars do not show room requesters' contact information. Under <strong>Settings → Public booking privacy</strong>, choose whether logged-out visitors can see room bookings, room names, and pending or approved status. If names are hidden, public bookings use the default room color. Signed-in users can still see public bookings when they are hidden from logged-out visitors; availability checks still work.</p>
             <p>WordPress <strong>Tools → Export Personal Data</strong> and <strong>Erase Personal Data</strong> include associated CLM records. Erasure anonymizes matching room bookings and registrations while retaining counts, and removes matching waitlist entries. An anonymized future reservation still occupies its place; cancel it separately to free it.</p>
             <p>Optional retention, in days, anonymizes old room bookings and registrations after they end and removes old waitlist entries in scheduled batches. Zero disables cleanup. Contact details, request reasons, and registration answers are permanently removed. Retention does not remove tasks, communication, wiki documents, or desk schedules.</p>
-            <p>Personal tasks and notes are included in account-email exports and erasure. Communication exports include messages, channel names, attachment filenames, and timestamps, not attachment contents; erasure removes that account's messages and attached files. Files downloaded elsewhere, quoted messages, backups, logs, emails, and data in other plugins are not removed. Free-text information entered under another person's email may not be identified. Review your privacy policy and backup practices.</p>
+            <p>Personal tasks and notes are included in account-email exports and erasure. Staff app notification preferences and registered-device counts are included in exports; erasure removes preferences and subscriptions. Push service endpoints and encryption keys are stored in the database, so protect backups and do not publish them. Communication exports include messages, channel names, attachment filenames, and timestamps, not attachment contents; erasure removes that account's messages and attached files. Files downloaded elsewhere, quoted messages, backups, logs, emails, and data in other plugins are not removed. Free-text information entered under another person's email may not be identified. Review your privacy policy and backup practices.</p>
           </section>
 
           <section class="guide-section" id="settings">
@@ -378,8 +381,17 @@
               <li>Publish a dedicated public, non-password-protected page that is not the home page or a parent of other pages. Put <code>[calendar_staff_app]</code> on it by itself. The app replaces normal theme content.</li>
               <li>Exclude the page and its query-string URLs from page, host, and CDN caches. Open it on each device and sign in with a staff account with <code>manage_calendar_system</code>.</li>
               <li>On iPhone or iPad, use Safari's Share → Add to Home Screen. On Android, use Chrome's Install app or Add to Home screen menu. Desktop Chrome or Edge may offer an install button.</li>
+              <li>The app uses the WordPress theme's site logo when available. For the best compatibility, use a square PNG or JPEG at least 512 pixels wide; some browsers may use the bundled CLM icon for smaller or non-square logos. Existing installed icons may not update immediately.</li>
+              <li>Touch zoom gestures are disabled in the staff app, and form text is enlarged to avoid automatic zoom. Browser and system accessibility settings may override these restrictions.</li>
             </ol>
             <p>The app requires an internet connection and a working WordPress site. It does not store calendar data for offline booking. WordPress sessions and permissions still apply.</p>
+            <h3>Staff app notifications</h3>
+            <p>Push notifications require PHP 8.2 or newer with curl, mbstring, and OpenSSL, HTTPS, and a server that can reach browser push services. Other CLM features retain the PHP 7.4 minimum. On iPhone or iPad, add the app to the Home Screen and open it there first.</p>
+            <p>In the app, use the settings icon beside the calendar tabs to enable notifications on each device and allow browser permission. Choose and save preferences separately on each device; these settings are only in the staff app. Existing account preferences provide the initial choices for previously registered and newly registered devices. Disabling a device removes its saved choices. A permission prompt may not reappear if permission was already granted. JavaScript is required; disable notifications before sharing a device.</p>
+            <p>Choose task reminders 24 hours, 4 hours, 1 hour, and/or 15 minutes before a task. A due date uses the chosen time or 9:30 a.m. if none is set, in the site time zone. Tasks linked to events use the earliest event start; undated tasks without events have no reminder. You can also receive a reminder one hour before events, staff entries, and staff-created room bookings matching your initials, and notifications for other people's messages if you have Communication access. Initials indicate the last editor, not an assignment. A room reservation linked to an event or staff entry does not produce a separate reminder.</p>
+            <p>Task reminders say <strong>Task due: [task text]</strong> and may be visible on a device's lock screen. Event and communication notifications do not show private details; open the app and sign in to see them. WordPress scheduled tasks check reminders every five minutes and send them only within 15 minutes after their threshold and before the item starts. Infrequent site visits or a stopped cron can cause missed reminders; use a reliable server cron. Communication alerts also depend on scheduled tasks, and device delivery is not guaranteed.</p>
+            <p>If reminders arrive at the wrong time, check <strong>WordPress → Settings → General → Timezone</strong>. A named city follows local daylight saving time; changing the time zone affects the whole site.</p>
+            <p>To check PHP, open <strong>Tools → Site Health → Info → Server</strong> in WordPress. Your host normally changes PHP in its control panel or on request. <a href="https://wordpress.org/about/requirements/">WordPress recommends PHP 8.3 or newer.</a> Back up the site and database and check plugin and theme compatibility before changing versions; afterward, confirm the version in Site Health and ask the host to confirm the required extensions.</p>
           </section>
 
           <section class="guide-section" id="troubleshooting">
@@ -391,6 +403,7 @@
               <article><h3>Registration is unavailable</h3><p>Check both the site-wide and event registration switches, event publication, capacity, and cutoff. Series or recurring group sign-ups also need matching questions and individually eligible events.</p></article>
               <article><h3>Email or reminders are missing</h3><p>Check saved addresses, notification switches, the WordPress mail service, spam filtering, and site error logs. Reminders need attendee opt-in and working scheduled tasks; waitlist processing also depends on scheduled tasks.</p></article>
               <article><h3>Staff controls or the app look wrong</h3><p>Confirm the user has calendar access and is signed in. Clear page, host, and CDN caches; exclude the app page and query strings from caching. Check HTTPS, permalink structure, and the dedicated page setup for the app.</p></article>
+              <article><h3>Staff app notifications are missing</h3><p>Check PHP and its required extensions, HTTPS, saved notification preferences, device permission, and Communication access if needed. On iPhone or iPad, open the app from the Home Screen. Check WordPress scheduled tasks, the site's error log, and whether the server can reach browser push services.</p></article>
               <article><h3>A PDF cannot be generated</h3><p>Check the bundled <code>vendor</code> directory and the PHP DOM, mbstring, and GD extensions. For desk schedules, use finite or closed hours and reduce content if the PDF reports it cannot fit.</p></article>
               <article><h3>A change did not save</h3><p>Look for an error notice and the site error log. Remember that rooms, equipment, and optional module settings have separate save controls. Very large alert banner forms may need a higher PHP <code>max_input_vars</code> limit.</p></article>
             </div>

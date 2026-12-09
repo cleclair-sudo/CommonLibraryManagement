@@ -6,58 +6,73 @@
 }
 
 .calsys-task-sidebar[open] {
-    width: 3rem;
+    width: 3.25rem;
 }
 
 .calsys-task-sidebar > summary {
+    align-items: center;
     background: #175c66;
-    border: 1px solid #175c66;
-    border-radius: .5rem;
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 .4rem 1rem rgba(15, 50, 56, .28);
+    box-sizing: border-box;
     color: #fff;
     cursor: pointer;
-    display: block;
-    font-weight: 600;
+    display: flex;
+    font-size: 1.4rem;
+    font-weight: 700;
+    height: 3.25rem;
+    justify-content: center;
     list-style: none;
-    box-sizing: border-box;
-    font-size: 1.3rem;
-    height: 3rem;
-    padding: .5rem;
-    text-align: center;
-    width: 3rem;
-    box-shadow: 0 .2rem .6rem rgba(0, 0, 0, .2);
+    width: 3.25rem;
 }
 
 .calsys-task-sidebar > summary::-webkit-details-marker {
     display: none;
 }
 
-.calsys-task-sidebar > summary:focus-visible {
-    outline: 3px solid #f0ad4e;
+.calsys-task-sidebar > summary:hover,
+.calsys-task-sidebar[open] > summary {
+    background: #104851;
+}
+
+.calsys-task-sidebar :focus-visible {
+    outline: 3px solid #e8a73f;
     outline-offset: 2px;
 }
 
 .calsys-tasks {
-    position: absolute;
-    bottom: 3.5rem;
-    right: 0;
-    width: min(34rem, calc(100vw - 2rem));
-    background: #fff;
-    border: 1px solid #d7dce2;
-    border-radius: .75rem;
+    --task-accent: #175c66;
+    --task-border: #dce7e8;
+    --task-muted: #526971;
+    background: #dcebea;
+    border: 1px solid #b7d4d5;
+    border-radius: 1.2rem;
+    bottom: 3.9rem;
+    box-shadow: 0 1rem 2.5rem rgba(19, 51, 57, .22);
     box-sizing: border-box;
-    box-shadow: 0 .5rem 1.5rem rgba(15, 35, 45, .18);
-    color: #1f2933;
-    margin: .5rem 0 0;
+    color: #17333a;
+    margin: 0;
     max-height: calc(100vh - 7rem);
     max-height: calc(100dvh - 7rem);
     overflow-y: auto;
     padding: 1.25rem;
+    position: absolute;
+    right: 0;
+    width: min(32rem, calc(100vw - 2rem));
 }
 
 .calsys-tasks h2 {
-    margin: 0 0 .75rem;
-    font-size: 1.15rem;
-    color: #10333a;
+    color: #17333a;
+    font-size: 1.4rem;
+    line-height: 1.2;
+    margin: 0;
+}
+
+.calsys-tasks-intro {
+    color: var(--task-muted);
+    font-size: .85rem;
+    margin: .25rem 0 1rem;
 }
 
 .calsys-tasks button,
@@ -65,90 +80,101 @@
     cursor: pointer;
 }
 
-/* each task is its own card now instead of a divider list */
+.calsys-tasks form {
+    margin: 0;
+}
+
 .calsys-task,
 .calsys-task-add {
-    background: #f7fafb;
-    border: 1px solid #e1e8ec;
-    border-radius: .6rem;
+    background: #fff;
+    border: 1px solid var(--task-border);
+    border-radius: .9rem;
+    box-shadow: 0 .15rem .5rem rgba(25, 55, 60, .04);
     margin-top: .75rem;
-    padding: .75rem .9rem;
-}
-
-.calsys-task {
-    border-left: .35rem solid #175c66;
+    padding: .95rem 1rem;
 }
 
 .calsys-task-add {
-    background: #fff;
-    border-style: dashed;
+    border-color: #b7d4d5;
 }
 
-.calsys-task-add > summary {
-    font-weight: 600;
-    color: #175c66;
+.calsys-task-add > summary,
+.calsys-task-calendar-panel > summary {
+    color: var(--task-accent);
+    font-weight: 700;
 }
 
 .calsys-task-heading {
-    align-items: center;
+    align-items: flex-start;
     display: flex;
-    gap: .5rem;
+    gap: .75rem;
 }
 
-.calsys-task-heading form {
-    margin-left: auto;
+.calsys-task-heading strong {
+    color: #17333a;
+    flex: 1;
+    line-height: 1.4;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-.calsys-task-finish {
-    background: #fff;
-    border: 1px solid #175c66;
-    border-radius: .4rem;
+.calsys-tasks .calsys-task-finish {
+    background: #e7f3f1;
+    border: 1px solid #c9e5e0;
+    border-radius: 999px;
     color: #175c66;
-    display: inline-block;
     font-size: .76rem;
-    font-weight: 600;
-    padding: .18rem .6rem;
-    text-decoration: none;
+    font-weight: 700;
+    line-height: 1.3;
+    padding: .35rem .7rem;
     white-space: nowrap;
 }
 
-.calsys-task-finish:hover {
+.calsys-tasks .calsys-task-finish:hover {
     background: #175c66;
+    border-color: #175c66;
     color: #fff;
 }
 
-.calsys-task-done strong {
+.calsys-task-done .calsys-task-heading strong {
+    color: #788b91;
     text-decoration: line-through;
-    color: #6b7b85;
 }
 
 .calsys-task p {
-    margin: .4rem 0;
+    color: var(--task-muted);
+    font-size: .85rem;
+    margin: .5rem 0;
+}
+
+.calsys-task-due {
+    font-weight: 600;
 }
 
 .calsys-task-items {
     list-style: none;
-    margin: .5rem 0;
+    margin: .65rem 0;
     padding: 0;
 }
 
-/* chips for attached events and personal entries, colored by their calendar type */
 .calsys-task-item {
     align-items: center;
-    background: #fff;
-    border: 1px solid #e1e8ec;
-    border-left: .35rem solid var(--calsys-chip, #175c66);
-    border-radius: .45rem;
+    background: #f7fafb;
+    border: 1px solid #e4eeee;
+    border-left: .25rem solid var(--calsys-chip, #175c66);
+    border-radius: .55rem;
     display: flex;
     flex-wrap: wrap;
     font-size: .85rem;
     gap: .25rem .6rem;
-    margin: .35rem 0;
-    padding: .4rem .6rem;
+    margin: .4rem 0;
+    padding: .55rem .65rem;
 }
 
 .calsys-task-item a {
-    font-weight: 600;
+    color: #175c66;
+    font-weight: 700;
+    overflow-wrap: anywhere;
     text-decoration: none;
 }
 
@@ -157,91 +183,211 @@
 }
 
 .calsys-task-item-when {
-    color: #5c6b75;
+    color: var(--task-muted);
     font-size: .78rem;
 }
 
 .calsys-task-badge {
-    background: #eef3f5;
-    border-radius: 1rem;
-    color: #33424d;
-    font-size: .72rem;
+    background: #e9f1f1;
+    border-radius: 999px;
+    color: #405c62;
+    font-size: .7rem;
     margin-left: auto;
-    padding: .12rem .6rem;
-    white-space: nowrap;
+    padding: .15rem .55rem;
 }
 
-.calsys-task-form {
+.calsys-task-actions {
+    align-items: center;
+    border-top: 1px solid #edf2f2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    margin-top: .8rem;
+    padding-top: .7rem;
+}
+
+.calsys-task-actions a,
+.calsys-tasks .calsys-task-actions button {
+    background: none;
+    border: 0;
+    color: #175c66;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: 0;
+    text-decoration: none;
+}
+
+.calsys-tasks .calsys-task-actions button {
+    color: #a23c3c;
+}
+
+.calsys-task-actions a:hover,
+.calsys-tasks .calsys-task-actions button:hover {
+    text-decoration: underline;
+}
+
+.calsys-tasks .calsys-task-form {
     display: grid;
-    gap: .6rem;
-    margin: .75rem 0;
+    gap: .8rem;
+    margin: .85rem 0 0;
 }
 
-.calsys-task-form label {
+.calsys-task-form > label,
+.calsys-task-date-fields > label,
+.calsys-task-category {
+    color: #29484e;
     display: grid;
-    gap: .25rem;
+    font-size: .82rem;
+    font-weight: 700;
+    gap: .35rem;
 }
 
-.calsys-task-form input,
-.calsys-task-form select,
-.calsys-task-form textarea {
+.calsys-task-date-fields {
+    display: grid;
+    gap: .65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.calsys-task-form input[type="text"],
+.calsys-task-form input[type="date"],
+.calsys-task-form input[type="time"],
+.calsys-task-form select {
+    background: #fff;
+    border: 1px solid #c9d9db;
+    border-radius: .55rem;
     box-sizing: border-box;
-    max-width: 100%;
+    color: #17333a;
+    font: inherit;
+    min-height: 2.6rem;
+    min-width: 0;
+    padding: .55rem .65rem;
     width: 100%;
 }
 
-.calsys-task-calendars {
-    border: 1px solid #e1e8ec;
-    border-radius: .45rem;
-    margin: 0;
-    padding: .5rem .75rem .65rem;
+.calsys-task-form input:disabled {
+    background: #edf2f2;
+    color: #71858a;
+    cursor: not-allowed;
 }
 
+.calsys-task-form small {
+    color: var(--task-muted);
+    display: block;
+    font-size: .76rem;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.calsys-task-events,
+.calsys-task-calendars {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.calsys-task-events legend,
 .calsys-task-calendars legend {
-    font-weight: 600;
-    padding: 0 .25rem;
+    color: #29484e;
+    font-size: .82rem;
+    font-weight: 700;
+    margin-bottom: .45rem;
+    padding: 0;
+}
+
+.calsys-task-event-options {
+    border: 1px solid var(--task-border);
+    border-radius: .6rem;
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.calsys-task-form .calsys-task-event-choice {
+    align-items: flex-start;
+    border-bottom: 1px solid #edf2f2;
+    cursor: pointer;
+    display: flex;
+    gap: .65rem;
+    margin: 0;
+    padding: .65rem .7rem;
+}
+
+.calsys-task-event-choice:last-child {
+    border-bottom: 0;
+}
+
+.calsys-task-event-choice strong {
+    color: #29484e;
+    display: block;
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+}
+
+.calsys-task-form .calsys-task-event-choice input,
+.calsys-task-form .calsys-task-calendar-choice input {
+    accent-color: #175c66;
+    flex: none;
+    margin: .15rem 0 0;
+    width: auto;
+}
+
+.calsys-task-events > small {
+    margin-top: .45rem;
+}
+
+.calsys-task-calendar-panel {
+    background: #f7fafb;
+    border: 1px solid var(--task-border);
+    border-radius: .65rem;
+    padding: .7rem .8rem;
+}
+
+.calsys-task-calendar-panel[open] > summary {
+    margin-bottom: .75rem;
 }
 
 .calsys-task-calendar-options {
     display: flex;
     flex-wrap: wrap;
-    gap: .3rem 1rem;
+    gap: .45rem 1rem;
 }
 
 .calsys-task-form .calsys-task-calendar-choice {
-    display: inline-flex;
     align-items: center;
-    gap: .35rem;
+    display: inline-flex;
+    font-size: .85rem;
+    gap: .4rem;
     margin: 0;
 }
 
-.calsys-task-form .calsys-task-calendar-choice input {
-    width: auto;
-    margin: 0;
+.calsys-task-category,
+.calsys-task-calendars > small {
+    margin-top: .65rem;
 }
 
-.calsys-task-form .calsys-task-category {
-    margin-top: .5rem;
-}
-
-.calsys-task-calendars small {
-    color: #5c6b75;
-    display: block;
-    margin-top: .3rem;
-}
-
-.calsys-task-form button[type="submit"] {
+.calsys-tasks .calsys-task-form button[type="submit"] {
     background: #175c66;
     border: 1px solid #175c66;
-    border-radius: .4rem;
+    border-radius: .6rem;
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
     justify-self: start;
-    padding: .4rem .9rem;
+    min-height: 2.5rem;
+    padding: .5rem 1rem;
 }
 
-.calsys-task-form button[type="submit"]:hover {
-    background: #1d6f7b;
+.calsys-tasks .calsys-task-form button[type="submit"]:hover {
+    background: #104851;
+}
+
+@media (max-width: 400px) {
+    .calsys-tasks {
+        padding: 1rem;
+    }
+
+    .calsys-task-date-fields {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media print {

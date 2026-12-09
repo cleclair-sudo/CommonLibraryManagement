@@ -414,6 +414,7 @@ function calsys_communication_send_message($channel_id) {
         calsys_communication_db_error();
     }
     $data['id'] = (int) $wpdb->insert_id;
+    calsys_push_queue_message($data['id']);
     wp_send_json_success(calsys_communication_message_data((object) $data));
 }
 

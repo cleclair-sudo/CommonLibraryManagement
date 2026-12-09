@@ -1,0 +1,14 @@
+{
+    "name": "cleclair-sudo/clm-web-push",
+    "require": {
+        "php": ">=8.2",
+        "minishlink/web-push": "^10.1"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "vendor-dir": "push-vendor",
+        "sort-packages": true
+    }
+}

@@ -181,6 +181,7 @@ function calsys_activate() {
         title varchar(200) NOT NULL,
         notes text NOT NULL,
         due_date date NULL,
+        due_time time NULL,
         event_ids longtext NOT NULL,
         completed tinyint(1) NOT NULL DEFAULT 0,
         PRIMARY KEY  (id),
@@ -220,7 +221,28 @@ function calsys_activate() {
         KEY page_files (post_id, id)
     ) $collate;");
 
-    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'channels', 'messages', 'wiki_files', 'personal_calendars', 'personal_entries') as $table_name) {
+    dbDelta("CREATE TABLE " . calsys_table('push_subscriptions') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        user_id bigint(20) unsigned NOT NULL,
+        endpoint_hash char(64) NOT NULL,
+        subscription text NOT NULL,
+        app_url text NOT NULL,
+        preferences longtext NULL,
+        PRIMARY KEY  (id),
+        UNIQUE KEY endpoint_hash (endpoint_hash),
+        KEY user_id (user_id)
+    ) $collate;");
+
+    dbDelta("CREATE TABLE " . calsys_table('push_deliveries') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        delivery_key char(64) NOT NULL,
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        UNIQUE KEY delivery_key (delivery_key),
+        KEY created_at (created_at)
+    ) $collate;");
+
+    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'channels', 'messages', 'wiki_files', 'personal_calendars', 'personal_entries', 'push_subscriptions', 'push_deliveries') as $table_name) {
         $table = calsys_table($table_name);
         $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
         if ($found !== $table || $wpdb->last_error) {
@@ -277,6 +299,10 @@ function calsys_activate() {
         error_log('CommonCalendar: unable to add staff calendar notes: ' . $wpdb->last_error);
         return;
     }
+    if ($previous_db_version < 24 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('tasks') . " LIKE 'due_time'")) {
+        error_log('CommonCalendar: unable to add task due time: ' . $wpdb->last_error);
+        return;
+    }
 
     if ($previous_db_version < 22 && $wpdb->delete(calsys_table('equipment_reservations'), array('source_type' => 'staff'), array('%s')) === false) {
         error_log('CommonCalendar: unable to release staff entry equipment reservations: ' . $wpdb->last_error);
@@ -303,6 +329,8 @@ add_action('plugins_loaded', 'calsys_maybe_upgrade');
 function calsys_deactivate() {
     wp_clear_scheduled_hook('calsys_send_due_event_reminders');
     wp_clear_scheduled_hook('calsys_privacy_cleanup');
+    wp_clear_scheduled_hook('calsys_push_reminders');
+    wp_unschedule_hook('calsys_push_message');
     foreach (array('administrator', 'editor') as $role_name) {
         $role = get_role($role_name);
         if ($role) {

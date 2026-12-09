@@ -8,6 +8,10 @@ function calsys_tasks_enabled() {
     return get_user_meta(get_current_user_id(), $wpdb->prefix . 'calsys_tasks_enabled', true) === '1';
 }
 
+function calsys_task_default_time() {
+    return '09:30:00';
+}
+
 function calsys_tasks_styles() {
     wp_enqueue_style('calsys-tasks', plugins_url('assets/calendar-tasks.css', CALSYS_PLUGIN_FILE), array(), CALSYS_VERSION);
 }
@@ -116,10 +120,15 @@ function calsys_tasks_action() {
     $title = sanitize_text_field(wp_unslash($_POST['task_title'] ?? ''));
     $notes = '';
     $due = sanitize_text_field(wp_unslash($_POST['task_due'] ?? ''));
+    $due_time = sanitize_text_field(wp_unslash($_POST['task_due_time'] ?? ''));
     $date = $due === '' ? null : DateTimeImmutable::createFromFormat('!Y-m-d', $due, wp_timezone());
+    $time = $due_time === '' ? null : DateTimeImmutable::createFromFormat('!H:i', $due_time, wp_timezone());
     if ($title === '' || preg_match_all('/./us', $title) > 200 ||
         ($due !== '' && (!$date || $date->format('Y-m-d') !== $due))) {
         calsys_tasks_redirect('invalid');
+    }
+    if ($due_time !== '' && ($due === '' || !$time || $time->format('H:i') !== $due_time)) {
+        calsys_tasks_redirect('invalid_time');
     }
 
     $raw_events = $_POST['task_events'] ?? array();
@@ -169,10 +178,11 @@ function calsys_tasks_action() {
         'title' => $title,
         'notes' => $notes,
         'due_date' => $due === '' ? null : $due,
+        'due_time' => $due_time === '' ? null : $due_time . ':00',
         'event_ids' => wp_json_encode($event_ids),
     );
     if ($id) {
-        $result = $wpdb->update($table, $data, array('id' => $id, 'user_id' => $user_id), array('%s', '%s', '%s', '%s'), array('%d', '%d'));
+        $result = $wpdb->update($table, $data, array('id' => $id, 'user_id' => $user_id), array('%s', '%s', '%s', '%s', '%s'), array('%d', '%d'));
         if ($result === 0) {
             $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE id = %d AND user_id = %d", $id, $user_id));
             if ($wpdb->last_error) {
@@ -185,7 +195,7 @@ function calsys_tasks_action() {
         }
     } else {
         $data['user_id'] = $user_id;
-        $result = $wpdb->insert($table, $data, array('%s', '%s', '%s', '%s', '%d'));
+        $result = $wpdb->insert($table, $data, array('%s', '%s', '%s', '%s', '%s', '%d'));
     }
     if ($result === false) {
         error_log('CommonCalendar: unable to save task: ' . $wpdb->last_error);
@@ -218,7 +228,7 @@ function calsys_export_tasks($email, $page = 1) {
     $limit = 50;
     $offset = max(0, ((int) $page - 1) * $limit);
     $tasks = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, title, notes, due_date, event_ids, completed FROM " . calsys_table('tasks') . " WHERE user_id = %d ORDER BY id LIMIT %d OFFSET %d",
+        "SELECT id, title, notes, due_date, due_time, event_ids, completed FROM " . calsys_table('tasks') . " WHERE user_id = %d ORDER BY id LIMIT %d OFFSET %d",
         $user->ID, $limit, $offset
     ));
     if (!is_array($tasks) || $wpdb->last_error) {
@@ -235,6 +245,7 @@ function calsys_export_tasks($email, $page = 1) {
                 array('name' => __('Task', 'community-calendar-study-rooms'), 'value' => $task->title),
                 array('name' => __('Notes', 'community-calendar-study-rooms'), 'value' => $task->notes),
                 array('name' => __('Due date', 'community-calendar-study-rooms'), 'value' => $task->due_date),
+                array('name' => __('Due time', 'community-calendar-study-rooms'), 'value' => $task->due_date ? ($task->due_time ?: calsys_task_default_time()) : ''),
                 array('name' => __('Attached event IDs', 'community-calendar-study-rooms'), 'value' => $task->event_ids),
                 array('name' => __('Completed', 'community-calendar-study-rooms'), 'value' => $task->completed ? __('Yes', 'community-calendar-study-rooms') : __('No', 'community-calendar-study-rooms')),
             ),
@@ -282,47 +293,62 @@ function calsys_task_form_fields($task, $events) {
         <?php esc_html_e('Task', 'community-calendar-study-rooms'); ?>
         <input type="text" name="task_title" maxlength="200" required value="<?php echo esc_attr($task ? $task->title : ''); ?>">
     </label>
-    <label>
-        <?php esc_html_e('Due date', 'community-calendar-study-rooms'); ?>
-        <input type="date" name="task_due" value="<?php echo esc_attr($task && $task->due_date ? $task->due_date : ''); ?>">
-    </label>
-    <label>
-        <?php esc_html_e('Attached events', 'community-calendar-study-rooms'); ?>
-        <select name="task_events[]" multiple size="5">
+    <div class="calsys-task-date-fields">
+        <label>
+            <?php esc_html_e('Due date', 'community-calendar-study-rooms'); ?>
+            <input type="date" name="task_due" value="<?php echo esc_attr($task && $task->due_date ? $task->due_date : ''); ?>">
+        </label>
+        <label>
+            <?php esc_html_e('Due time (optional)', 'community-calendar-study-rooms'); ?>
+            <input type="time" name="task_due_time" data-default-time="<?php echo esc_attr(substr(calsys_task_default_time(), 0, 5)); ?>" value="<?php echo esc_attr($task && $task->due_date ? substr($task->due_time ?: calsys_task_default_time(), 0, 5) : ''); ?>">
+        </label>
+    </div>
+    <small><?php esc_html_e('If no time is chosen, reminders use 9:30 a.m. in the site time zone.', 'community-calendar-study-rooms'); ?></small>
+    <fieldset class="calsys-task-events">
+        <legend><?php esc_html_e('Attach to events', 'community-calendar-study-rooms'); ?></legend>
+        <div class="calsys-task-event-options">
             <?php foreach ($events as $event) : ?>
-                <option value="<?php echo esc_attr($event->id); ?>" <?php selected(in_array((int) $event->id, $selected, true)); ?>>
-                    <?php echo esc_html($event->title . ' — ' . mysql2date(get_option('date_format') . ' ' . get_option('time_format'), $event->starts_at)); ?>
-                </option>
+                <label class="calsys-task-event-choice">
+                    <input type="checkbox" name="task_events[]" value="<?php echo esc_attr($event->id); ?>" <?php checked(in_array((int) $event->id, $selected, true)); ?>>
+                    <span><strong><?php echo esc_html($event->title); ?></strong>
+                        <small><?php echo esc_html(mysql2date(get_option('date_format') . ' ' . get_option('time_format'), $event->starts_at)); ?></small></span>
+                </label>
             <?php endforeach; ?>
-        </select>
-    </label>
-    <small><?php esc_html_e('Select multiple events with Ctrl or Command. A task can have a due date or attached events, not both.', 'community-calendar-study-rooms'); ?></small>
+            <?php if (!$events) : ?>
+                <p><?php esc_html_e('No events available.', 'community-calendar-study-rooms'); ?></p>
+            <?php endif; ?>
+        </div>
+        <small><?php esc_html_e('Select or unselect events. Choose either a due date or events; reminders use the earliest event start.', 'community-calendar-study-rooms'); ?></small>
+    </fieldset>
     <?php $calendars = calsys_personal_user_calendars(); ?>
     <?php if ($calendars) : $task_calendars = calsys_personal_task_calendar_ids($task ? (int) $task->id : 0); ?>
-        <fieldset class="calsys-task-calendars">
-            <legend><?php esc_html_e('Add to personal calendars', 'community-calendar-study-rooms'); ?></legend>
-            <div class="calsys-task-calendar-options">
-                <?php foreach ($calendars as $calendar) : ?>
-                    <label class="calsys-task-calendar-choice">
-                        <input type="checkbox" name="task_calendars[]" value="<?php echo esc_attr($calendar->id); ?>" <?php checked(in_array((int) $calendar->id, $task_calendars, true)); ?>>
-                        <?php echo esc_html($calendar->name); ?>
-                    </label>
-                <?php endforeach; ?>
-            </div>
-            <?php
-            $task_type = calsys_personal_task_entry_type($task ? (int) $task->id : 0);
-            $type_choices = calsys_personal_merge_types(calsys_staff_types());
-            ?>
-            <label class="calsys-task-category">
-                <?php esc_html_e('Category', 'community-calendar-study-rooms'); ?>
-                <select name="task_category">
-                    <?php foreach ($type_choices as $type_key => $type_label) : ?>
-                        <option value="<?php echo esc_attr($type_key); ?>" <?php selected($task_type !== '' ? $task_type : 'other', $type_key); ?>><?php echo esc_html($type_label); ?></option>
+        <details class="calsys-task-calendar-panel">
+            <summary><?php esc_html_e('Add to calendar', 'community-calendar-study-rooms'); ?></summary>
+            <fieldset class="calsys-task-calendars">
+                <legend><?php esc_html_e('Add to personal calendars', 'community-calendar-study-rooms'); ?></legend>
+                <div class="calsys-task-calendar-options">
+                    <?php foreach ($calendars as $calendar) : ?>
+                        <label class="calsys-task-calendar-choice">
+                            <input type="checkbox" name="task_calendars[]" value="<?php echo esc_attr($calendar->id); ?>" <?php checked(in_array((int) $calendar->id, $task_calendars, true)); ?>>
+                            <?php echo esc_html($calendar->name); ?>
+                        </label>
                     <?php endforeach; ?>
-                </select>
-            </label>
-            <small><?php esc_html_e('Adds an all-day entry on the due date, or on the first attached event\'s date, using the chosen category color. It stays a task — it is never logged as an event.', 'community-calendar-study-rooms'); ?></small>
-        </fieldset>
+                </div>
+                <?php
+                $task_type = calsys_personal_task_entry_type($task ? (int) $task->id : 0);
+                $type_choices = calsys_personal_merge_types(calsys_staff_types());
+                ?>
+                <label class="calsys-task-category">
+                    <?php esc_html_e('Category', 'community-calendar-study-rooms'); ?>
+                    <select name="task_category">
+                        <?php foreach ($type_choices as $type_key => $type_label) : ?>
+                            <option value="<?php echo esc_attr($type_key); ?>" <?php selected($task_type !== '' ? $task_type : 'other', $type_key); ?>><?php echo esc_html($type_label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <small><?php esc_html_e('Adds an all-day entry on the due date, or on the first attached event\'s date, using the chosen category color. It stays a task — it is never logged as an event.', 'community-calendar-study-rooms'); ?></small>
+            </fieldset>
+        </details>
     <?php endif; ?>
     <?php
 }
@@ -360,7 +386,7 @@ function calsys_render_task($task, $events, $edit_id) {
             </form>
         </div>
         <?php if ($task->due_date) : ?>
-            <p><?php echo esc_html(sprintf(__('Due: %s', 'community-calendar-study-rooms'), mysql2date(get_option('date_format'), $task->due_date))); ?></p>
+            <p class="calsys-task-due"><?php echo esc_html(sprintf(__('Due: %s', 'community-calendar-study-rooms'), mysql2date(get_option('date_format') . ' ' . get_option('time_format'), $task->due_date . ' ' . ($task->due_time ?: calsys_task_default_time())))); ?></p>
         <?php endif; ?>
         <?php $attached = array(); foreach ($events as $event) { if (in_array((int) $event->id, $selected, true)) { $attached[] = $event; } } ?>
         <?php if ($attached) : ?>
@@ -383,14 +409,18 @@ function calsys_render_task($task, $events, $edit_id) {
                 <?php calsys_task_form_fields($task, $events); ?>
                 <button type="submit"><?php esc_html_e('Save task', 'community-calendar-study-rooms'); ?></button>
             </form>
-            <a href="<?php echo esc_url(add_query_arg('calsys_task_open', '1', remove_query_arg('calsys_task_edit')) . '#calsys-task-' . $task->id); ?>"><?php esc_html_e('Cancel editing', 'community-calendar-study-rooms'); ?></a>
-        <?php else : ?>
-            <a href="<?php echo esc_url(add_query_arg('calsys_task_edit', $task->id) . '#calsys-task-' . $task->id); ?>"><?php esc_html_e('Edit task', 'community-calendar-study-rooms'); ?></a>
         <?php endif; ?>
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_js(__('Delete this task?', 'community-calendar-study-rooms')); ?>');">
-            <?php calsys_task_action_fields('delete', $task->id); ?>
-            <button type="submit"><?php esc_html_e('Delete task', 'community-calendar-study-rooms'); ?></button>
-        </form>
+        <div class="calsys-task-actions">
+            <?php if ($edit_id === (int) $task->id) : ?>
+                <a href="<?php echo esc_url(add_query_arg('calsys_task_open', '1', remove_query_arg('calsys_task_edit')) . '#calsys-task-' . $task->id); ?>"><?php esc_html_e('Cancel editing', 'community-calendar-study-rooms'); ?></a>
+            <?php else : ?>
+                <a href="<?php echo esc_url(add_query_arg('calsys_task_edit', $task->id) . '#calsys-task-' . $task->id); ?>"><?php esc_html_e('Edit task', 'community-calendar-study-rooms'); ?></a>
+            <?php endif; ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_js(__('Delete this task?', 'community-calendar-study-rooms')); ?>');">
+                <?php calsys_task_action_fields('delete', $task->id); ?>
+                <button type="submit"><?php esc_html_e('Delete task', 'community-calendar-study-rooms'); ?></button>
+            </form>
+        </div>
     </article>
     <?php
 }
@@ -407,6 +437,7 @@ function calsys_render_tasks() {
     $messages = array(
         'saved' => __('Task changes saved.', 'community-calendar-study-rooms'),
         'invalid' => __('Please enter a task title and a valid due date.', 'community-calendar-study-rooms'),
+        'invalid_time' => __('Choose a valid time and enter a due date, or leave the time empty.', 'community-calendar-study-rooms'),
         'due_or_event' => __('Choose either a due date or attached events, not both.', 'community-calendar-study-rooms'),
         'missing' => __('That task no longer exists or is not yours.', 'community-calendar-study-rooms'),
         'events_missing' => __('An attached event no longer exists. Please select your events again.', 'community-calendar-study-rooms'),
@@ -420,6 +451,7 @@ function calsys_render_tasks() {
         <summary aria-label="<?php esc_attr_e('My tasks', 'community-calendar-study-rooms'); ?>" title="<?php esc_attr_e('My tasks', 'community-calendar-study-rooms'); ?>"><span aria-hidden="true">&#10003;</span></summary>
         <section class="calsys-tasks" id="calsys-tasks" aria-label="<?php esc_attr_e('My tasks', 'community-calendar-study-rooms'); ?>">
             <h2><?php esc_html_e('My tasks', 'community-calendar-study-rooms'); ?></h2>
+            <p class="calsys-tasks-intro"><?php esc_html_e('Your private task list', 'community-calendar-study-rooms'); ?></p>
             <?php if (isset($messages[$notice])) : ?>
                 <p role="status"><?php echo esc_html($messages[$notice]); ?></p>
             <?php endif; ?>
@@ -429,28 +461,33 @@ function calsys_render_tasks() {
         (function() {
             function syncTaskForm(form) {
                 var due = form.querySelector('[name="task_due"]');
-                var events = form.querySelector('[name="task_events[]"]');
-                if (!due || !events) {
+                var time = form.querySelector('[name="task_due_time"]');
+                var events = form.querySelectorAll('[name="task_events[]"]');
+                if (!due || !time) {
                     return;
                 }
                 var hasDue = due.value !== '';
-                var hasEvents = Array.prototype.some.call(events.options, function (o) { return o.selected; });
-                if (hasDue && hasEvents) {
-                    // older task with both saved: leave everything open so it can be fixed
-                    due.disabled = false;
-                    events.disabled = false;
+                var hasEvents = Array.prototype.some.call(events, function (event) { return event.checked; });
+                var conflict = hasDue && hasEvents;
+                due.disabled = hasEvents && !conflict;
+                time.disabled = !hasDue;
+                events.forEach(function (event) {
+                    event.disabled = hasDue && !conflict;
+                });
+            }
+            function updateTaskForm(e) {
+                var form = e.target.closest ? e.target.closest('.calsys-task-form') : null;
+                if (!form) {
                     return;
                 }
-                due.disabled = hasEvents;
-                events.disabled = hasDue;
+                var time = form.querySelector('[name="task_due_time"]');
+                if (e.target.name === 'task_due' && e.target.value && time && !time.value) {
+                    time.value = time.dataset.defaultTime;
+                }
+                syncTaskForm(form);
             }
             ['change', 'input'].forEach(function (type) {
-                document.addEventListener(type, function (e) {
-                    var form = e.target.closest ? e.target.closest('.calsys-task-form') : null;
-                    if (form) {
-                        syncTaskForm(form);
-                    }
-                });
+                document.addEventListener(type, updateTaskForm);
             });
             document.querySelectorAll('.calsys-task-form').forEach(syncTaskForm);
         })();
@@ -463,7 +500,7 @@ function calsys_render_tasks() {
 function calsys_render_task_list() {
     global $wpdb;
     $tasks = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, title, notes, due_date, event_ids, completed FROM " . calsys_table('tasks') . " WHERE user_id = %d ORDER BY completed ASC, due_date IS NULL ASC, due_date ASC, id DESC",
+        "SELECT id, title, notes, due_date, due_time, event_ids, completed FROM " . calsys_table('tasks') . " WHERE user_id = %d ORDER BY completed ASC, due_date IS NULL ASC, due_date ASC, id DESC",
         get_current_user_id()
     ));
     if (!is_array($tasks) || $wpdb->last_error) {
@@ -503,22 +540,22 @@ function calsys_render_task_list() {
     }
 }
 
-/** Sorts tasks by due date, or by their first attached event, undated last. */
+/** Sorts tasks by due date and time, or by their first attached event, undated last. */
 function calsys_task_sort_date($task, $events) {
     if ($task->due_date) {
-        return $task->due_date;
+        return $task->due_date . ' ' . ($task->due_time ?: calsys_task_default_time());
     }
     $selected = json_decode($task->event_ids, true);
     $selected = is_array($selected) ? array_map('intval', $selected) : array();
     $earliest = '';
     foreach ($events as $event) {
         if (in_array((int) $event->id, $selected, true)) {
-            $date = substr($event->starts_at, 0, 10);
+            $date = $event->starts_at;
             if ($earliest === '' || $date < $earliest) {
                 $earliest = $date;
             }
         }
     }
-    return $earliest !== '' ? $earliest : '9999-12-31';
+    return $earliest !== '' ? $earliest : '9999-12-31 23:59:59';
 }
 

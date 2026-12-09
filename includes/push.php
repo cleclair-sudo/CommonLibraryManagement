@@ -18,23 +18,72 @@ function calsys_push_preferences($user_id) {
 
 function calsys_push_device_preferences($row) {
     if ($row->preferences === null) {
-        return calsys_push_preferences($row->user_id);
+        $prefs = calsys_push_preferences($row->user_id);
+    } else {
+        $prefs = json_decode($row->preferences, true);
     }
-    $prefs = json_decode($row->preferences, true);
     if (!is_array($prefs) || !isset($prefs['tasks'], $prefs['events'], $prefs['communication'], $prefs['initials']) || !is_array($prefs['tasks'])) {
         error_log('CommonCalendar: invalid device notification preferences.');
         return false;
     }
+    if (is_bool($prefs['events'])) {
+        $prefs['events'] = $prefs['events'] ? array(1) : array();
+    }
+    if (!is_array($prefs['events'])) {
+        error_log('CommonCalendar: invalid event notification preferences.');
+        return false;
+    }
+    $options = calsys_push_reminder_offsets();
+    foreach ($prefs['events'] as $offset) {
+        if ((!is_string($offset) && !is_int($offset)) || !array_key_exists($offset, $options)) {
+            error_log('CommonCalendar: invalid event reminder offset.');
+            return false;
+        }
+    }
     return $prefs;
 }
 
-function calsys_push_task_offsets() {
+function calsys_push_reminder_offsets() {
     return array(
         24 => array('seconds' => 24 * HOUR_IN_SECONDS, 'label' => __('24 hours before', 'community-calendar-study-rooms')),
         4 => array('seconds' => 4 * HOUR_IN_SECONDS, 'label' => __('4 hours before', 'community-calendar-study-rooms')),
         1 => array('seconds' => HOUR_IN_SECONDS, 'label' => __('1 hour before', 'community-calendar-study-rooms')),
         '15m' => array('seconds' => 15 * MINUTE_IN_SECONDS, 'label' => __('15 minutes before', 'community-calendar-study-rooms')),
     );
+}
+
+function calsys_push_parse_offsets($raw) {
+    if (!is_array($raw)) {
+        return false;
+    }
+    $options = calsys_push_reminder_offsets();
+    $selected = array();
+    foreach ($raw as $value) {
+        if (!is_string($value)) {
+            return false;
+        }
+        $value = wp_unslash($value);
+        if (!array_key_exists($value, $options)) {
+            return false;
+        }
+        $selected[] = $value;
+    }
+    $offsets = array();
+    foreach ($options as $offset => $option) {
+        if (in_array((string) $offset, $selected, true)) {
+            $offsets[] = $offset;
+        }
+    }
+    return $offsets;
+}
+
+function calsys_push_offset_choices($name) {
+    echo '<div class="calsys-notification-choices">';
+    foreach (calsys_push_reminder_offsets() as $offset => $option) {
+        echo '<label><input type="checkbox" name="' . esc_attr($name) . '[]" value="' . esc_attr($offset) . '"> ' .
+            '<span>' . esc_html($option['label']) . '</span></label>';
+    }
+    echo '</div>';
 }
 
 function calsys_push_enqueue($app = false) {
@@ -59,28 +108,34 @@ function calsys_push_enqueue($app = false) {
 function calsys_push_settings_panel() {
     ?>
     <section class="calsys-app-notifications" id="calsys-settings-staff-notifications">
-        <h2><?php esc_html_e('Staff app notifications', 'community-calendar-study-rooms'); ?></h2>
-        <p><?php esc_html_e('Enable notifications and choose preferences separately on each device.', 'community-calendar-study-rooms'); ?></p>
+        <h2><?php esc_html_e('Notifications', 'community-calendar-study-rooms'); ?></h2>
+        <p class="calsys-notification-intro"><?php esc_html_e('Set up reminders for this device.', 'community-calendar-study-rooms'); ?></p>
         <?php if (!calsys_push_available()) : ?>
             <p role="alert"><?php esc_html_e('Push notifications require PHP 8.2 or newer and the curl, mbstring, and OpenSSL extensions. Contact your administrator.', 'community-calendar-study-rooms'); ?></p>
         <?php endif; ?>
         <noscript><p role="alert"><?php esc_html_e('JavaScript is required to manage notification preferences and devices.', 'community-calendar-study-rooms'); ?></p></noscript>
         <form method="post" action="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-calsys-push-preferences>
-            <fieldset>
+            <fieldset class="calsys-notification-section">
                 <legend><?php esc_html_e('Task reminders', 'community-calendar-study-rooms'); ?></legend>
-                <?php foreach (calsys_push_task_offsets() as $offset => $option) : ?>
-                    <label><input type="checkbox" name="tasks[]" value="<?php echo esc_attr($offset); ?>"> <?php echo esc_html($option['label']); ?></label><br>
-                <?php endforeach; ?>
+                <?php calsys_push_offset_choices('tasks'); ?>
+                <p><?php esc_html_e('Uses the due time or earliest linked event. The default time is 9:30 a.m. in the site time zone.', 'community-calendar-study-rooms'); ?></p>
             </fieldset>
-            <p><?php esc_html_e('Tasks use their due time, or 9:30 a.m. if none is set, in the site time zone. Event-linked tasks use the earliest event start.', 'community-calendar-study-rooms'); ?></p>
-            <p><label><input type="checkbox" name="events" value="1"> <?php esc_html_e('Remind me one hour before entries matching my initials', 'community-calendar-study-rooms'); ?></label></p>
-            <p><label><?php esc_html_e('My initials', 'community-calendar-study-rooms'); ?> <input name="initials" type="text" maxlength="40"></label></p>
-            <p><?php esc_html_e('Initials identify who last saved an entry, not necessarily its assigned staff member.', 'community-calendar-study-rooms'); ?></p>
-            <p><label><input type="checkbox" name="communication" value="1"> <?php esc_html_e('New communication messages from other staff', 'community-calendar-study-rooms'); ?></label></p>
-            <button type="submit"><?php esc_html_e('Save notification preferences', 'community-calendar-study-rooms'); ?></button>
+            <fieldset class="calsys-notification-section">
+                <legend><?php esc_html_e('Entries with my initials', 'community-calendar-study-rooms'); ?></legend>
+                <?php calsys_push_offset_choices('events'); ?>
+                <label class="calsys-notification-initials">
+                    <?php esc_html_e('My initials', 'community-calendar-study-rooms'); ?>
+                    <input name="initials" type="text" maxlength="40">
+                </label>
+                <p><?php esc_html_e('Matches the initials of the person who last saved the entry.', 'community-calendar-study-rooms'); ?></p>
+            </fieldset>
+            <label class="calsys-notification-communication"><input type="checkbox" name="communication" value="1"> <?php esc_html_e('Messages from other staff', 'community-calendar-study-rooms'); ?></label>
+            <button class="calsys-notification-save" type="submit"><?php esc_html_e('Save preferences', 'community-calendar-study-rooms'); ?></button>
         </form>
-        <p><button type="button" data-calsys-push-enable><?php esc_html_e('Enable on this device', 'community-calendar-study-rooms'); ?></button>
-        <button type="button" data-calsys-push-disable><?php esc_html_e('Disable on this device', 'community-calendar-study-rooms'); ?></button></p>
+        <div class="calsys-notification-device">
+            <button type="button" data-calsys-push-enable><?php esc_html_e('Enable on this device', 'community-calendar-study-rooms'); ?></button>
+            <button type="button" data-calsys-push-disable><?php esc_html_e('Disable on this device', 'community-calendar-study-rooms'); ?></button>
+        </div>
         <p data-calsys-push-status hidden></p>
     </section>
     <?php
@@ -172,33 +227,16 @@ function calsys_push_ajax() {
         }
     }
     if ($operation === 'preferences') {
-        $raw = $_POST['tasks'] ?? array();
-        if (!is_array($raw)) {
-            wp_send_json_error(array('message' => __('Choose valid task reminders.', 'community-calendar-study-rooms')), 400);
-        }
-        $options = calsys_push_task_offsets();
-        $selected = array();
-        foreach ($raw as $value) {
-            if (!is_string($value)) {
-                wp_send_json_error(array('message' => __('Choose valid task reminders.', 'community-calendar-study-rooms')), 400);
-            }
-            $value = wp_unslash($value);
-            if (!array_key_exists($value, $options)) {
-                wp_send_json_error(array('message' => __('Choose valid task reminders.', 'community-calendar-study-rooms')), 400);
-            }
-            $selected[] = $value;
-        }
-        $tasks = array();
-        foreach ($options as $offset => $option) {
-            if (in_array((string) $offset, $selected, true)) {
-                $tasks[] = $offset;
-            }
+        $tasks = calsys_push_parse_offsets($_POST['tasks'] ?? array());
+        $events = calsys_push_parse_offsets($_POST['events'] ?? array());
+        if ($tasks === false || $events === false) {
+            wp_send_json_error(array('message' => __('Choose valid reminder times.', 'community-calendar-study-rooms')), 400);
         }
         $initials = sanitize_text_field(wp_unslash($_POST['initials'] ?? ''));
-        if (strlen($initials) > 40 || (!empty($_POST['events']) && $initials === '')) {
+        if (strlen($initials) > 40 || ($events && $initials === '')) {
             wp_send_json_error(array('message' => __('Enter initials to enable event reminders.', 'community-calendar-study-rooms')), 400);
         }
-        $prefs = array('tasks' => $tasks, 'events' => !empty($_POST['events']),
+        $prefs = array('tasks' => $tasks, 'events' => $events,
             'communication' => !empty($_POST['communication']), 'initials' => $initials);
         $encoded = wp_json_encode($prefs);
         $result = $wpdb->update($table, array('preferences' => $encoded), array('id' => $row->id, 'user_id' => $user_id), array('%s'), array('%d', '%d'));
@@ -296,6 +334,9 @@ function calsys_push_send($row, $kind, $id, $start, $offset, $body = null) {
         'event' => __('You have an upcoming calendar entry. Open the staff app for details.', 'community-calendar-study-rooms'),
         'message' => __('There is a new staff message. Open the staff app to read it.', 'community-calendar-study-rooms'),
     );
+    if ($kind === 'event' && $body === null) {
+        error_log('CommonCalendar: missing title for initials-based push reminder.');
+    }
     try {
         require_once dirname(CALSYS_PLUGIN_FILE) . '/push-vendor/autoload.php';
         $keys['subject'] = home_url('/');
@@ -409,7 +450,7 @@ function calsys_push_reminders() {
             calsys_push_task_reminders($row, $prefs['tasks']);
         }
         if (!empty($prefs['events']) && !empty($prefs['initials'])) {
-            calsys_push_event_reminders($row, $prefs['initials']);
+            calsys_push_event_reminders($row, $prefs['initials'], $prefs['events']);
         }
     }
     $cutoff = gmdate('Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS);
@@ -422,7 +463,7 @@ add_action('calsys_push_reminders', 'calsys_push_reminders');
 function calsys_push_task_reminders($row, $offsets) {
     global $wpdb;
     $selected = array_map('strval', (array) $offsets);
-    $options = calsys_push_task_offsets();
+    $options = calsys_push_reminder_offsets();
     $tasks = $wpdb->get_results($wpdb->prepare('SELECT id, title, due_date, due_time, event_ids FROM ' . calsys_table('tasks') . ' WHERE user_id = %d AND completed = 0', $row->user_id));
     if ($wpdb->last_error) {
         error_log('CommonCalendar: unable to load tasks for push: ' . $wpdb->last_error);
@@ -453,14 +494,25 @@ function calsys_push_task_reminders($row, $offsets) {
     }
 }
 
-function calsys_push_event_reminders($row, $initials) {
+function calsys_push_event_reminders($row, $initials, $offsets) {
     global $wpdb;
+    $selected = array_map('strval', $offsets);
+    $options = calsys_push_reminder_offsets();
+    $max_seconds = 0;
+    foreach ($options as $offset => $option) {
+        if (in_array((string) $offset, $selected, true)) {
+            $max_seconds = max($max_seconds, $option['seconds']);
+        }
+    }
+    if (!$max_seconds) {
+        return;
+    }
     $now = current_time('mysql');
-    $end = (new DateTimeImmutable('now', wp_timezone()))->modify('+1 hour')->format('Y-m-d H:i:s');
+    $end = wp_date('Y-m-d H:i:s', time() + $max_seconds, wp_timezone());
     $queries = array(
-        'event' => $wpdb->prepare('SELECT id, starts_at FROM ' . calsys_table('events') . ' WHERE staff_initials = %s AND starts_at BETWEEN %s AND %s', $initials, $now, $end),
-        'staff' => $wpdb->prepare('SELECT id, starts_at FROM ' . calsys_table('staff_calendar') . ' WHERE staff_initials = %s AND starts_at BETWEEN %s AND %s', $initials, $now, $end),
-        'room' => $wpdb->prepare("SELECT id, CONCAT(booking_date, ' ', starts_at) AS starts_at FROM " . calsys_table('bookings') . " WHERE staff_initials = %s AND source_type = 'private' AND status IN ('pending', 'approved') AND CONCAT(booking_date, ' ', starts_at) BETWEEN %s AND %s", $initials, $now, $end),
+        'event' => $wpdb->prepare('SELECT id, title, starts_at FROM ' . calsys_table('events') . ' WHERE staff_initials = %s AND starts_at BETWEEN %s AND %s', $initials, $now, $end),
+        'staff' => $wpdb->prepare('SELECT id, title, starts_at FROM ' . calsys_table('staff_calendar') . ' WHERE staff_initials = %s AND starts_at BETWEEN %s AND %s', $initials, $now, $end),
+        'room' => $wpdb->prepare("SELECT b.id, r.name AS title, CONCAT(b.booking_date, ' ', b.starts_at) AS starts_at FROM " . calsys_table('bookings') . ' b LEFT JOIN ' . calsys_table('rooms') . " r ON r.id = b.room_id WHERE b.staff_initials = %s AND b.source_type = 'private' AND b.status IN ('pending', 'approved') AND CONCAT(b.booking_date, ' ', b.starts_at) BETWEEN %s AND %s", $initials, $now, $end),
     );
     foreach ($queries as $type => $query) {
         $items = $wpdb->get_results($query);
@@ -469,7 +521,16 @@ function calsys_push_event_reminders($row, $initials) {
             continue;
         }
         foreach ($items as $item) {
-            calsys_push_due($row, 'event', $type . '-' . $item->id, $item->starts_at, 1, HOUR_IN_SECONDS);
+            $body = null;
+            if ($item->title !== null && $item->title !== '') {
+                $format = $type === 'room' ? __('Room booking: %s', 'community-calendar-study-rooms') : __('Upcoming: %s', 'community-calendar-study-rooms');
+                $body = sprintf($format, $item->title);
+            }
+            foreach ($options as $offset => $option) {
+                if (in_array((string) $offset, $selected, true)) {
+                    calsys_push_due($row, 'event', $type . '-' . $item->id, $item->starts_at, $offset, $option['seconds'], $body);
+                }
+            }
         }
     }
 }
@@ -530,11 +591,14 @@ function calsys_push_export($email, $page = 1) {
 }
 
 function calsys_push_export_preferences($item_id, $prefs) {
-    $selected = array_map('strval', (array) $prefs['tasks']);
-    $task_reminders = array();
-    foreach (calsys_push_task_offsets() as $offset => $option) {
-        if (in_array((string) $offset, $selected, true)) {
-            $task_reminders[] = $option['label'];
+    $events = is_array($prefs['events']) ? $prefs['events'] : ($prefs['events'] ? array(1) : array());
+    $reminders = array('tasks' => array(), 'events' => array());
+    foreach (array('tasks' => $prefs['tasks'], 'events' => $events) as $kind => $offsets) {
+        $selected = array_map('strval', (array) $offsets);
+        foreach (calsys_push_reminder_offsets() as $offset => $option) {
+            if (in_array((string) $offset, $selected, true)) {
+                $reminders[$kind][] = $option['label'];
+            }
         }
     }
     return array(
@@ -543,8 +607,8 @@ function calsys_push_export_preferences($item_id, $prefs) {
         'item_id' => $item_id,
         'data' => array(
             array('name' => __('Initials', 'community-calendar-study-rooms'), 'value' => $prefs['initials']),
-            array('name' => __('Task reminders', 'community-calendar-study-rooms'), 'value' => implode(', ', $task_reminders)),
-            array('name' => __('Event reminders', 'community-calendar-study-rooms'), 'value' => $prefs['events'] ? __('Yes', 'community-calendar-study-rooms') : __('No', 'community-calendar-study-rooms')),
+            array('name' => __('Task reminders', 'community-calendar-study-rooms'), 'value' => implode(', ', $reminders['tasks'])),
+            array('name' => __('Event reminders', 'community-calendar-study-rooms'), 'value' => implode(', ', $reminders['events'])),
             array('name' => __('Communication notifications', 'community-calendar-study-rooms'), 'value' => $prefs['communication'] ? __('Yes', 'community-calendar-study-rooms') : __('No', 'community-calendar-study-rooms')),
         ),
     );

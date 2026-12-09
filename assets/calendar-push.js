@@ -82,7 +82,9 @@
             form.querySelectorAll('input[name="tasks[]"]').forEach(function (input) {
                 input.checked = prefs.tasks.map(String).indexOf(input.value) !== -1;
             });
-            form.elements.events.checked = !!prefs.events;
+            form.querySelectorAll('input[name="events[]"]').forEach(function (input) {
+                input.checked = prefs.events.map(String).indexOf(input.value) !== -1;
+            });
             form.elements.communication.checked = !!prefs.communication;
             form.elements.initials.value = prefs.initials;
             registered = true;

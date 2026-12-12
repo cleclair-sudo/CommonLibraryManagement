@@ -157,7 +157,7 @@ add_action('calsys_privacy_cleanup', 'calsys_privacy_cleanup');
 
 function calsys_privacy_policy_content() {
     if (function_exists('wp_add_privacy_policy_content')) {
-        wp_add_privacy_policy_content('CLM', '<p>' . esc_html__('CLM stores room-request names, email addresses and reasons, as well as event registration and waitlist contact details and form responses. Staff use these details to manage bookings and events. Site administrators can export or erase records through WordPress privacy tools and can configure automatic anonymization of older records.', 'community-calendar-study-rooms') . '</p>');
+        wp_add_privacy_policy_content('CLM', '<p>' . esc_html__('CLM stores room-request names, email addresses and reasons, as well as event registration and waitlist contact details and form responses. Staff use these details to manage bookings and events. Site administrators can export or erase records through WordPress privacy tools and can configure automatic anonymization of older records.', 'community-calendar-study-rooms') . '</p><p>' . esc_html__('Job applications, including applicant contact details, messages and attachments, are stored for administrator review and emailed to the configured application address. Saved applications remain until an administrator deletes them or handles an erasure request. Email copies and backups may be retained separately.', 'community-calendar-study-rooms') . '</p>');
     }
 }
 add_action('admin_init', 'calsys_privacy_policy_content');

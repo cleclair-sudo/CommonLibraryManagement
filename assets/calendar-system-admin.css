@@ -136,6 +136,23 @@
     color: #646970;
 }
 
+.calsys-career-applications {
+    border-top: 1px solid #dcdcde;
+    margin-top: 2rem;
+    padding-top: 1rem;
+}
+
+.calsys-career-applications summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.calsys-career-applications > details {
+    border-top: 1px solid #dcdcde;
+    overflow-wrap: anywhere;
+    padding: 1rem 0;
+}
+
 .calsys-shortcode-options {
     display: grid;
     gap: 12px;

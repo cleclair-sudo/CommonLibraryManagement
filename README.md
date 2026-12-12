@@ -51,7 +51,9 @@ Careers follows available Elementor global or WordPress theme palette colors. Ov
 
 Applicants provide their name, email, and message and may attach a resume and cover letter in PDF, DOC, or DOCX format, up to 5 MB each; server upload limits may be lower. When enabled, an applicant can request an emailed copy with the attachments. Emails use the sender name “Career Application” and the configured CLM sender address or WordPress default; mail plugins may override sender details. Replies to the library notification go to the applicant, while replies to a copy go to the application address. WordPress accepting email does not guarantee delivery. If a copy fails, the applicant is told whether the library's application was sent.
 
-Applications are emailed, not stored as CLM records. Attachments are handled privately, but emails, their copies, and backups are outside CLM's retention and privacy tools. Review the site's privacy policy and email security before accepting applications.
+New applications and their attachments are saved privately in the WordPress database before the notification is sent. Administrators can review and delete them under **Settings > Careers > Saved applications**; closing or deleting a listing does not remove its applications. Earlier submissions cannot be recovered into the archive. If saving fails, the application is not sent; if email notification fails after saving, the applicant is asked to contact the library before submitting again.
+
+Applications remain until manually deleted or erased through WordPress privacy tools; calendar retention does not remove them. Privacy exports include application details and attachment filenames, not attachment contents. Download files separately if needed before erasing them. Database backups contain applications and attachments, while sent email and backups are not removed by CLM erasure. Review the site's privacy policy, administrator access, backup protection, and email security before accepting applications.
 
 ### CLM in pictures
 

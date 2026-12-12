@@ -126,6 +126,7 @@ function calsys_careers_settings_panel() {
             </tbody></table>
             <p><button class="button button-primary" type="submit"><?php esc_html_e('Save Careers settings', 'community-calendar-study-rooms'); ?></button></p>
         </form>
+        <?php calsys_career_applications_panel(); ?>
     </section>
     <?php
 }
@@ -268,6 +269,7 @@ function calsys_careers_application_form($post_id) {
                     <?php if ($settings['allow_copy'] === '1') : ?>
                         <label class="calsys-career-copy"><input name="send_copy" type="checkbox" value="1"> <?php esc_html_e('Email me a copy of my application and attachments', 'community-calendar-study-rooms'); ?></label>
                     <?php endif; ?>
+                    <p class="calsys-career-attachment-note"><?php esc_html_e('Your application and attachments are stored for review by administrators.', 'community-calendar-study-rooms'); ?></p>
                     <button type="submit"><?php esc_html_e('Submit Application', 'community-calendar-study-rooms'); ?></button>
                 </form>
             <?php endif; ?>
@@ -315,8 +317,13 @@ function calsys_apply_career() {
             wp_die(esc_html($file->get_error_message()), '', array('response' => 400, 'back_link' => true));
         }
         if ($file['file_data'] !== '') {
-            $attachments[] = $file;
+            $attachments[$field] = $file;
         }
+    }
+    $send_copy = $settings['allow_copy'] === '1' && isset($_POST['send_copy']) && $_POST['send_copy'] === '1';
+    $application_id = calsys_career_save_application($post_id, $name, $email, $message, $attachments, $send_copy);
+    if (!$application_id) {
+        wp_die(esc_html__('Your application could not be saved or sent. Please contact the library directly.', 'community-calendar-study-rooms'), '', array('response' => 500, 'back_link' => true));
     }
     $add_attachments = function ($mailer) use ($attachments) {
         foreach ($attachments as $file) {
@@ -333,7 +340,6 @@ function calsys_apply_career() {
     if ($mail_settings['from_email'] !== '') {
         $headers[] = 'From: ' . $mail_settings['from_email'];
     }
-    $send_copy = $settings['allow_copy'] === '1' && isset($_POST['send_copy']) && $_POST['send_copy'] === '1';
     add_action('phpmailer_init', $add_attachments);
     add_filter('wp_mail_from_name', $sender_name, 999);
     $copy_sent = true;
@@ -346,9 +352,10 @@ function calsys_apply_career() {
         remove_action('phpmailer_init', $add_attachments);
         remove_filter('wp_mail_from_name', $sender_name, 999);
     }
+    calsys_career_application_notification_status($application_id, $sent ? 'sent' : 'failed');
     if (!$sent) {
         error_log('CommonCalendar: unable to send a job application.');
-        wp_die(esc_html__('Your application could not be sent. Please try again or email the library directly.', 'community-calendar-study-rooms'), '', array('response' => 500, 'back_link' => true));
+        wp_die(esc_html__('Your application was saved, but the email notification could not be sent. Please contact the library before submitting again.', 'community-calendar-study-rooms'), '', array('response' => 500));
     }
     if (!$copy_sent) {
         error_log('CommonCalendar: unable to send a job application copy.');

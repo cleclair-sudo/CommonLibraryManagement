@@ -221,6 +221,25 @@ function calsys_activate() {
         KEY page_files (post_id, id)
     ) $collate;");
 
+    dbDelta("CREATE TABLE " . calsys_table('career_applications') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        career_id bigint(20) unsigned NOT NULL,
+        career_title text NOT NULL,
+        applicant_name varchar(200) NOT NULL,
+        applicant_email varchar(254) NOT NULL,
+        message longtext NOT NULL,
+        resume_name varchar(200) NOT NULL DEFAULT '',
+        resume_data longtext NOT NULL,
+        cover_name varchar(200) NOT NULL DEFAULT '',
+        cover_data longtext NOT NULL,
+        copy_requested tinyint(1) NOT NULL DEFAULT 0,
+        notification_status varchar(20) NOT NULL DEFAULT 'pending',
+        created_at datetime NOT NULL,
+        PRIMARY KEY  (id),
+        KEY applicant_email (applicant_email(191)),
+        KEY career_id (career_id)
+    ) $collate;");
+
     dbDelta("CREATE TABLE " . calsys_table('push_subscriptions') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         user_id bigint(20) unsigned NOT NULL,
@@ -242,7 +261,7 @@ function calsys_activate() {
         KEY created_at (created_at)
     ) $collate;");
 
-    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'channels', 'messages', 'wiki_files', 'personal_calendars', 'personal_entries', 'push_subscriptions', 'push_deliveries') as $table_name) {
+    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'channels', 'messages', 'wiki_files', 'career_applications', 'personal_calendars', 'personal_entries', 'push_subscriptions', 'push_deliveries') as $table_name) {
         $table = calsys_table($table_name);
         $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
         if ($found !== $table || $wpdb->last_error) {

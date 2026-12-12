@@ -37,9 +37,21 @@ CLM's modules can be used independently. Before accepting public requests, check
 3. **Run events:** Create a draft or published event with a category, image, room, equipment, and optional registration. Recurrence repeats daily, weekly, or monthly; named series group events on different schedules. Staff review sign-ups and waitlists under **CLM > Event Registrations**. Registrations can ask up to 20 custom questions.
 4. **Handle room requests:** Visitors choose a room and time on the public calendar or `[calendar_room_request]` form. Pending requests appear under **CLM > Room Approvals**. Staff can approve or deny with an optional comment, or configure valid requests to confirm immediately. If enabled, notification emails offer approval links; anyone who has a link can use it, so send them only to trusted staff.
 5. **Use staff tools as needed:** The private staff calendar tracks meetings, time off, and room bookings. Personal calendars and tasks belong to individual staff accounts. The desk schedule is shared and can export a weekly PDF. Communication, Wiki, reports, newsletters, the online staff app, and alert banners are optional tools described below.
-6. **Post jobs:** Administrators publish listings under **CLM > Careers**, configure the application recipient and instructions under **Settings > Careers**, and add `[calsys_careers]` to a page. Careers uses available Elementor or WordPress theme colors; administrators can override individual colors in the same settings section and clear them to use the theme again. Choose readable text and background combinations. Applicants can send a message and optional PDF, DOC, or DOCX resume and cover letter (5 MB each). Administrators can enable an optional emailed copy for applicants. Emails use the sender name “Career Application”; mail plugins may override it. Applications are emailed, not stored as CLM records, and emailed copies are outside CLM privacy and retention tools.
+6. **Post jobs:** Administrators can publish listings and receive applications by email. See [Careers](#careers).
 
 Each general-settings **Save settings** button saves the entire general settings form, even changes made in other sections. Rooms, equipment, and some optional modules have separate save controls. Email relies on the site's WordPress mail setup; test delivery and check spam filtering before relying on notifications. Reminders and waitlist processing also depend on WordPress scheduled tasks.
+
+### Careers
+
+1. As an administrator, open **CLM > Settings > Careers** and save an application email address. All listings use this recipient; without it, the application form is unavailable. Customize the heading and instructions, using `{email}` to insert the address, and optionally enable applicant copies. Use **Save Careers settings** to save this section.
+2. Under **CLM > Careers**, add a title and description and publish the listing without a password. Only published, non-password-protected listings appear or accept applications. Return a listing to draft or trash to close it.
+3. Add `[calsys_careers]` to a page. Visitors see the newest listings first, with excerpts and links to the full descriptions and application forms. The shortcode is also displayed under **Settings > Careers** and **Settings > Shortcodes**.
+
+Careers follows available Elementor global or WordPress theme palette colors. Override individual colors for listing text and backgrounds, links and buttons, and the application section and form under **Settings > Careers**; clear a color and save to return to the theme default. Choose readable text and background combinations.
+
+Applicants provide their name, email, and message and may attach a resume and cover letter in PDF, DOC, or DOCX format, up to 5 MB each; server upload limits may be lower. When enabled, an applicant can request an emailed copy with the attachments. Emails use the sender name “Career Application” and the configured CLM sender address or WordPress default; mail plugins may override sender details. Replies to the library notification go to the applicant, while replies to a copy go to the application address. WordPress accepting email does not guarantee delivery. If a copy fails, the applicant is told whether the library's application was sent.
+
+Applications are emailed, not stored as CLM records. Attachments are handled privately, but emails, their copies, and backups are outside CLM's retention and privacy tools. Review the site's privacy policy and email security before accepting applications.
 
 ### CLM in pictures
 
@@ -179,6 +191,7 @@ Add these to a page, post, or shortcode block:
 
 | Shortcode | Display |
 | --- | --- |
+| `[calsys_careers]` | Published, non-password-protected job listings and links to their application forms. |
 | `[calendar_event_calendar]` | Unified calendar of published events and pending or approved public room bookings. |
 | `[calendar_room_calendar]` | Compatibility alias for the unified calendar. |
 | `[calendar_events]` | Published events, event details, and registration forms. |

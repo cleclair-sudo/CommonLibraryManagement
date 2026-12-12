@@ -36,10 +36,10 @@
           <a href="#communication">Communication</a>
           <a href="#wiki">Internal wiki</a>
           <a href="#alerts">Alert banners</a>
-          <a href="#careers">Careers</a>
           <a href="#reports">Reports &amp; newsletters</a>
           <a href="#emails">Email &amp; notifications</a>
           <a href="#privacy">Privacy &amp; retention</a>
+          <a href="#careers">Careers</a>
           <a href="#settings">Settings reference</a>
           <a href="#shortcodes">Shortcodes</a>
           <a href="#staff-workflows">Working outside the dashboard</a>
@@ -278,11 +278,20 @@
           <section class="guide-section" id="careers">
             <p class="section-number">FOR YOUR COMMUNITY</p>
             <h2>Careers</h2>
-            <p>Administrators can create job listings under <strong>CLM → Careers</strong>. Add a title and description, then publish the listing without a password. Return it to draft or move it to the trash when the position closes. Only published, non-password-protected listings appear on the public page or accept applications.</p>
-            <p>In <strong>CLM → Settings → Careers</strong>, set the application email address, heading, and instructions. Use <code>{email}</code> in the instructions to insert the saved address. Optionally let applicants request a copy of their application and attachments. Place <code>[calsys_careers]</code> on a page to show current positions; each listing links to its full description and application form.</p>
-            <p>Careers uses Elementor global colors or WordPress theme palette colors where available, with built-in fallbacks. In the same settings section, choose individual colors for listings, links, the application section, and the form. Clear a color and save to return it to its theme default. Choose text and background colors with enough contrast to remain readable.</p>
-            <p>The form asks for a name, email, and message, with optional resume and cover letter attachments (PDF, DOC, or DOCX, up to 5 MB each). Applications are emailed to the configured address, not saved as CLM records. Attachments are handled privately and included in the email; emailed copies and backups are outside CLM retention and privacy tools. Review your privacy policy and email security before using the form.</p>
-            <p>Application emails use the sender name “Career Application” and the CLM sender address, or the WordPress default if none is set. Mail or SMTP plugins may override sender details. WordPress accepting an email does not guarantee delivery. If an applicant's requested copy fails, they are told that the library's application was sent but the copy failed.</p>
+            <p class="lead">Publish open positions and receive applications by email.</p>
+            <h3>Set up and publish listings</h3>
+            <ol>
+              <li>As an administrator, open <strong>CLM → Settings → Careers</strong> and enter the application email address. This one address receives applications for every listing. Without it, the application form is unavailable.</li>
+              <li>Set the application heading and instructions. Use <code>{email}</code> to insert the saved address, and optionally enable applicant copies. Click <strong>Save Careers settings</strong>; these controls save separately from the general settings form.</li>
+              <li>Open <strong>CLM → Careers</strong>, add a listing title and description, and publish it without a password. Return it to draft or move it to the trash when the position closes. Only published, non-password-protected listings appear publicly or accept applications.</li>
+              <li>Add <code>[calsys_careers]</code> to a page and publish it. The shortcode is also shown in <strong>Settings → Careers</strong> and <strong>Settings → Shortcodes</strong>. Visitors see the newest listings first, each with a description excerpt and a link to the full listing and application form.</li>
+            </ol>
+            <h3>Colors</h3>
+            <p>Careers uses Elementor global colors or WordPress theme palette colors where available, with built-in fallbacks. In <strong>Settings → Careers</strong>, customize the listing and description headings and text, links and buttons, listing and card backgrounds, application section background and text, and form background, text and borders. Clear an individual color and save to return it to its theme default. Choose text and background colors with enough contrast to remain readable.</p>
+            <h3>Applications and privacy</h3>
+            <p>The form requires a name, email, and message; a resume and cover letter are optional PDF, DOC, or DOCX attachments of up to 5 MB each. Server upload limits may be lower. When enabled in settings, applicants can request a copy containing their message and attachments.</p>
+            <p>Application emails use the sender name “Career Application” and the CLM sender address, or the WordPress default if none is set. Replies to the library's notification go to the applicant; replies to an applicant's copy go to the application address. Mail or SMTP plugins may override sender details. WordPress accepting an email does not guarantee delivery. If an applicant's requested copy fails, they are told the library's application was sent but the copy failed.</p>
+            <p>Applications are emailed to the configured address, not saved as CLM records. Attachments are handled privately and included in the email; emailed copies and backups are outside CLM retention and privacy tools. Review your privacy policy and email security before using the form.</p>
           </section>
 
           <section class="guide-section" id="settings">

@@ -236,6 +236,14 @@ function calsys_admin_menu() {
         'edit.php?post_type=calsys_career'
     );
     add_submenu_page(
+        null,
+        __('Saved applications', 'community-calendar-study-rooms'),
+        __('Saved applications', 'community-calendar-study-rooms'),
+        'manage_options',
+        'calsys-career-applications',
+        'calsys_career_applications_panel'
+    );
+    add_submenu_page(
         'calsys-home',
         __('Settings', 'community-calendar-study-rooms'),
         __('Settings', 'community-calendar-study-rooms'),

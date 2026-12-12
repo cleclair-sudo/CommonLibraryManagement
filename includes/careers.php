@@ -57,6 +57,27 @@ function calsys_careers_settings() {
     ));
 }
 
+function calsys_careers_emails($value) {
+    if (!is_string($value)) {
+        return false;
+    }
+    if (trim($value) === '') {
+        return array();
+    }
+    $emails = array();
+    foreach (preg_split('/[,\r\n]+/', $value) as $email) {
+        $email = trim($email);
+        if ($email === '') {
+            continue;
+        }
+        if (!is_email($email)) {
+            return false;
+        }
+        $emails[] = sanitize_email($email);
+    }
+    return $emails ? array_values(array_unique($emails)) : false;
+}
+
 function calsys_careers_color_labels() {
     return array(
         'heading' => __('Listing and description headings', 'community-calendar-study-rooms'),
@@ -80,22 +101,22 @@ function calsys_careers_settings_panel() {
     ?>
     <section class="calsys-settings-card" id="calsys-settings-careers">
         <h2><?php esc_html_e('Careers', 'community-calendar-study-rooms'); ?></h2>
-        <p><?php esc_html_e('Applications for all job listings are emailed to this address.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Applications for all job listings are emailed to these addresses.', 'community-calendar-study-rooms'); ?></p>
         <p><strong><?php esc_html_e('Careers shortcode:', 'community-calendar-study-rooms'); ?></strong> <code>[calsys_careers]</code></p>
         <p class="description"><?php esc_html_e('Add this shortcode to a page to show open positions.', 'community-calendar-study-rooms'); ?></p>
         <?php if ($notice === 'saved') : ?>
             <p role="status"><?php esc_html_e('Careers settings saved.', 'community-calendar-study-rooms'); ?></p>
         <?php elseif ($notice === 'error') : ?>
-            <p role="alert"><?php esc_html_e('Careers settings could not be saved. Check the email address, heading, and colors, then try again.', 'community-calendar-study-rooms'); ?></p>
+            <p role="alert"><?php esc_html_e('Careers settings could not be saved. Check the email addresses, heading, and colors, then try again.', 'community-calendar-study-rooms'); ?></p>
         <?php endif; ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_save_careers_settings'); ?>
             <input type="hidden" name="action" value="calsys_save_careers_settings">
             <table class="form-table" role="presentation"><tbody>
                 <tr>
-                    <th scope="row"><label for="calsys-careers-email"><?php esc_html_e('Application email', 'community-calendar-study-rooms'); ?></label></th>
-                    <td><input class="regular-text" id="calsys-careers-email" type="email" name="email" value="<?php echo esc_attr($settings['email']); ?>">
-                        <p class="description"><?php esc_html_e('The application form is unavailable until an email address is saved.', 'community-calendar-study-rooms'); ?></p></td>
+                    <th scope="row"><label for="calsys-careers-email"><?php esc_html_e('Application emails', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><textarea class="large-text" id="calsys-careers-email" name="email" rows="3"><?php echo esc_textarea($settings['email']); ?></textarea>
+                        <p class="description"><?php esc_html_e('Enter one address per line or separate addresses with commas. The first address is used for {email} in the instructions and for replies to applicant copies. The application form is unavailable until an address is saved.', 'community-calendar-study-rooms'); ?></p></td>
                 </tr>
                 <tr>
                     <th scope="row"><label for="calsys-careers-heading"><?php esc_html_e('Application heading', 'community-calendar-study-rooms'); ?></label></th>
@@ -104,7 +125,7 @@ function calsys_careers_settings_panel() {
                 <tr>
                     <th scope="row"><label for="calsys-careers-text"><?php esc_html_e('Application instructions', 'community-calendar-study-rooms'); ?></label></th>
                     <td><textarea class="large-text" id="calsys-careers-text" name="text" rows="5"><?php echo esc_textarea($settings['text']); ?></textarea>
-                        <p class="description"><?php esc_html_e('Use {email} to insert the application email address.', 'community-calendar-study-rooms'); ?></p></td>
+                        <p class="description"><?php esc_html_e('Use {email} to insert the first application email address.', 'community-calendar-study-rooms'); ?></p></td>
                 </tr>
                 <tr>
                     <th scope="row"><?php esc_html_e('Applicant copy', 'community-calendar-study-rooms'); ?></th>
@@ -126,7 +147,6 @@ function calsys_careers_settings_panel() {
             </tbody></table>
             <p><button class="button button-primary" type="submit"><?php esc_html_e('Save Careers settings', 'community-calendar-study-rooms'); ?></button></p>
         </form>
-        <?php calsys_career_applications_panel(); ?>
     </section>
     <?php
 }
@@ -137,6 +157,7 @@ function calsys_save_careers_settings() {
     }
     check_admin_referer('calsys_save_careers_settings');
     $email = isset($_POST['email']) && is_string($_POST['email']) ? trim(wp_unslash($_POST['email'])) : '';
+    $emails = calsys_careers_emails($email);
     $heading = isset($_POST['heading']) && is_string($_POST['heading']) ? sanitize_text_field(wp_unslash($_POST['heading'])) : '';
     $text = isset($_POST['text']) && is_string($_POST['text']) ? sanitize_textarea_field(wp_unslash($_POST['text'])) : '';
     $allow_copy = isset($_POST['allow_copy']) && $_POST['allow_copy'] === '1' ? '1' : '0';
@@ -161,8 +182,8 @@ function calsys_save_careers_settings() {
         $colors[$key] = $color;
     }
     $notice = 'error';
-    if (($email === '' || is_email($email)) && $heading !== '' && $valid_colors) {
-        $settings = array('email' => sanitize_email($email), 'heading' => $heading, 'text' => $text, 'allow_copy' => $allow_copy, 'colors' => $colors);
+    if ($emails !== false && $heading !== '' && $valid_colors) {
+        $settings = array('email' => implode("\n", $emails), 'heading' => $heading, 'text' => $text, 'allow_copy' => $allow_copy, 'colors' => $colors);
         update_option('calsys_careers_settings', $settings);
         if (get_option('calsys_careers_settings') === $settings) {
             $notice = 'saved';
@@ -238,14 +259,15 @@ add_shortcode('calsys_careers', 'calsys_careers_shortcode');
 
 function calsys_careers_application_form($post_id) {
     $settings = calsys_careers_settings();
+    $emails = calsys_careers_emails($settings['email']);
     ob_start();
     ?>
     <section class="calsys-career-apply">
         <h2><?php echo esc_html($settings['heading']); ?></h2>
-        <?php if ($settings['email'] === '') : ?>
+        <?php if (!$emails) : ?>
             <p><?php esc_html_e('Online applications are currently unavailable. Please contact the library.', 'community-calendar-study-rooms'); ?></p>
         <?php else : ?>
-            <p class="calsys-career-instructions"><?php echo nl2br(esc_html(str_replace('{email}', $settings['email'], $settings['text']))); ?></p>
+            <p class="calsys-career-instructions"><?php echo nl2br(esc_html(str_replace('{email}', $emails[0], $settings['text']))); ?></p>
             <?php if (isset($_GET['calsys_application']) && $_GET['calsys_application'] === 'copy_failed') : ?>
                 <p role="alert"><?php esc_html_e('Your application was sent to the library, but your copy could not be sent.', 'community-calendar-study-rooms'); ?></p>
             <?php elseif (isset($_GET['calsys_application']) && $_GET['calsys_application'] === 'sent') : ?>
@@ -296,7 +318,8 @@ function calsys_apply_career() {
     }
     check_admin_referer('calsys_apply_career_' . $post_id);
     $settings = calsys_careers_settings();
-    if (!is_email($settings['email'])) {
+    $emails = calsys_careers_emails($settings['email']);
+    if (!$emails) {
         wp_die(esc_html__('Online applications are currently unavailable. Please contact the library.', 'community-calendar-study-rooms'), '', array('response' => 503, 'back_link' => true));
     }
     $name = isset($_POST['name']) && is_string($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '';
@@ -344,9 +367,9 @@ function calsys_apply_career() {
     add_filter('wp_mail_from_name', $sender_name, 999);
     $copy_sent = true;
     try {
-        $sent = wp_mail($settings['email'], $subject, $body, array_merge($headers, array('Reply-To: ' . sanitize_email($email))));
+        $sent = wp_mail($emails, $subject, $body, array_merge($headers, array('Reply-To: ' . sanitize_email($email))));
         if ($sent && $send_copy) {
-            $copy_sent = wp_mail($email, $subject, $body, array_merge($headers, array('Reply-To: ' . $settings['email'])));
+            $copy_sent = wp_mail($email, $subject, $body, array_merge($headers, array('Reply-To: ' . $emails[0])));
         }
     } finally {
         remove_action('phpmailer_init', $add_attachments);

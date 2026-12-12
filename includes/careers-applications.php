@@ -41,12 +41,21 @@ function calsys_career_application_notification_status($id, $status) {
 }
 
 function calsys_career_applications_url($page = 1, $notice = '') {
-    $args = array('page' => 'calsys-settings', 'calsys_careers_page' => $page);
+    $args = array('page' => 'calsys-career-applications', 'calsys_careers_page' => $page);
     if ($notice !== '') {
         $args['calsys_career_applications_notice'] = $notice;
     }
-    return add_query_arg($args, admin_url('admin.php')) . '#calsys-settings-careers';
+    return add_query_arg($args, admin_url('admin.php'));
 }
+
+function calsys_career_application_views($views) {
+    if (current_user_can('manage_options')) {
+        $views['applications'] = '<a href="' . esc_url(calsys_career_applications_url()) . '">' .
+            esc_html__('Saved applications', 'community-calendar-study-rooms') . '</a>';
+    }
+    return $views;
+}
+add_filter('views_edit-calsys_career', 'calsys_career_application_views');
 
 function calsys_career_applications_panel() {
     if (!current_user_can('manage_options')) {
@@ -75,8 +84,10 @@ function calsys_career_applications_panel() {
     $notice = isset($_GET['calsys_career_applications_notice']) && is_string($_GET['calsys_career_applications_notice'])
         ? sanitize_key(wp_unslash($_GET['calsys_career_applications_notice'])) : '';
     ?>
-    <details class="calsys-career-applications" <?php echo isset($_GET['calsys_careers_page']) || $notice !== '' ? 'open' : ''; ?>>
-        <summary><?php esc_html_e('Saved applications', 'community-calendar-study-rooms'); ?> (<?php echo esc_html(number_format_i18n((int) $total)); ?>)</summary>
+    <div class="wrap calsys-admin-page">
+        <h1><?php esc_html_e('Saved applications', 'community-calendar-study-rooms'); ?> (<?php echo esc_html(number_format_i18n((int) $total)); ?>)</h1>
+        <p><a href="<?php echo esc_url(admin_url('edit.php?post_type=calsys_career')); ?>"><?php esc_html_e('Back to job listings', 'community-calendar-study-rooms'); ?></a></p>
+        <div class="calsys-career-applications">
         <p><?php esc_html_e('Only administrators can view and delete these applications. Copies and attachments remain until deleted.', 'community-calendar-study-rooms'); ?></p>
         <?php if ($notice === 'deleted') : ?>
             <p role="status"><?php esc_html_e('Application deleted.', 'community-calendar-study-rooms'); ?></p>
@@ -102,7 +113,8 @@ function calsys_career_applications_panel() {
                 <?php endif; ?>
             </p>
         <?php endif; ?>
-    </details>
+        </div>
+    </div>
     <?php
 }
 

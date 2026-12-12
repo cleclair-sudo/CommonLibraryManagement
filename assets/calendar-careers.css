@@ -1,0 +1,234 @@
+.calsys-careers,
+body.single-calsys_career {
+    --calsys-career-heading: var(--e-global-color-primary, var(--wp--preset--color--contrast, #160e10));
+    --calsys-career-text: var(--e-global-color-text, var(--wp--preset--color--contrast, #545454));
+    --calsys-career-link: var(--e-global-color-accent, var(--wp--preset--color--primary, #8a1538));
+    --calsys-career-list-background: transparent;
+    --calsys-career-card-background: var(--wp--preset--color--base, #fff);
+    --calsys-career-apply-background: var(--calsys-career-link);
+    --calsys-career-apply-text: #fff;
+    --calsys-career-form-background: var(--wp--preset--color--base, #fff);
+    --calsys-career-form-text: var(--calsys-career-heading);
+}
+
+.calsys-careers {
+    background: var(--calsys-career-list-background);
+    color: var(--calsys-career-text);
+    margin: 0 auto;
+    max-width: 1200px;
+    padding: 4rem 0;
+}
+
+.calsys-careers .calsys-careers-eyebrow {
+    color: var(--calsys-career-text);
+    font-size: .875rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    margin: 0 0 .75rem;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+body .calsys-careers > h2 {
+    color: var(--calsys-career-heading);
+    font-size: clamp(2rem, 4vw, 2.375rem);
+    font-weight: 400;
+    line-height: 1.3;
+    margin: 0 0 2.5rem;
+    text-align: center;
+}
+
+.calsys-career-card {
+    background: var(--calsys-career-card-background);
+    box-shadow: 0 0 15px rgba(0, 0, 0, .08);
+    color: var(--calsys-career-text);
+    margin: 0 0 1.5rem;
+    padding: 3rem;
+    transition: box-shadow .2s ease;
+}
+
+.calsys-career-card:hover {
+    box-shadow: 0 0 15px rgba(0, 0, 0, .15);
+}
+
+.calsys-career-card h3 {
+    font-size: clamp(1.6rem, 3vw, 2.375rem);
+    font-weight: 400;
+    line-height: 1.3;
+    margin: 0 0 1rem;
+}
+
+.calsys-career-card h3 a {
+    color: var(--calsys-career-heading);
+    font: inherit;
+    text-decoration: none;
+}
+
+.calsys-career-card p {
+    font-size: 1rem;
+    line-height: 1.8;
+    margin: 0 0 1rem;
+}
+
+.calsys-career-card .calsys-career-link {
+    color: var(--calsys-career-link);
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.calsys-career-card a:hover {
+    color: var(--calsys-career-link);
+    text-decoration: underline;
+}
+
+.calsys-career-card a:focus-visible,
+.calsys-career-form :focus-visible {
+    outline: 2px solid var(--calsys-career-link);
+    outline-offset: 3px;
+}
+
+.single-calsys_career .entry-header .entry-title {
+    color: var(--calsys-career-heading);
+    text-align: center;
+}
+
+.calsys-career-description {
+    color: var(--calsys-career-text);
+    line-height: 1.8;
+    margin: 0 auto;
+    max-width: 1200px;
+}
+
+body.single-calsys_career .calsys-career-description h2,
+body.single-calsys_career .calsys-career-description h3,
+body.single-calsys_career .calsys-career-description h4,
+body.single-calsys_career .calsys-career-description h5,
+body.single-calsys_career .calsys-career-description h6 {
+    color: var(--calsys-career-heading);
+}
+
+.calsys-career-description a {
+    color: var(--calsys-career-link);
+}
+
+.calsys-career-apply {
+    background: var(--calsys-career-apply-background);
+    color: var(--calsys-career-apply-text);
+    margin: 3rem auto 0;
+    padding: 4rem 2rem;
+    text-align: center;
+}
+
+body.single-calsys_career .calsys-career-apply h2,
+body.single-calsys_career .calsys-career-apply > p {
+    color: var(--calsys-career-apply-text);
+}
+
+.calsys-career-apply h2 {
+    font-size: clamp(2rem, 4vw, 2.375rem);
+    font-weight: 400;
+    line-height: 1.3;
+    margin: 0 0 1.25rem;
+}
+
+.calsys-career-apply .calsys-career-instructions {
+    line-height: 1.8;
+    margin: 0 auto 2rem;
+    max-width: 48rem;
+}
+
+.calsys-career-form {
+    background: var(--calsys-career-form-background);
+    box-sizing: border-box;
+    color: var(--calsys-career-form-text);
+    display: grid;
+    gap: .5rem;
+    margin: 2rem auto 0;
+    max-width: 48rem;
+    padding: 3rem;
+    text-align: left;
+}
+
+.calsys-career-form label {
+    color: var(--calsys-career-form-text);
+    font-size: .95rem;
+    font-weight: 600;
+    margin-top: .75rem;
+}
+
+.calsys-career-form input[type="text"],
+.calsys-career-form input[type="email"],
+.calsys-career-form textarea {
+    background: var(--calsys-career-form-background);
+    border: 1px solid var(--calsys-career-form-text);
+    border-radius: 2px;
+    box-sizing: border-box;
+    color: var(--calsys-career-form-text);
+    font: inherit;
+    max-width: 100%;
+    padding: .8rem 1rem;
+    width: 100%;
+}
+
+.calsys-career-form input[type="file"] {
+    color: var(--calsys-career-form-text);
+    font: inherit;
+    max-width: 100%;
+}
+
+.calsys-career-form .calsys-career-attachment-note {
+    color: var(--calsys-career-form-text);
+    line-height: 1.6;
+    margin: 1rem 0 0;
+}
+
+.calsys-career-form .calsys-career-copy {
+    align-items: flex-start;
+    display: flex;
+    gap: .5rem;
+    line-height: 1.5;
+}
+
+.calsys-career-form .calsys-career-copy input {
+    accent-color: var(--calsys-career-link);
+    flex: none;
+    margin: .25rem 0 0;
+    width: auto;
+}
+
+.calsys-career-form button[type="submit"] {
+    background: transparent;
+    border: 1px solid var(--calsys-career-link);
+    border-radius: 0;
+    color: var(--calsys-career-link);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    justify-self: start;
+    margin-top: 1.5rem;
+    padding: .8rem 1.5rem;
+}
+
+.calsys-career-form button[type="submit"]:hover,
+.calsys-career-form button[type="submit"]:focus-visible {
+    background: var(--calsys-career-link);
+    color: var(--calsys-career-form-background);
+}
+
+@media (max-width: 600px) {
+    .calsys-careers {
+        padding: 3rem 0;
+    }
+
+    .calsys-career-card,
+    .calsys-career-form {
+        padding: 1.5rem;
+    }
+
+    .calsys-career-apply {
+        padding: 3rem 1rem;
+    }
+}

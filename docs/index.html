@@ -36,6 +36,7 @@
           <a href="#communication">Communication</a>
           <a href="#wiki">Internal wiki</a>
           <a href="#alerts">Alert banners</a>
+          <a href="#careers">Careers</a>
           <a href="#reports">Reports &amp; newsletters</a>
           <a href="#emails">Email &amp; notifications</a>
           <a href="#privacy">Privacy &amp; retention</a>
@@ -107,7 +108,7 @@
             <p>The unified calendar shows published events and public room bookings. Day, Week, and Month views can be filtered by event category, recurrence, or named series. Selecting both recurring and series filters matches either; leaving both unchecked shows all event types. Room bookings remain visible in combined views.</p>
             <p>Visitors can open an event, register when available, or request a room. The toolbar provides printing, an event subscription, a monthly newsletter PDF, and staff sign-in or sign-out. Month and Week views can print a chronological event list that respects category filters and excludes rooms. Allow pop-ups for printing.</p>
             <h3>Subscribe to events</h3>
-            <p>Use the calendar's subscription button or the feed URL in <strong>Settings → Calendar shortcodes</strong> with Google Calendar, Apple Calendar, or Outlook. The iCalendar feed contains published events only, not room bookings, registrations, or staff entries. Refresh timing depends on the calendar app; subscribing does not register someone for an event.</p>
+            <p>Use the calendar's subscription button or the feed URL in <strong>Settings → Shortcodes</strong> with Google Calendar, Apple Calendar, or Outlook. The iCalendar feed contains published events only, not room bookings, registrations, or staff entries. Refresh timing depends on the calendar app; subscribing does not register someone for an event.</p>
             <p>Public room entries never expose patron contact details. Administrators can hide room names, booking status, or all room bookings from logged-out visitors. Calendar pages send no-cache headers because staff controls depend on login state; clear site and CDN caches after changes.</p>
           </section>
 
@@ -274,6 +275,16 @@
             <p>Personal tasks and notes are included in account-email exports and erasure. Staff app notification preferences and registered-device counts are included in exports; erasure removes preferences and subscriptions. Push service endpoints and encryption keys are stored in the database, so protect backups and do not publish them. Communication exports include messages, channel names, attachment filenames, and timestamps, not attachment contents; erasure removes that account's messages and attached files. Files downloaded elsewhere, quoted messages, backups, logs, emails, and data in other plugins are not removed. Free-text information entered under another person's email may not be identified. Review your privacy policy and backup practices.</p>
           </section>
 
+          <section class="guide-section" id="careers">
+            <p class="section-number">FOR YOUR COMMUNITY</p>
+            <h2>Careers</h2>
+            <p>Administrators can create job listings under <strong>CLM → Careers</strong>. Add a title and description, then publish the listing without a password. Return it to draft or move it to the trash when the position closes. Only published, non-password-protected listings appear on the public page or accept applications.</p>
+            <p>In <strong>CLM → Settings → Careers</strong>, set the application email address, heading, and instructions. Use <code>{email}</code> in the instructions to insert the saved address. Optionally let applicants request a copy of their application and attachments. Place <code>[calsys_careers]</code> on a page to show current positions; each listing links to its full description and application form.</p>
+            <p>Careers uses Elementor global colors or WordPress theme palette colors where available, with built-in fallbacks. In the same settings section, choose individual colors for listings, links, the application section, and the form. Clear a color and save to return it to its theme default. Choose text and background colors with enough contrast to remain readable.</p>
+            <p>The form asks for a name, email, and message, with optional resume and cover letter attachments (PDF, DOC, or DOCX, up to 5 MB each). Applications are emailed to the configured address, not saved as CLM records. Attachments are handled privately and included in the email; emailed copies and backups are outside CLM retention and privacy tools. Review your privacy policy and email security before using the form.</p>
+            <p>Application emails use the sender name “Career Application” and the CLM sender address, or the WordPress default if none is set. Mail or SMTP plugins may override sender details. WordPress accepting an email does not guarantee delivery. If an applicant's requested copy fails, they are told that the library's application was sent but the copy failed.</p>
+          </section>
+
           <section class="guide-section" id="settings">
             <p class="section-number">16 / REFERENCE</p>
             <h2>Settings reference</h2>
@@ -281,8 +292,9 @@
             <div class="callout"><strong>One form, many save buttons</strong><p>Any general <strong>Save settings</strong> button saves all changes in the general settings form, including other sections. Rooms, equipment, module access, dashboard menu, and My tasks have separate controls.</p></div>
             <div class="reference-list">
               <article><h3>My tasks</h3><p>Each staff user enables or disables their own task sidebar. See <a href="#personal">Personal calendars &amp; tasks</a>.</p></article>
-              <article><h3>Dashboard menu</h3><p>Administrators reorder and show or hide CLM links. The default visible links are Rooms &amp; Events, Room Approvals, Event Registrations, Reports, Staff calendar, Settings, and About. Hidden modules retain their data.</p></article>
+              <article><h3>Dashboard menu</h3><p>Administrators reorder and show or hide CLM links. The default visible links are Rooms &amp; Events, Room Approvals, Event Registrations, Reports, Staff calendar, Careers, Settings, and About. Hidden modules retain their data.</p></article>
               <article><h3>Communication &amp; Wiki</h3><p>Administrators enable the internal modules. Communication also needs individual staff assignments; the wiki is available to all calendar staff when enabled. Each has its own save control.</p></article>
+              <article><h3>Careers</h3><p>Administrators set the application recipient, heading, instructions, colors, and whether applicants can request an emailed copy. Careers settings save separately. See <a href="#careers">Careers</a>.</p></article>
               <article><h3>Event confirmations and reminders</h3><p>Toggle immediate registration confirmations and opt-in reminders separately. Reminders depend on scheduled tasks and mail delivery. See <a href="#emails">Email &amp; notifications</a>.</p></article>
               <article><h3>Calendar colors, staff booking types &amp; event categories</h3><p>Set default event, room, and staff colors; add or rename staff types and event categories and choose their colors. Types or categories already in use cannot be removed. Individual rooms can override the default room color.</p></article>
               <article><h3>Room booking rules</h3>
@@ -315,7 +327,7 @@
               <article><h3>Email notifications</h3><p>Set the staff address, room request recipients, equipment recipients, staff/requester notification switches, and approval link enablement and validity. Event confirmation and reminder switches are in their own section. See <a href="#emails">Email &amp; notifications</a>.</p></article>
               <article><h3>Email templates and sender</h3><p>Set the plugin From address, site logo placement, and subjects and messages for each notification. The available placeholders are listed next to each template.</p></article>
               <article><h3>Public booking privacy</h3><p>Hide bookings from logged-out visitors, show or hide room names and status, and set personal data retention in days. Zero disables automatic retention cleanup.</p></article>
-              <article><h3>Calendar shortcodes &amp; test email</h3><p>Find display shortcodes and the event feed URL; send a test email to the saved staff notification address.</p></article>
+              <article><h3>Shortcodes &amp; test email</h3><p>Find calendar, event card, and careers shortcodes and the event feed URL; send a test email to the saved staff notification address.</p></article>
               <article><h3>PDF newsletter</h3><p>Select a month and download the published-events newsletter. PDF generation requires the bundled dependencies and PHP extensions listed in <a href="#start">Getting started</a>.</p></article>
               <article><h3>Rooms &amp; equipment</h3><p>Independently add, edit, or manage room names, capacities, colors and availability; manage equipment names, quantities and availability. These sections save separately from the general form.</p></article>
             </div>
@@ -336,6 +348,7 @@
             <div class="table-wrap"><table>
               <thead><tr><th>Shortcode</th><th>What it displays and when to use it</th></tr></thead>
               <tbody>
+                <tr><td><code>[calsys_careers]</code></td><td>Current published job listings with links to their full descriptions and application forms.</td></tr>
                 <tr><td><code>[calendar_event_calendar]</code></td><td>Unified day, week, or month calendar for published events and public room bookings. Visitors can open details, register, or request a room. Signed-in staff can manage visible entries.</td></tr>
                 <tr><td><code>[calendar_room_calendar]</code></td><td>Compatibility alias for the same unified calendar. Existing pages using it can keep using it.</td></tr>
                 <tr><td><code>[calendar_events]</code></td><td>Events-only calendar with event details and registration; no room request grid. Staff can edit visible published events.</td></tr>

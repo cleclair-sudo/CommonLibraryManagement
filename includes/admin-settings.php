@@ -230,6 +230,13 @@ function calsys_admin_menu() {
     );
     add_submenu_page(
         'calsys-home',
+        __('Careers', 'community-calendar-study-rooms'),
+        __('Careers', 'community-calendar-study-rooms'),
+        'manage_options',
+        'edit.php?post_type=calsys_career'
+    );
+    add_submenu_page(
+        'calsys-home',
         __('Settings', 'community-calendar-study-rooms'),
         __('Settings', 'community-calendar-study-rooms'),
         'manage_calendar_system',
@@ -261,6 +268,7 @@ function calsys_dashboard_menu_items() {
         'calsys-communication' => __('Communication', 'community-calendar-study-rooms'),
         'calsys-wiki' => __('Wiki', 'community-calendar-study-rooms'),
         'calsys-alert' => __('Alert banner', 'community-calendar-study-rooms'),
+        'edit.php?post_type=calsys_career' => __('Careers', 'community-calendar-study-rooms'),
         'calsys-about' => __('About', 'community-calendar-study-rooms'),
     );
 }
@@ -275,6 +283,7 @@ function calsys_dashboard_menu_preferences() {
         'calsys-event-registrations',
         'calsys-reports',
         'calsys-staff-calendar',
+        'edit.php?post_type=calsys_career',
         'calsys-about',
     );
     $hidden = array_values(array_diff(array_keys($items), $visible));
@@ -464,6 +473,7 @@ function calsys_admin_settings_page() {
                 <a href="#calsys-settings-dashboard-menu"><?php esc_html_e('Dashboard menu', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-communication"><?php esc_html_e('Communication', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-wiki"><?php esc_html_e('Wiki', 'community-calendar-study-rooms'); ?></a>
+                <a href="#calsys-settings-careers"><?php esc_html_e('Careers', 'community-calendar-study-rooms'); ?></a>
             <?php endif; ?>
             <a href="#calsys-settings-event-emails"><?php esc_html_e('Event emails', 'community-calendar-study-rooms'); ?></a>
             <a href="#calsys-settings-calendars"><?php esc_html_e('Calendars', 'community-calendar-study-rooms'); ?></a>
@@ -482,6 +492,7 @@ function calsys_admin_settings_page() {
         <?php calsys_dashboard_menu_settings_panel(); ?>
         <?php calsys_communication_settings_panel(); ?>
         <?php calsys_wiki_settings_panel(); ?>
+        <?php calsys_careers_settings_panel(); ?>
         <form id="calsys-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_save_settings'); ?>
             <input type="hidden" name="action" value="calsys_save_settings">
@@ -804,15 +815,16 @@ function calsys_admin_settings_page() {
             </section>
 
             <section class="calsys-settings-card" id="calsys-settings-shortcodes">
-            <h2><?php esc_html_e('Calendar shortcodes', 'community-calendar-study-rooms'); ?></h2>
+            <h2><?php esc_html_e('Shortcodes', 'community-calendar-study-rooms'); ?></h2>
             <p><?php esc_html_e('Public event calendar subscription URL:', 'community-calendar-study-rooms'); ?> <a href="<?php echo esc_url(add_query_arg('calsys_ical', 'events', home_url('/'))); ?>"><?php echo esc_html(add_query_arg('calsys_ical', 'events', home_url('/'))); ?></a></p>
             <p class="description"><?php esc_html_e('Subscribe in a calendar app to receive published events. Room bookings, registrations, and staff entries are not included.', 'community-calendar-study-rooms'); ?></p>
-            <p><?php esc_html_e('Copy the shortcode for the calendar or event cards you want to place on a page. The room bookings calendar also includes upcoming published events. Visitors see public entries only; private staff bookings remain private.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Copy a shortcode to display a calendar, event cards, or job listings on a page. The room bookings calendar also includes upcoming published events. Visitors see public entries only; private staff bookings remain private.', 'community-calendar-study-rooms'); ?></p>
             <div class="calsys-shortcode-options">
                 <div><strong><?php esc_html_e('Events only', 'community-calendar-study-rooms'); ?></strong><code>[calendar_events]</code></div>
                 <div><strong><?php esc_html_e('Room bookings and events', 'community-calendar-study-rooms'); ?></strong><code>[calendar_rooms]</code></div>
                 <div><strong><?php esc_html_e('Events and room bookings', 'community-calendar-study-rooms'); ?></strong><code>[calendar_combined]</code></div>
                 <div><strong><?php esc_html_e('Upcoming event cards', 'community-calendar-study-rooms'); ?></strong><code>[calendar_upcoming_events]</code><span class="description"><?php esc_html_e('Use count="4" or count="5" for more cards.', 'community-calendar-study-rooms'); ?></span></div>
+                <div><strong><?php esc_html_e('Career listings', 'community-calendar-study-rooms'); ?></strong><code>[calsys_careers]</code></div>
             </div>
             <?php calsys_settings_save_button(); ?>
             </section>

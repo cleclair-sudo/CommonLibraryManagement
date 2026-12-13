@@ -260,6 +260,10 @@ add_shortcode('calsys_careers', 'calsys_careers_shortcode');
 function calsys_careers_application_form($post_id) {
     $settings = calsys_careers_settings();
     $emails = calsys_careers_emails($settings['email']);
+    if ($emails) {
+        $path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-careers.js';
+        wp_enqueue_script('calsys-careers', plugins_url('assets/calendar-careers.js', CALSYS_PLUGIN_FILE), array(), file_exists($path) ? (string) filemtime($path) : CALSYS_VERSION, true);
+    }
     ob_start();
     ?>
     <section class="calsys-career-apply">
@@ -273,7 +277,7 @@ function calsys_careers_application_form($post_id) {
             <?php elseif (isset($_GET['calsys_application']) && $_GET['calsys_application'] === 'sent') : ?>
                 <p role="status"><?php esc_html_e('Your application has been sent. Thank you!', 'community-calendar-study-rooms'); ?></p>
             <?php else : ?>
-                <form class="calsys-career-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <form class="calsys-career-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" data-nonce-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>">
                     <input type="hidden" name="action" value="calsys_apply_career">
                     <input type="hidden" name="career_id" value="<?php echo esc_attr($post_id); ?>">
                     <?php wp_nonce_field('calsys_apply_career_' . $post_id); ?>
@@ -292,6 +296,7 @@ function calsys_careers_application_form($post_id) {
                         <label class="calsys-career-copy"><input name="send_copy" type="checkbox" value="1"> <?php esc_html_e('Email me a copy of my application and attachments', 'community-calendar-study-rooms'); ?></label>
                     <?php endif; ?>
                     <p class="calsys-career-attachment-note"><?php esc_html_e('Your application and attachments are stored for review by administrators.', 'community-calendar-study-rooms'); ?></p>
+                    <p role="alert" data-calsys-career-error hidden><?php esc_html_e('Could not prepare your application. Please check your connection and try again, or contact the library.', 'community-calendar-study-rooms'); ?></p>
                     <button type="submit"><?php esc_html_e('Submit Application', 'community-calendar-study-rooms'); ?></button>
                 </form>
             <?php endif; ?>
@@ -310,10 +315,25 @@ function calsys_careers_content($content) {
 }
 add_filter('the_content', 'calsys_careers_content');
 
+function calsys_career_is_open($post_id) {
+    return $post_id && get_post_type($post_id) === 'calsys_career' &&
+        get_post_status($post_id) === 'publish' && get_post_field('post_password', $post_id) === '';
+}
+
+function calsys_career_application_nonce() {
+    $post_id = isset($_POST['career_id']) && is_scalar($_POST['career_id']) ? absint($_POST['career_id']) : 0;
+    if (!calsys_career_is_open($post_id)) {
+        wp_send_json_error(array('message' => __('This job listing is no longer available.', 'community-calendar-study-rooms')), 404);
+    }
+    nocache_headers();
+    wp_send_json_success(array('nonce' => wp_create_nonce('calsys_apply_career_' . $post_id)));
+}
+add_action('wp_ajax_calsys_career_application_nonce', 'calsys_career_application_nonce');
+add_action('wp_ajax_nopriv_calsys_career_application_nonce', 'calsys_career_application_nonce');
+
 function calsys_apply_career() {
     $post_id = isset($_POST['career_id']) && is_scalar($_POST['career_id']) ? absint($_POST['career_id']) : 0;
-    if (!$post_id || get_post_type($post_id) !== 'calsys_career' ||
-        get_post_status($post_id) !== 'publish' || get_post_field('post_password', $post_id) !== '') {
+    if (!calsys_career_is_open($post_id)) {
         wp_die(esc_html__('This job listing is no longer available.', 'community-calendar-study-rooms'), '', array('response' => 404, 'back_link' => true));
     }
     check_admin_referer('calsys_apply_career_' . $post_id);

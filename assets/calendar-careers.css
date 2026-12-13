@@ -146,6 +146,7 @@ body.single-calsys_career .calsys-career-apply > p {
     color: var(--calsys-career-form-text);
     display: grid;
     gap: .5rem;
+    grid-template-columns: minmax(0, 1fr);
     margin: 2rem auto 0;
     max-width: 48rem;
     padding: 3rem;
@@ -174,9 +175,12 @@ body.single-calsys_career .calsys-career-apply > p {
 }
 
 .calsys-career-form input[type="file"] {
+    box-sizing: border-box;
     color: var(--calsys-career-form-text);
     font: inherit;
     max-width: 100%;
+    min-width: 0;
+    width: 100%;
 }
 
 .calsys-career-form .calsys-career-attachment-note {

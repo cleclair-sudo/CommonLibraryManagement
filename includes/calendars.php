@@ -1013,11 +1013,9 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
         if ($event_booking && !$event_exists) {
             error_log('CommonCalendar: event-linked room booking has no matching event: ' . (int) $booking->id);
         }
-        $detail = !$staff_access && !$settings['privacy']['show_room_status']
-            ? ''
-            : ($booking->status === 'pending'
-                ? __('Request pending approval', 'community-calendar-study-rooms')
-                : __('Booked', 'community-calendar-study-rooms'));
+        $detail = $booking->status === 'pending' && ($staff_access || $settings['privacy']['show_room_status'])
+            ? __('Request pending approval', 'community-calendar-study-rooms')
+            : '';
         if ($event_booking) {
             $detail = $event_exists
                 ? sprintf(__('Event: %s', 'community-calendar-study-rooms'), $booking->event_title)

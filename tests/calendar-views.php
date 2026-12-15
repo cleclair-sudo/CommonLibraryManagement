@@ -27,7 +27,7 @@ function is_user_logged_in() { return $GLOBALS['logged_in']; }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function calsys_get_settings() {
     return array(
-        'privacy' => array('hide_guest_room_bookings' => $GLOBALS['hide_guest_room_bookings'], 'show_room_names' => $GLOBALS['show_room_names'], 'show_room_status' => true),
+        'privacy' => array('hide_guest_room_bookings' => $GLOBALS['hide_guest_room_bookings'], 'show_room_names' => $GLOBALS['show_room_names'], 'show_room_status' => $GLOBALS['show_room_status'] ?? true),
         'booking_rules' => $GLOBALS['booking_rules'],
         'calendar_display' => array('initial_month' => 'current', 'show_filter_heading' => $GLOBALS['show_filter_heading'] ?? 0),
         'event_registration' => array('confirmation_message' => '', 'disabled_message' => '', 'closed_message' => '', 'full_message' => ''),
@@ -104,7 +104,7 @@ class CalendarTestDatabase {
         return array((object) array(
             'id' => 1, 'room_id' => 2, 'room_name' => 'Blue room', 'room_color' => '#123456',
             'booking_date' => '2026-11-30', 'starts_at' => '10:00:00', 'ends_at' => '11:00:00',
-            'status' => 'approved', 'source_type' => 'staff', 'requester_name' => 'Test', 'requester_email' => 'test@example.org', 'staff_initials' => '<AB>',
+            'status' => $GLOBALS['room_status'] ?? 'approved', 'source_type' => 'staff', 'requester_name' => 'Test', 'requester_email' => 'test@example.org', 'staff_initials' => '<AB>',
         ));
     }
 }
@@ -268,6 +268,14 @@ unset($show_filter_heading);
 $_GET = array();
 $entries = calsys_room_calendar_entries($month, $month->modify('+1 month'));
 expect($entries[0]->room_color === '#123456' && $entries[0]->title === 'Blue room', 'Visible rooms must retain their individual color');
+expect($entries[0]->calendar_detail === '', 'Approved room bookings must not show a status label');
+$room_status = 'pending';
+$entries = calsys_room_calendar_entries($month, $month->modify('+1 month'));
+expect($entries[0]->calendar_detail === 'Request pending approval', 'Pending room requests must retain their status label');
+$show_room_status = false;
+$entries = calsys_room_calendar_entries($month, $month->modify('+1 month'));
+expect($entries[0]->calendar_detail === '', 'Visitors must not see pending status when it is hidden');
+unset($room_status, $show_room_status);
 expect($entries[0]->staff_initials === '', 'Public room entries must not expose staff initials');
 expect(strpos(end($wpdb->room_queries), 'b.staff_initials') === false, 'Public room queries must not select staff initials');
 $show_room_names = false;

@@ -12,10 +12,10 @@ function calsys_enqueue_calendar_import() {
     wp_localize_script('calsys-calendar-import', 'calsysImport', array(
         'url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('calsys_calendar_import'),
-        'confirm' => __('Import this bundle? Existing exact matches and previously imported records may be updated. Back up the database first.', 'community-calendar-study-rooms'),
+        'confirm' => __('Import this bundle? Existing exact matches and previously imported records may be updated. Back up the database first. On MyISAM, changes cannot be rolled back automatically. Avoid editing calendars until the import finishes.', 'community-calendar-study-rooms'),
         'working' => __('Importing calendar records…', 'community-calendar-study-rooms'),
         'complete' => __('Import complete. Reload this page before changing calendar settings.', 'community-calendar-study-rooms'),
-        'failed' => __('Import stopped. Previously completed records remain saved; select the same file to resume.', 'community-calendar-study-rooms'),
+        'failed' => __('Import stopped. Some records may already have been saved; select the same file to retry.', 'community-calendar-study-rooms'),
         'report' => __('Download review report', 'community-calendar-study-rooms'),
         'summary' => __('Imported: %1$d; updated: %2$d; needing review: %3$d.', 'community-calendar-study-rooms'),
     ));
@@ -28,7 +28,7 @@ function calsys_calendar_import_settings_panel() {
     ?>
     <section class="calsys-settings-card" id="calsys-settings-calendar-import">
         <h2><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></h2>
-        <p><?php esc_html_e('Import the CLM calendar migration ZIP. Back up the database first. Room bookings are private; no notification emails are sent. Previous imports and unique exact matches may be updated. Ambiguous or incomplete records are listed in a review report.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Import the CLM calendar migration ZIP. Back up the database first and avoid editing calendars during the import. MyISAM changes cannot be rolled back automatically. Room bookings are private; no notification emails are sent. Previous imports and unique exact matches may be updated. Ambiguous or incomplete records are listed in a review report.', 'community-calendar-study-rooms'); ?></p>
         <p><?php esc_html_e('Staff types are added when needed. The source does not include their colors, so new types use the default staff color. Public events use the first configured event category. Previously imported occurrences whose source date or time changes may need manual cleanup.', 'community-calendar-study-rooms'); ?></p>
         <form id="calsys-calendar-import-form">
             <label for="calsys-calendar-import-file"><?php esc_html_e('Migration ZIP', 'community-calendar-study-rooms'); ?></label>
@@ -185,30 +185,51 @@ function calsys_import_review($source, $row, $reason) {
     );
 }
 
-function calsys_import_upsert($source, $key, $table_name, $data, $match, $update) {
+function calsys_import_upsert($source, $key, $table_name, $data, $match, $update, $transactional) {
+    global $wpdb;
+    if ($transactional && $wpdb->query('START TRANSACTION') === false) {
+        return calsys_import_error(__('Could not start an import transaction.', 'community-calendar-study-rooms'));
+    }
+    $result = calsys_import_apply_record($source, $key, $table_name, $data, $match, $update, $transactional);
+    if (!$transactional) {
+        return $result;
+    }
+    if (is_wp_error($result)) {
+        $wpdb->query('ROLLBACK');
+        return $result;
+    }
+    if ($wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        return calsys_import_error(__('Could not finish an import transaction. The record may have been saved; retry with the same file.', 'community-calendar-study-rooms'));
+    }
+    return $result;
+}
+
+function calsys_import_apply_record($source, $key, $table_name, $data, $match, $update, $transactional) {
     global $wpdb;
     $map = calsys_table('import_map');
     $table = calsys_table($table_name);
-    if ($wpdb->query('START TRANSACTION') === false) {
-        return calsys_import_error(__('Could not start an import transaction.', 'community-calendar-study-rooms'));
-    }
-    $id = $wpdb->get_var($wpdb->prepare("SELECT target_id FROM $map WHERE source_type = %s AND source_key = %s FOR UPDATE", $source, $key));
+    $lock = $transactional ? ' FOR UPDATE' : '';
+    $mapping = $wpdb->get_row($wpdb->prepare("SELECT id, target_type, target_id FROM $map WHERE source_type = %s AND source_key = %s" . $lock, $source, $key), ARRAY_A);
     if ($wpdb->last_error) {
-        $wpdb->query('ROLLBACK');
         return calsys_import_error(__('Could not read import mappings.', 'community-calendar-study-rooms'));
     }
+    if ($mapping && $mapping['target_type'] !== $table_name) {
+        return calsys_import_error(__('An import mapping points to the wrong calendar.', 'community-calendar-study-rooms'));
+    }
+    $pending = $mapping && (int) $mapping['target_id'] === 0;
+    $id = $mapping ? (int) $mapping['target_id'] : 0;
     if ($id) {
-        $existing = $wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE id = %d FOR UPDATE", $id));
+        $existing = $wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE id = %d" . $lock, $id));
         if ($wpdb->last_error) {
-            $wpdb->query('ROLLBACK');
             return calsys_import_error(__('Could not read an imported record.', 'community-calendar-study-rooms'));
         }
         if (!$existing) {
             if ($wpdb->delete($map, array('source_type' => $source, 'source_key' => $key)) === false) {
-                $wpdb->query('ROLLBACK');
                 return calsys_import_error(__('Could not repair an import mapping.', 'community-calendar-study-rooms'));
             }
-            $id = null;
+            $mapping = null;
+            $id = 0;
         }
     }
     if (!$id) {
@@ -219,49 +240,44 @@ function calsys_import_upsert($source, $key, $table_name, $data, $match, $update
                 ? "BINARY $column = BINARY %s" : "$column = %s";
             $values[] = (string) $value;
         }
-        $matches = $wpdb->get_col($wpdb->prepare("SELECT id FROM $table WHERE " . implode(' AND ', $where) . ' LIMIT 2 FOR UPDATE', $values));
+        $matches = $wpdb->get_col($wpdb->prepare("SELECT id FROM $table WHERE " . implode(' AND ', $where) . ' LIMIT 2' . $lock, $values));
         if ($wpdb->last_error) {
-            $wpdb->query('ROLLBACK');
             return calsys_import_error(__('Could not check existing calendar records.', 'community-calendar-study-rooms'));
         }
         if (count($matches) > 1) {
-            $wpdb->query('ROLLBACK');
             return new WP_Error('calsys_import_review', __('More than one existing record matches.', 'community-calendar-study-rooms'));
+        }
+        if ($pending && !$matches) {
+            return new WP_Error('calsys_import_review', __('A previous import stopped while saving this entry. Check the calendar before importing it manually.', 'community-calendar-study-rooms'));
         }
         if ($matches) {
             $id = (int) $matches[0];
             $linked = $wpdb->get_var($wpdb->prepare("SELECT id FROM $map WHERE target_type = %s AND target_id = %d LIMIT 1", $table_name, $id));
             if ($wpdb->last_error) {
-                $wpdb->query('ROLLBACK');
                 return calsys_import_error(__('Could not check an import mapping.', 'community-calendar-study-rooms'));
             }
             if ($linked) {
-                $wpdb->query('ROLLBACK');
                 return new WP_Error('calsys_import_review', __('The matching record belongs to another import entry.', 'community-calendar-study-rooms'));
             }
         }
-        if ($id && $table_name === 'bookings') {
-            $source_type = $wpdb->get_var($wpdb->prepare("SELECT source_type FROM $table WHERE id = %d", $id));
-            if ($wpdb->last_error) {
-                $wpdb->query('ROLLBACK');
-                return calsys_import_error(__('Could not inspect a matching room booking.', 'community-calendar-study-rooms'));
-            }
-            if (!in_array($source_type, array('', 'private'), true)) {
-                $wpdb->query('ROLLBACK');
-                return new WP_Error('calsys_import_review', __('The matching room booking is linked to another calendar entry.', 'community-calendar-study-rooms'));
-            }
-            $equipment = $wpdb->get_var($wpdb->prepare(
-                'SELECT id FROM ' . calsys_table('equipment_reservations') . " WHERE source_type = 'room' AND source_id = %d LIMIT 1",
-                $id
-            ));
-            if ($wpdb->last_error) {
-                $wpdb->query('ROLLBACK');
-                return calsys_import_error(__('Could not inspect linked equipment.', 'community-calendar-study-rooms'));
-            }
-            if ($equipment) {
-                $wpdb->query('ROLLBACK');
-                return new WP_Error('calsys_import_review', __('The matching room booking has linked equipment.', 'community-calendar-study-rooms'));
-            }
+    }
+    if ($id && $table_name === 'bookings') {
+        $source_type = $wpdb->get_var($wpdb->prepare("SELECT source_type FROM $table WHERE id = %d", $id));
+        if ($wpdb->last_error) {
+            return calsys_import_error(__('Could not inspect a matching room booking.', 'community-calendar-study-rooms'));
+        }
+        if (!in_array($source_type, array('', 'private'), true)) {
+            return new WP_Error('calsys_import_review', __('The matching room booking is linked to another calendar entry.', 'community-calendar-study-rooms'));
+        }
+        $equipment = $wpdb->get_var($wpdb->prepare(
+            'SELECT id FROM ' . calsys_table('equipment_reservations') . " WHERE source_type = 'room' AND source_id = %d LIMIT 1",
+            $id
+        ));
+        if ($wpdb->last_error) {
+            return calsys_import_error(__('Could not inspect linked equipment.', 'community-calendar-study-rooms'));
+        }
+        if ($equipment) {
+            return new WP_Error('calsys_import_review', __('The matching room booking has linked equipment.', 'community-calendar-study-rooms'));
         }
     }
     if ($id && in_array($table_name, array('staff_calendar', 'events'), true)) {
@@ -273,40 +289,49 @@ function calsys_import_upsert($source, $key, $table_name, $data, $match, $update
                 $id
             ));
             if ($wpdb->last_error) {
-                $wpdb->query('ROLLBACK');
                 return calsys_import_error(__('Could not inspect linked calendar records.', 'community-calendar-study-rooms'));
             }
             if ($linked) {
-                $wpdb->query('ROLLBACK');
                 return new WP_Error('calsys_import_review', __('The matching entry has linked room or equipment reservations.', 'community-calendar-study-rooms'));
             }
         }
     }
     $created = !$id;
     if ($created) {
+        if (!$transactional) {
+            if ($wpdb->insert($map, array('source_type' => $source, 'source_key' => $key, 'target_type' => $table_name, 'target_id' => 0)) === false) {
+                return calsys_import_error(__('Could not reserve an import mapping.', 'community-calendar-study-rooms'));
+            }
+            $pending = true;
+            $mapping = array('id' => (int) $wpdb->insert_id);
+        }
         $data['created_at'] = current_time('mysql');
         if ($wpdb->insert($table, $data) === false) {
-            $wpdb->query('ROLLBACK');
-            return calsys_import_error(__('Could not insert a calendar record.', 'community-calendar-study-rooms'));
+            return calsys_import_error(__('Could not insert a calendar record. The record may have been saved; retry with the same file.', 'community-calendar-study-rooms'));
         }
         $id = (int) $wpdb->insert_id;
-    } elseif ($wpdb->update($table, $update, array('id' => $id)) === false) {
-        $wpdb->query('ROLLBACK');
-        return calsys_import_error(__('Could not update a calendar record.', 'community-calendar-study-rooms'));
     }
-    $mapped = $wpdb->get_var($wpdb->prepare("SELECT id FROM $map WHERE source_type = %s AND source_key = %s", $source, $key));
-    if ($wpdb->last_error || (!$mapped && $wpdb->insert($map, array('source_type' => $source, 'source_key' => $key, 'target_type' => $table_name, 'target_id' => $id)) === false)) {
-        $wpdb->query('ROLLBACK');
-        return calsys_import_error(__('Could not save an import mapping.', 'community-calendar-study-rooms'));
+    if ($pending) {
+        $mapped = $wpdb->update($map, array('target_id' => $id), array('id' => $mapping['id'], 'target_id' => 0));
+        if ($mapped !== 1) {
+            return calsys_import_error(__('Could not finish an import mapping. The calendar record may already have been saved; retry with the same file.', 'community-calendar-study-rooms'));
+        }
+    } elseif (!$mapping && $wpdb->insert($map, array('source_type' => $source, 'source_key' => $key, 'target_type' => $table_name, 'target_id' => $id)) === false) {
+        return calsys_import_error(__('Could not save an import mapping. The calendar record may already have been saved; retry with the same file.', 'community-calendar-study-rooms'));
     }
-    if ($wpdb->query('COMMIT') === false) {
-        $wpdb->query('ROLLBACK');
-        return calsys_import_error(__('Could not finish an import transaction.', 'community-calendar-study-rooms'));
+    if (!$created) {
+        $updated = $wpdb->update($table, $update, array('id' => $id));
+        if ($updated === false) {
+            return calsys_import_error(__('Could not update a calendar record. It may have been changed; retry with the same file.', 'community-calendar-study-rooms'));
+        }
+        if ($updated === 0 && !$wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE id = %d", $id))) {
+            return calsys_import_error(__('The matching calendar record could not be found after updating. Retry with the same file.', 'community-calendar-study-rooms'));
+        }
     }
     return $created ? 'inserted' : 'updated';
 }
 
-function calsys_import_staff_row($row, $types) {
+function calsys_import_staff_row($row, $types, $transactional) {
     $title = sanitize_text_field($row['Subject']);
     $start = calsys_import_datetime($row['Start Date'], $row['Start Time']);
     $end = calsys_import_datetime($row['End Date'], $row['End Time']);
@@ -332,7 +357,7 @@ function calsys_import_staff_row($row, $types) {
     $key = hash('sha256', $row['ID'] . '|' . $row['Start Date'] . '|' . $row['Start Time']);
     $match = array('title' => $title, 'starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at']);
     $update = array_intersect_key($data, array_flip(array('title', 'entry_type', 'starts_at', 'ends_at', 'all_day', 'notes')));
-    return calsys_import_upsert('staff', $key, 'staff_calendar', $data, $match, $update);
+    return calsys_import_upsert('staff', $key, 'staff_calendar', $data, $match, $update, $transactional);
 }
 
 function calsys_import_rooms($row) {
@@ -362,7 +387,7 @@ function calsys_import_rooms($row) {
     return array_unique($ids);
 }
 
-function calsys_import_room_row($row) {
+function calsys_import_room_row($row, $transactional) {
     $rooms = calsys_import_rooms($row);
     if (is_wp_error($rooms)) {
         return $rooms;
@@ -427,7 +452,7 @@ function calsys_import_room_row($row) {
                 $key = hash('sha256', $row['ID'] . '|' . $row['Start Date'] . '|' . $row['Start Time'] . '|' . $room . '|' . $date);
                 $match = array_intersect_key($data, array_flip(array('room_id', 'requester_name', 'booking_date', 'starts_at', 'ends_at')));
                 $update = array_intersect_key($data, array_flip(array('requester_name', 'requester_email', 'request_reason', 'booking_date', 'starts_at', 'ends_at', 'status', 'source_type')));
-                $result = calsys_import_upsert('room', $key, 'bookings', $data, $match, $update);
+                $result = calsys_import_upsert('room', $key, 'bookings', $data, $match, $update, $transactional);
                 if (is_wp_error($result)) {
                     if ($result->get_error_code() !== 'calsys_import_review') {
                         return $result;
@@ -443,7 +468,7 @@ function calsys_import_room_row($row) {
     return $results;
 }
 
-function calsys_import_public_row($row) {
+function calsys_import_public_row($row, $transactional) {
     if (!is_array($row) || !isset($row['title'], $row['displayed_date'], $row['displayed_time'], $row['url'], $row['description'], $row['schema_start'], $row['schema_end'])) {
         return new WP_Error('calsys_import_review', __('The public event is missing source details.', 'community-calendar-study-rooms'));
     }
@@ -503,10 +528,10 @@ function calsys_import_public_row($row) {
     $key = hash('sha256', $row['url']);
     $match = array_intersect_key($data, array_flip(array('title', 'starts_at', 'ends_at')));
     $update = array_intersect_key($data, array_flip(array('title', 'description', 'starts_at', 'ends_at')));
-    return calsys_import_upsert('public', $key, 'events', $data, $match, $update);
+    return calsys_import_upsert('public', $key, 'events', $data, $match, $update, $transactional);
 }
 
-function calsys_import_batch($zip, $manifest, $phase, $offset) {
+function calsys_import_batch($zip, $manifest, $phase, $offset, $transactional) {
     $result = array('phase' => $phase, 'offset' => $offset, 'inserted' => 0, 'updated' => 0, 'reviews' => array());
     if ($phase === 'public') {
         $rows = calsys_import_json($zip, 'public-calendar-source.json');
@@ -515,7 +540,7 @@ function calsys_import_batch($zip, $manifest, $phase, $offset) {
         }
         $slice = array_slice($rows, $offset, 100);
         foreach ($slice as $row) {
-            $saved = calsys_import_public_row($row);
+            $saved = calsys_import_public_row($row, $transactional);
             if (is_wp_error($saved)) {
                 if ($saved->get_error_code() !== 'calsys_import_review') {
                     return $saved;
@@ -572,7 +597,7 @@ function calsys_import_batch($zip, $manifest, $phase, $offset) {
             continue;
         }
         $row = array_combine($header, $values);
-        $saved = $phase === 'staff' ? calsys_import_staff_row($row, $types) : calsys_import_room_row($row);
+        $saved = $phase === 'staff' ? calsys_import_staff_row($row, $types, $transactional) : calsys_import_room_row($row, $transactional);
         if (is_wp_error($saved)) {
             if ($saved->get_error_code() !== 'calsys_import_review') {
                 fclose($stream);
@@ -622,6 +647,7 @@ function calsys_import_ajax() {
     if ($requested_generation !== '' && !hash_equals($generation, $requested_generation)) {
         $error = calsys_import_error(__('The calendars were reset during this import. Start the import again.', 'community-calendar-study-rooms'));
     }
+    $transactional = true;
     foreach (array('staff_calendar', 'bookings', 'events', 'import_map') as $name) {
         if ($error) {
             break;
@@ -650,9 +676,11 @@ function calsys_import_ajax() {
             ));
             break;
         }
-        if (strcasecmp($engine, 'InnoDB') !== 0) {
+        if (strcasecmp($engine, 'MyISAM') === 0) {
+            $transactional = false;
+        } elseif (strcasecmp($engine, 'InnoDB') !== 0) {
             $error = calsys_import_error(sprintf(
-                __('Database table %1$s uses %2$s. Calendar import requires InnoDB tables.', 'community-calendar-study-rooms'),
+                __('Database table %1$s uses %2$s. Calendar import supports InnoDB and MyISAM tables.', 'community-calendar-study-rooms'),
                 $table,
                 $engine
             ));
@@ -665,7 +693,7 @@ function calsys_import_ajax() {
             $error = $bundle;
         } else {
             list($zip, $manifest) = $bundle;
-            $result = calsys_import_batch($zip, $manifest, $phase, (int) $offset);
+            $result = calsys_import_batch($zip, $manifest, $phase, (int) $offset, $transactional);
             $zip->close();
             if (is_wp_error($result)) {
                 $error = $result;

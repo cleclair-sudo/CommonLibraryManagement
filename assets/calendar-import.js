@@ -84,7 +84,12 @@
         }
         var file = input.files[0];
         var counts = {inserted: 0, updated: 0, reviews: []};
-        var phases = group.value === 'staff' ? ['staff'] : ['public', 'room'];
+        var groups = {staff: ['staff'], events: ['public'], rooms: ['room'], events_rooms: ['public', 'room']};
+        var phases = groups[group.value];
+        if (!phases) {
+            status.textContent = calsysImport.failed;
+            return;
+        }
         var phaseCounts = {};
         phases.forEach(function (phase) {
             phaseCounts[phase] = {inserted: 0, updated: 0, reviews: []};

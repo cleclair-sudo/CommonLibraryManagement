@@ -33,11 +33,13 @@ function calsys_calendar_import_settings_panel() {
     <section class="calsys-settings-card" id="calsys-settings-calendar-import">
         <h2><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></h2>
         <p><?php esc_html_e('Import the CLM calendar migration ZIP. Back up the database first and avoid editing calendars during the import. MyISAM changes cannot be rolled back automatically. Room bookings are private; no notification emails are sent. Previous imports and unique exact matches may be updated. Ambiguous or incomplete records are listed in a review report.', 'community-calendar-study-rooms'); ?></p>
-        <p><?php esc_html_e('Choose Events and rooms to import both public events and room bookings together, or Staff to import only staff entries. Staff types are added when needed. The source does not include their colors, so new types use the default staff color. Public events use the first configured event category. Previously imported occurrences whose source date or time changes may need manual cleanup.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Choose Events, Rooms, or Staff to import each separately. Events and rooms remains available for older combined bundles. Staff types are added when needed; their source colors are unavailable. Public events with category information keep their categories; older bundles use the first configured category. Previously imported occurrences whose source date or time changes may need manual cleanup.', 'community-calendar-study-rooms'); ?></p>
         <form id="calsys-calendar-import-form">
             <label for="calsys-calendar-import-group"><?php esc_html_e('Calendar to import', 'community-calendar-study-rooms'); ?></label>
             <select id="calsys-calendar-import-group" name="calendar_group" required>
                 <option value=""><?php esc_html_e('Choose a calendar', 'community-calendar-study-rooms'); ?></option>
+                <option value="events"><?php esc_html_e('Events', 'community-calendar-study-rooms'); ?></option>
+                <option value="rooms"><?php esc_html_e('Rooms', 'community-calendar-study-rooms'); ?></option>
                 <option value="events_rooms"><?php esc_html_e('Events and rooms', 'community-calendar-study-rooms'); ?></option>
                 <option value="staff"><?php esc_html_e('Staff calendar', 'community-calendar-study-rooms'); ?></option>
             </select>
@@ -102,9 +104,17 @@ function calsys_import_open_bundle($path, $group) {
         }
         $found[$entry['name']] = true;
     }
-    $required = $group === 'staff'
-        ? array('migration-manifest.json', 'migration-staff_calendar.csv')
-        : array('migration-manifest.json', 'migration-meetingroom.csv', 'public-calendar-source.json');
+    $required_by_group = array(
+        'staff' => array('migration-manifest.json', 'migration-staff_calendar.csv'),
+        'events' => array('migration-manifest.json', 'public-calendar-source.json'),
+        'rooms' => array('migration-manifest.json', 'migration-meetingroom.csv'),
+        'events_rooms' => array('migration-manifest.json', 'migration-meetingroom.csv', 'public-calendar-source.json'),
+    );
+    if (!isset($required_by_group[$group])) {
+        $zip->close();
+        return calsys_import_error(__('The selected calendar is invalid.', 'community-calendar-study-rooms'));
+    }
+    $required = $required_by_group[$group];
     if (array_diff($required, array_keys($found))) {
         $zip->close();
         return calsys_import_error(__('The migration ZIP is missing required files.', 'community-calendar-study-rooms'));
@@ -174,6 +184,60 @@ function calsys_import_type_key($label, $types) {
         }
     }
     return '';
+}
+
+function calsys_import_event_categories($rows) {
+    $settings = get_option('calsys_settings', array());
+    if (!is_array($settings)) {
+        return calsys_import_error(__('Calendar settings could not be read.', 'community-calendar-study-rooms'));
+    }
+    $categories = calsys_get_settings()['event_categories'];
+    $changed = false;
+    foreach ($rows as $row) {
+        if (!is_array($row) || !is_string($row['category'] ?? null) || !is_string($row['source_color'] ?? null)) {
+            continue;
+        }
+        $label = sanitize_text_field($row['category']);
+        $color = sanitize_hex_color($row['source_color']);
+        if ($label === '' || strlen($label) > 60 || !$color) {
+            continue;
+        }
+        $exists = false;
+        foreach ($categories as $category) {
+            $existing_label = is_array($category) ? ($category['label'] ?? '') : $category;
+            if (is_string($existing_label) && strcasecmp($existing_label, $label) === 0) {
+                $exists = true;
+                break;
+            }
+        }
+        if ($exists) {
+            continue;
+        }
+        $base = substr(sanitize_key(str_replace('-', '_', sanitize_title($label))), 0, 40);
+        if ($base === '') {
+            continue;
+        }
+        $key = $base;
+        $suffix = 2;
+        while (isset($categories[$key])) {
+            $tail = '_' . $suffix++;
+            $key = substr($base, 0, 40 - strlen($tail)) . $tail;
+        }
+        $categories[$key] = array('label' => $label, 'color' => $color, 'color_mode' => 'background');
+        $changed = true;
+    }
+    if (count($categories) > 40) {
+        return calsys_import_error(__('The import would exceed the limit of 40 event categories.', 'community-calendar-study-rooms'));
+    }
+    if ($changed) {
+        $settings['event_categories'] = $categories;
+        update_option('calsys_settings', $settings);
+        $saved = get_option('calsys_settings');
+        if (!is_array($saved) || ($saved['event_categories'] ?? null) !== $categories) {
+            return calsys_import_error(__('Event categories could not be saved.', 'community-calendar-study-rooms'));
+        }
+    }
+    return $categories;
 }
 
 function calsys_import_datetime($date, $time) {
@@ -482,7 +546,7 @@ function calsys_import_room_row($row, $transactional) {
     return $results;
 }
 
-function calsys_import_public_row($row, $transactional) {
+function calsys_import_public_row($row, $transactional, $categories = null) {
     if (!is_array($row) || !isset($row['title'], $row['displayed_date'], $row['displayed_time'], $row['url'], $row['description'], $row['schema_start'], $row['schema_end'])) {
         return new WP_Error('calsys_import_review', __('The public event is missing source details.', 'community-calendar-study-rooms'));
     }
@@ -527,9 +591,26 @@ function calsys_import_public_row($row, $transactional) {
     if ($end <= $start) {
         return new WP_Error('calsys_import_review', __('The public event ends before it starts.', 'community-calendar-study-rooms'));
     }
-    $categories = calsys_get_settings()['event_categories'];
+    $categories = $categories ?? calsys_get_settings()['event_categories'];
     if (!$categories) {
         return new WP_Error('calsys_import_review', __('Configure an event category before importing public events.', 'community-calendar-study-rooms'));
+    }
+    $category_key = (string) array_key_first($categories);
+    if (array_key_exists('category', $row)) {
+        $category_key = '';
+        $label = sanitize_text_field($row['category']);
+        foreach ($categories as $key => $category) {
+            $existing_label = is_array($category) ? ($category['label'] ?? '') : $category;
+            if ($label !== '' && is_string($existing_label) && strcasecmp($existing_label, $label) === 0) {
+                if ($category_key !== '') {
+                    return new WP_Error('calsys_import_review', __('More than one event category matches the source.', 'community-calendar-study-rooms'));
+                }
+                $category_key = (string) $key;
+            }
+        }
+        if ($category_key === '') {
+            return new WP_Error('calsys_import_review', __('The source event category could not be identified.', 'community-calendar-study-rooms'));
+        }
     }
     $description = sanitize_textarea_field($row['description']) . "\n\n" . $url;
     if (strlen($description) > 16000) {
@@ -540,7 +621,7 @@ function calsys_import_public_row($row, $transactional) {
         'description' => $description,
         'starts_at' => $start->format('Y-m-d H:i:s'),
         'ends_at' => $end->format('Y-m-d H:i:s'),
-        'category' => (string) array_key_first($categories),
+        'category' => $category_key,
         'registration_fields' => '[]',
         'registration_recipients' => '[]',
         'registration_enabled' => 0,
@@ -549,6 +630,9 @@ function calsys_import_public_row($row, $transactional) {
     $key = hash('sha256', $row['url']);
     $match = array_intersect_key($data, array_flip(array('title', 'starts_at', 'ends_at')));
     $update = array_intersect_key($data, array_flip(array('title', 'description', 'starts_at', 'ends_at')));
+    if (array_key_exists('category', $row)) {
+        $update['category'] = $category_key;
+    }
     return calsys_import_upsert('public', $key, 'events', $data, $match, $update, $transactional);
 }
 
@@ -560,8 +644,12 @@ function calsys_import_batch($zip, $manifest, $phase, $offset, $transactional) {
             return calsys_import_error(__('The public event source is invalid.', 'community-calendar-study-rooms'));
         }
         $slice = array_slice($rows, $offset, 100);
+        $categories = calsys_import_event_categories($slice);
+        if (is_wp_error($categories)) {
+            return $categories;
+        }
         foreach ($slice as $row) {
-            $saved = calsys_import_public_row($row, $transactional);
+            $saved = calsys_import_public_row($row, $transactional, $categories);
             if (is_wp_error($saved)) {
                 if ($saved->get_error_code() !== 'calsys_import_review') {
                     return $saved;
@@ -647,7 +735,7 @@ function calsys_import_ajax() {
     $phase = isset($_POST['phase']) && is_string($_POST['phase']) ? wp_unslash($_POST['phase']) : '';
     $group = isset($_POST['calendar_group']) && is_string($_POST['calendar_group']) ? wp_unslash($_POST['calendar_group']) : '';
     $offset = isset($_POST['offset']) && is_string($_POST['offset']) ? wp_unslash($_POST['offset']) : '';
-    $phases = array('staff' => array('staff'), 'events_rooms' => array('public', 'room'));
+    $phases = array('staff' => array('staff'), 'events' => array('public'), 'rooms' => array('room'), 'events_rooms' => array('public', 'room'));
     if (!isset($phases[$group]) || !in_array($phase, $phases[$group], true) || !ctype_digit($offset) || strlen($offset) > 7 ||
         empty($_FILES['bundle']) || !is_array($_FILES['bundle']) || ($_FILES['bundle']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK ||
         ($_FILES['bundle']['size'] ?? 0) > 8388608 || !is_uploaded_file($_FILES['bundle']['tmp_name'] ?? '')) {

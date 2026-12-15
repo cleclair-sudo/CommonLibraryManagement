@@ -15,13 +15,14 @@ if (!defined('ABSPATH')) {
 }
 
 define('CALSYS_VERSION', '0.09.130');
-define('CALSYS_DB_VERSION', '26');
+define('CALSYS_DB_VERSION', '27');
 define('CALSYS_PLUGIN_FILE', __FILE__);
 
 require_once __DIR__ . '/includes/core.php';
 require_once __DIR__ . '/includes/updates.php';
 require_once __DIR__ . '/includes/frontend-forms.php';
 require_once __DIR__ . '/includes/admin-settings.php';
+require_once __DIR__ . '/includes/calendar-import.php';
 require_once __DIR__ . '/includes/admin-management.php';
 require_once __DIR__ . '/includes/room-hours.php';
 require_once __DIR__ . '/includes/room-validation.php';

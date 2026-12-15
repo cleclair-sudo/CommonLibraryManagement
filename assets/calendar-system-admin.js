@@ -90,7 +90,7 @@
         }
 
         $('#calsys-add-type').on('click', function () {
-            if ($types.find('.calsys-type-row').length >= 20) {
+            if ($types.find('.calsys-type-row').length >= 50) {
                 return;
             }
             $types.append(typeTemplate({ index: nextIndex }));

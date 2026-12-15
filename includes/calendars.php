@@ -921,6 +921,10 @@ function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = '
         : ($calendar_mode === 'rooms'
             ? __('Room bookings and upcoming events', 'community-calendar-study-rooms')
             : __('Events and room bookings', 'community-calendar-study-rooms'));
+    $custom_title = calsys_get_settings()['calendar_display']['combined_title'];
+    if ($calendar_mode === 'combined' && $custom_title !== '') {
+        $calendar_title = $custom_title;
+    }
     $render_mode = $calendar_mode === 'rooms' ? 'combined' : $calendar_mode;
     $output .= calsys_render_calendar($calendar_title, $calendar_entries, $month, $render_mode, $view, $selected_date, true, $calendar_mode);
     $output .= calsys_render_event_registration_forms(array_values($all_dialog_events));

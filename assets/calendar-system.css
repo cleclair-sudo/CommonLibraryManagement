@@ -967,6 +967,7 @@
 }
 
 .calsys-modal {
+    --calsys-form-accent: var(--e-global-color-accent, #8a1538);
     border: 0;
     border-radius: 0.9rem;
     box-sizing: border-box;
@@ -1210,6 +1211,21 @@
     resize: vertical;
 }
 
+.calsys-modal .calsys-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.calsys-modal .calsys-form select,
+.calsys-modal .calsys-form textarea,
+.calsys-modal .calsys-delete-form textarea {
+    background: #fff;
+    border: 1px solid var(--calsys-form-accent);
+    color: #1f2933;
+    font: inherit;
+}
+
+.calsys-modal .calsys-form input[type="checkbox"],
+.calsys-modal .calsys-form input[type="radio"] {
+    accent-color: var(--calsys-form-accent);
+}
+
 .calsys-form label[hidden] {
     display: none;
 }
@@ -1351,6 +1367,18 @@
     background: #fff;
     border: 1px solid #bcc6d0;
     color: var(--calsys-ink, #1f2933);
+}
+
+.calsys-modal .calsys-form button {
+    background: var(--calsys-form-accent);
+    border: 1px solid var(--calsys-form-accent);
+    border-radius: 0.4rem;
+    color: #fff;
+}
+
+.calsys-modal .calsys-form button.calsys-button-secondary {
+    background: #fff;
+    color: var(--calsys-form-accent);
 }
 
 .calsys-event-registration-list {

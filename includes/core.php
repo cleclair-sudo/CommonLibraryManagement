@@ -188,6 +188,17 @@ function calsys_activate() {
         KEY user_tasks (user_id, completed, due_date)
     ) $collate;");
 
+    dbDelta("CREATE TABLE " . calsys_table('import_map') . " (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        source_type varchar(20) NOT NULL,
+        source_key char(64) NOT NULL,
+        target_type varchar(20) NOT NULL,
+        target_id bigint(20) unsigned NOT NULL,
+        PRIMARY KEY  (id),
+        UNIQUE KEY source_record (source_type, source_key),
+        KEY target_record (target_type, target_id)
+    ) $collate;");
+
     dbDelta("CREATE TABLE " . calsys_table('channels') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         name varchar(80) NOT NULL,
@@ -261,7 +272,7 @@ function calsys_activate() {
         KEY created_at (created_at)
     ) $collate;");
 
-    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'channels', 'messages', 'wiki_files', 'career_applications', 'personal_calendars', 'personal_entries', 'push_subscriptions', 'push_deliveries') as $table_name) {
+    foreach (array('equipment', 'equipment_reservations', 'waitlist', 'series', 'tasks', 'import_map', 'channels', 'messages', 'wiki_files', 'career_applications', 'personal_calendars', 'personal_entries', 'push_subscriptions', 'push_deliveries') as $table_name) {
         $table = calsys_table($table_name);
         $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
         if ($found !== $table || $wpdb->last_error) {
@@ -761,6 +772,7 @@ function calsys_default_settings() {
         'calendar_display' => array(
             'week_start_day' => 'site',
             'initial_month' => 'current',
+            'combined_title' => '',
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
             'show_filter_heading' => 0,
@@ -952,6 +964,7 @@ function calsys_get_settings() {
         'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
         'initial_month' => in_array($display['initial_month'] ?? '', array('current', 'next'), true)
             ? $display['initial_month'] : $defaults['calendar_display']['initial_month'],
+        'combined_title' => calsys_registration_setting_text($display, 'combined_title', '', 200),
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],

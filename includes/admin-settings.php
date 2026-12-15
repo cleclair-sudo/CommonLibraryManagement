@@ -29,6 +29,7 @@ function calsys_admin_enqueue($hook_suffix) {
             'removeType' => __('Remove', 'community-calendar-study-rooms'),
             'confirmRemoveType' => __('Remove this booking type?', 'community-calendar-study-rooms'),
         ));
+        calsys_enqueue_calendar_import();
         $public_script_path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-system-public.js';
         wp_enqueue_script(
             'calsys-registration-fields',
@@ -467,6 +468,96 @@ function calsys_settings_save_button() {
     <?php
 }
 
+function calsys_calendar_reset_settings_panel() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    ?>
+    <section class="calsys-settings-card" id="calsys-settings-calendar-reset">
+        <h2><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></h2>
+        <p><?php esc_html_e('Permanently remove all events, staff entries, room bookings, event series, registrations, waitlists, and linked equipment reservations. Event links will be removed from tasks. Calendar settings, rooms, colors, personal calendars, and tasks are kept. No cancellation emails are sent. Back up the database before continuing.', 'community-calendar-study-rooms'); ?></p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('calsys_reset_calendars'); ?>
+            <input type="hidden" name="action" value="calsys_reset_calendars">
+            <p><label for="calsys-reset-confirm"><?php esc_html_e('Type RESET to confirm:', 'community-calendar-study-rooms'); ?></label>
+                <input id="calsys-reset-confirm" name="confirmation" type="text" required autocomplete="off"></p>
+            <p><button type="submit" class="button"><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></button></p>
+        </form>
+    </section>
+    <?php
+}
+
+function calsys_reset_calendars() {
+    if (!current_user_can('manage_options')) {
+        wp_die(esc_html__('You are not allowed to reset calendars.', 'community-calendar-study-rooms'), '', array('response' => 403));
+    }
+    check_admin_referer('calsys_reset_calendars');
+    $confirmation = isset($_POST['confirmation']) && is_string($_POST['confirmation'])
+        ? wp_unslash($_POST['confirmation']) : '';
+    if ($confirmation !== 'RESET') {
+        calsys_admin_redirect('calsys-settings', 'calendar_reset_confirmation');
+    }
+
+    global $wpdb;
+    $tables = array('events', 'series', 'registrations', 'waitlist', 'bookings', 'staff_calendar', 'equipment_reservations', 'tasks', 'import_map');
+    foreach ($tables as $name) {
+        $table = calsys_table($name);
+        $status = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE Name = %s', $table), ARRAY_A);
+        if (!$status || strcasecmp($status['Engine'] ?? '', 'InnoDB') !== 0) {
+            error_log('CommonCalendar: calendar reset requires transactional tables: ' . $table . ' ' . $wpdb->last_error);
+            calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+        }
+    }
+    if (!calsys_import_lock()) {
+        error_log('CommonCalendar: calendar reset blocked by an import or reset.');
+        calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+    }
+    $generation = wp_generate_uuid4();
+    update_option('calsys_import_generation', $generation, false);
+    if (get_option('calsys_import_generation') !== $generation) {
+        error_log('CommonCalendar: could not invalidate active calendar imports.');
+        calsys_import_unlock();
+        calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+    }
+    if ($wpdb->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE') === false ||
+        $wpdb->query('START TRANSACTION') === false) {
+        error_log('CommonCalendar: could not start calendar reset: ' . $wpdb->last_error);
+        calsys_import_unlock();
+        calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+    }
+
+    $queries = array(
+        "DELETE FROM " . calsys_table('registrations'),
+        "DELETE FROM " . calsys_table('waitlist'),
+        "DELETE FROM " . calsys_table('equipment_reservations') . " WHERE source_type IN ('event', 'room', 'staff')",
+        "DELETE FROM " . calsys_table('bookings'),
+        "DELETE FROM " . calsys_table('staff_calendar'),
+        "DELETE FROM " . calsys_table('events'),
+        "DELETE FROM " . calsys_table('series'),
+        "DELETE FROM " . calsys_table('import_map'),
+        "UPDATE " . calsys_table('tasks') . " SET event_ids = '[]'",
+    );
+    foreach ($queries as $query) {
+        if ($wpdb->query($query) === false) {
+            $error = $wpdb->last_error;
+            $wpdb->query('ROLLBACK');
+            error_log('CommonCalendar: calendar reset failed: ' . $error);
+            calsys_import_unlock();
+            calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+        }
+    }
+    if ($wpdb->query('COMMIT') === false) {
+        $error = $wpdb->last_error;
+        $wpdb->query('ROLLBACK');
+        error_log('CommonCalendar: calendar reset commit failed: ' . $error);
+        calsys_import_unlock();
+        calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+    }
+    calsys_import_unlock();
+    calsys_admin_redirect('calsys-settings', 'calendar_reset_done');
+}
+add_action('admin_post_calsys_reset_calendars', 'calsys_reset_calendars');
+
 function calsys_admin_settings_page() {
     calsys_require_staff();
     calsys_admin_notice();
@@ -482,6 +573,8 @@ function calsys_admin_settings_page() {
                 <a href="#calsys-settings-communication"><?php esc_html_e('Communication', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-wiki"><?php esc_html_e('Wiki', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-careers"><?php esc_html_e('Careers', 'community-calendar-study-rooms'); ?></a>
+                <a href="#calsys-settings-calendar-reset"><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></a>
+                <a href="#calsys-settings-calendar-import"><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></a>
             <?php endif; ?>
             <a href="#calsys-settings-event-emails"><?php esc_html_e('Event emails', 'community-calendar-study-rooms'); ?></a>
             <a href="#calsys-settings-calendars"><?php esc_html_e('Calendars', 'community-calendar-study-rooms'); ?></a>
@@ -501,6 +594,8 @@ function calsys_admin_settings_page() {
         <?php calsys_communication_settings_panel(); ?>
         <?php calsys_wiki_settings_panel(); ?>
         <?php calsys_careers_settings_panel(); ?>
+        <?php calsys_calendar_reset_settings_panel(); ?>
+        <?php calsys_calendar_import_settings_panel(); ?>
         <form id="calsys-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_save_settings'); ?>
             <input type="hidden" name="action" value="calsys_save_settings">
@@ -734,6 +829,9 @@ function calsys_admin_settings_page() {
             <section class="calsys-settings-card" id="calsys-settings-display">
             <h2><?php esc_html_e('Calendar display', 'community-calendar-study-rooms'); ?></h2>
             <table class="form-table" role="presentation"><tbody>
+                <tr><th scope="row"><label for="calsys-combined-title"><?php esc_html_e('Combined calendar title', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><input id="calsys-combined-title" class="regular-text" name="calendar_display[combined_title]" type="text" maxlength="200" value="<?php echo esc_attr($settings['calendar_display']['combined_title']); ?>">
+                        <p class="description"><?php esc_html_e('Changes the heading on the combined events and room bookings calendar. Leave blank to use the default heading.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><label for="calsys-week-start"><?php esc_html_e('Week starts on', 'community-calendar-study-rooms'); ?></label></th>
                     <td><select id="calsys-week-start" name="calendar_display[week_start_day]">
                         <option value="site" <?php selected($settings['calendar_display']['week_start_day'], 'site'); ?>><?php esc_html_e('WordPress site setting', 'community-calendar-study-rooms'); ?></option>
@@ -926,7 +1024,7 @@ function calsys_room_request_messages($posted) {
 }
 
 function calsys_settings_staff_types($posted_types) {
-    if (count($posted_types) > 20) {
+    if (count($posted_types) > 50) {
         return false;
     }
     $types = array();
@@ -1140,6 +1238,14 @@ function calsys_save_settings() {
     $posted_display = isset($_POST['calendar_display']) && is_array($_POST['calendar_display'])
         ? wp_unslash($_POST['calendar_display'])
         : array();
+    $combined_title = $posted_display['combined_title'] ?? $old_settings['calendar_display']['combined_title'];
+    if (!is_string($combined_title)) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
+    $combined_title = sanitize_text_field($combined_title);
+    if (strlen($combined_title) > 200) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
     foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_filter_heading') as $display_key) {
         if (isset($posted_display[$display_key]) && !is_scalar($posted_display[$display_key])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
@@ -1269,6 +1375,7 @@ function calsys_save_settings() {
         'calendar_display' => array(
             'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
             'initial_month' => $initial_month,
+            'combined_title' => $combined_title,
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,
             'show_filter_heading' => isset($posted_display['show_filter_heading']) ? 1 : 0,
@@ -1408,7 +1515,10 @@ function calsys_admin_notice() {
         'settings_invalid_room_review' => __('Settings were not saved. Choose a valid email approval link duration and enter a positive number of days within the supported date range.', 'community-calendar-study-rooms'),
         'test_email_sent' => __('WordPress accepted the test email. Check the staff notification inbox and spam folder.', 'community-calendar-study-rooms'),
         'test_email_failed' => __('The test email could not be sent. Check the site error log and mail configuration.', 'community-calendar-study-rooms'),
-        'settings_invalid' => __('Settings were not saved. Check the booking limits and hours, registration capacity and cutoff, email address, colors, booking types, and event categories.', 'community-calendar-study-rooms'),
+        'settings_invalid' => __('Settings were not saved. Check the calendar title, booking limits and hours, registration capacity and cutoff, email address, colors, booking types, and event categories.', 'community-calendar-study-rooms'),
+        'calendar_reset_confirmation' => __('Calendars were not reset. Type RESET to confirm.', 'community-calendar-study-rooms'),
+        'calendar_reset_failed' => __('Calendars could not be reset. Check the site error log.', 'community-calendar-study-rooms'),
+        'calendar_reset_done' => __('Calendar entries and related records were removed.', 'community-calendar-study-rooms'),
     );
     $key = sanitize_key(wp_unslash($_GET['calsys_notice']));
     if (isset($notices[$key])) {

@@ -446,6 +446,31 @@
         openDialog(dialog);
     }
 
+    function copyEntryActions(button, target) {
+        var entry = button.closest('.calsys-calendar-entry');
+        var source = entry && entry.querySelector('[data-calsys-entry-actions]');
+        target.textContent = '';
+        if (source) {
+            Array.prototype.forEach.call(source.children, function (action) {
+                target.appendChild(action.cloneNode(true));
+            });
+        }
+        target.hidden = !target.children.length;
+    }
+
+    function openRoomDetails(widget, button) {
+        var dialog = widget.querySelector('.calsys-room-details-dialog');
+        if (!dialog) {
+            return;
+        }
+        dialog.querySelector('[data-calsys-room-details-title]').textContent = button.dataset.title || '';
+        ['when', 'status', 'name', 'email'].forEach(function (key) {
+            dialog.querySelector('[data-calsys-room-details-value="' + key + '"]').textContent = button.dataset[key] || '\u2014';
+        });
+        copyEntryActions(button, dialog.querySelector('[data-calsys-room-details-actions]'));
+        openDialog(dialog);
+    }
+
     // Enhances the first result notice while keeping an inline fallback without JavaScript.
     function showResultNotice() {
         var notices = document.querySelectorAll('[data-calsys-result-notice]');
@@ -842,16 +867,21 @@
             closeDialog(event.target);
             return;
         }
-        var button = event.target.closest('[data-calsys-open-registration], [data-calsys-open-event-details], [data-calsys-close-registration], [data-calsys-open-room], [data-calsys-close-room], [data-calsys-add-room], [data-calsys-edit-room], [data-calsys-add-event], [data-calsys-edit-event], [data-calsys-open-event], [data-calsys-close-event], [data-calsys-reset-event], [data-calsys-open-staff], [data-calsys-close-staff], [data-calsys-add-staff], [data-calsys-edit-staff], [data-calsys-reset-staff], [data-calsys-reset-room], [data-calsys-staff-details], [data-calsys-close-staff-details]');
+        var button = event.target.closest('[data-calsys-open-registration], [data-calsys-open-event-details], [data-calsys-close-registration], [data-calsys-open-room], [data-calsys-close-room], [data-calsys-add-room], [data-calsys-edit-room], [data-calsys-room-details], [data-calsys-close-room-details], [data-calsys-add-event], [data-calsys-edit-event], [data-calsys-open-event], [data-calsys-close-event], [data-calsys-reset-event], [data-calsys-open-staff], [data-calsys-close-staff], [data-calsys-add-staff], [data-calsys-edit-staff], [data-calsys-reset-staff], [data-calsys-reset-room], [data-calsys-staff-details], [data-calsys-close-staff-details]');
         if (!button) {
             return;
         }
 
         if (button.hasAttribute('data-calsys-open-registration') || button.hasAttribute('data-calsys-open-event-details')) {
             var registrationId = button.getAttribute('data-calsys-open-registration') || button.getAttribute('data-calsys-open-event-details');
-            var registrationDialogs = document.querySelectorAll('.calsys-registration-dialog');
+            var registrationScope = button.closest('.calsys-calendar-widget') || document;
+            var registrationDialogs = registrationScope.querySelectorAll('.calsys-registration-dialog');
             for (var i = 0; i < registrationDialogs.length; i++) {
                 if (registrationDialogs[i].getAttribute('data-calsys-registration-dialog') === registrationId) {
+                    var eventActions = registrationDialogs[i].querySelector('[data-calsys-event-details-actions]');
+                    if (eventActions) {
+                        copyEntryActions(button, eventActions);
+                    }
                     openDialog(registrationDialogs[i]);
                     break;
                 }
@@ -878,6 +908,10 @@
             openRoomDialog(widget);
         } else if (button.hasAttribute('data-calsys-close-room')) {
             closeDialog(widget.querySelector('.calsys-room-dialog'));
+        } else if (button.hasAttribute('data-calsys-room-details')) {
+            openRoomDetails(widget, button);
+        } else if (button.hasAttribute('data-calsys-close-room-details')) {
+            closeDialog(widget.querySelector('.calsys-room-details-dialog'));
         } else if (button.hasAttribute('data-calsys-open-staff')) {
             resetStaffForm(widget);
             openStaffDialog(widget);
@@ -915,6 +949,7 @@
                 openRoomDialog(widget);
             }
         } else if (button.hasAttribute('data-calsys-edit-room')) {
+            closeDialog(button.closest('.calsys-room-details-dialog'));
             var editRoomForm = resetRoomForm(widget);
             if (editRoomForm) {
                 setValue(editRoomForm, 'booking_id', button.dataset.bookingId);
@@ -957,6 +992,7 @@
                 openEventDialog(widget);
             }
         } else if (button.hasAttribute('data-calsys-edit-event')) {
+            closeDialog(button.closest('.calsys-registration-dialog'));
             var editEventForm = resetEventForm(widget);
             if (editEventForm) {
                 setValue(editEventForm, 'event_id', button.dataset.eventId);

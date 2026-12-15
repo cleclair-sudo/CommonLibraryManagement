@@ -595,7 +595,7 @@ function calsys_personal_synced_entries($initials, $grid_start, $grid_end) {
     }
 
     $room_rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT b.id, b.booking_date, b.starts_at AS start_time, b.ends_at AS end_time, b.status, r.name AS room_name, r.color AS room_color
+        "SELECT b.id, b.booking_date, b.starts_at AS start_time, b.ends_at AS end_time, b.status, r.name AS room_name, r.color AS room_color, r.color_mode AS room_color_mode
         FROM " . calsys_table('bookings') . " b
         LEFT JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
         WHERE b.staff_initials = %s AND b.status IN ('pending', 'approved') AND b.booking_date BETWEEN %s AND %s",
@@ -615,7 +615,8 @@ function calsys_personal_synced_entries($initials, $grid_start, $grid_end) {
             'calendar_detail' => $row->status === 'pending'
                 ? __('Room booking (pending)', 'community-calendar-study-rooms')
                 : __('Room booking', 'community-calendar-study-rooms'),
-            'room_color' => $row->room_color,
+            'room_color' => $row->room_color ?: $settings['calendar_colors']['rooms'],
+            'room_color_mode' => $row->room_color_mode,
         );
     }
     return $entries;

@@ -601,7 +601,8 @@
 }
 
 .calsys-calendar-table th,
-.calsys-calendar-day {
+.calsys-calendar-day,
+.calsys-calendar-date-cell {
     border: 1px solid var(--calsys-border);
     text-align: left;
     vertical-align: top;
@@ -628,6 +629,37 @@
 
 .calsys-calendar-day.is-today {
     box-shadow: inset 0 0 0 2px var(--calsys-accent);
+}
+
+.calsys-calendar-date-cell {
+    background: var(--calsys-calendar-background, transparent);
+    color: var(--calsys-ink);
+    padding: 0.4rem 0.4rem 0;
+}
+
+.calsys-calendar-date-cell.is-outside-month {
+    background: var(--calsys-calendar-background, #f8f9fa);
+    color: var(--calsys-calendar-text, #707780);
+}
+
+.calsys-calendar-date-cell.is-today {
+    box-shadow: inset 0 2px 0 var(--calsys-accent);
+}
+
+.calsys-calendar-span-cell,
+.calsys-calendar-span-empty {
+    background: var(--calsys-calendar-background, transparent);
+    padding: 0.1rem 0.2rem;
+    vertical-align: top;
+}
+
+.calsys-calendar-span-cell .calsys-calendar-entry {
+    margin: 0;
+    text-align: center;
+}
+
+.calsys-calendar .calsys-calendar-span-cell .calsys-calendar-entry .calsys-staff-details-link {
+    text-align: center;
 }
 
 .calsys-calendar-date {
@@ -673,6 +705,7 @@
 }
 
 .calsys-calendar .calsys-calendar-day .calsys-day-action,
+.calsys-calendar .calsys-calendar-date-cell .calsys-day-action,
 .calsys-calendar .calsys-calendar-day .calsys-entry-action,
 .calsys-calendar .calsys-category-filter-actions button,
 .calsys-calendar .calsys-print-actions button,
@@ -683,6 +716,7 @@
 }
 
 .calsys-calendar .calsys-calendar-day .calsys-day-action:hover,
+.calsys-calendar .calsys-calendar-date-cell .calsys-day-action:hover,
 .calsys-calendar .calsys-calendar-day .calsys-entry-action:hover,
 .calsys-calendar .calsys-category-filter-actions button:hover,
 .calsys-calendar .calsys-print-actions button:hover,
@@ -712,13 +746,17 @@
 .calsys-calendar .calsys-calendar-entry {
     border-left: 3px solid var(--calsys-event);
     background: var(--calsys-entry-background, var(--calsys-entry-color, var(--calsys-event)));
-    border-radius: 0.15rem;
+    border-radius: 0;
     color: var(--calsys-entry-text, #fff);
     font-size: 0.82rem;
     line-height: 1.25;
     margin: 0 0 0.15rem;
     overflow-wrap: anywhere;
     padding: 0.15rem 0.25rem;
+}
+
+.calsys-calendar.calsys-rounded-entries .calsys-calendar-entry {
+    border-radius: 0.5rem;
 }
 
 .calsys-calendar-entry.is-event {
@@ -823,7 +861,7 @@
 .calsys-calendar .calsys-calendar-entry .calsys-staff-details-link:hover {
     background: transparent;
     border: 0;
-    color: var(--calsys-entry-text, #fff);
+    color: var(--calsys-entry-text, #fff) !important;
     padding: 0;
     width: 100%;
 }
@@ -858,20 +896,29 @@
 }
 
 .calsys-staff-details-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     padding: 0 1.5rem 1.5rem;
 }
 
-.calsys-modal .calsys-staff-details-actions button {
+.calsys-staff-details-actions[hidden] {
+    display: none;
+}
+
+.calsys-modal .calsys-staff-details-actions button,
+.calsys-modal .calsys-staff-details-actions a {
     background: var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
     border: 1px solid var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
     border-radius: 0.4rem;
     color: var(--calsys-form-button-text, #fff);
     cursor: pointer;
     padding: 0.65rem 1rem;
+    text-decoration: none;
 }
 
 .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time {
-    color: var(--calsys-entry-text, #fff);
+    color: var(--calsys-entry-text, #fff) !important;
     font-weight: 700;
 }
 
@@ -884,7 +931,7 @@
 .calsys-calendar .calsys-calendar-entry .calsys-event-title-link:hover,
 .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-detail,
 .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-category {
-    color: var(--calsys-entry-text, #fff);
+    color: var(--calsys-entry-text, #fff) !important;
 }
 
 .calsys-calendar-entry-detail {

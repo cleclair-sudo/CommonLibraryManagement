@@ -25,6 +25,14 @@ function calsys_save_room() {
         $data['color'] = $color === '' ? '' : sanitize_hex_color($color);
         $formats[] = '%s';
     }
+    if (isset($_POST['color_mode'])) {
+        $mode = wp_unslash($_POST['color_mode']);
+        if (!in_array($mode, array('background', 'text'), true)) {
+            calsys_admin_redirect('calsys-settings', 'invalid');
+        }
+        $data['color_mode'] = $mode;
+        $formats[] = '%s';
+    }
     if ($room_id) {
         $updated = $wpdb->update(calsys_table('rooms'), $data, array('id' => $room_id), $formats, array('%d'));
         if ($updated === false || !$wpdb->get_var($wpdb->prepare("SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d", $room_id))) {

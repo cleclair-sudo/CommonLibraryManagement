@@ -77,6 +77,7 @@ function calsys_activate() {
         capacity int(10) unsigned NOT NULL DEFAULT 1,
         active tinyint(1) NOT NULL DEFAULT 1,
         color varchar(7) NOT NULL DEFAULT '',
+        color_mode varchar(10) NOT NULL DEFAULT 'background',
         PRIMARY KEY  (id),
         KEY active (active)
     ) $collate;");
@@ -303,6 +304,10 @@ function calsys_activate() {
 
     if ($previous_db_version < 10 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('rooms') . " LIKE 'color'")) {
         error_log('CommonCalendar: unable to add room colors: ' . $wpdb->last_error);
+        return;
+    }
+    if ($previous_db_version < 28 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('rooms') . " LIKE 'color_mode'")) {
+        error_log('CommonCalendar: unable to add room color mode: ' . $wpdb->last_error);
         return;
     }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {
@@ -826,9 +831,9 @@ function calsys_default_settings() {
             'other' => array('label' => __('Other', 'community-calendar-study-rooms'), 'color' => '#59458d', 'color_mode' => 'background'),
         ),
         'event_categories' => array(
-            'teen' => array('label' => __('Teen', 'community-calendar-study-rooms'), 'color' => '#6366f1'),
-            'adult' => array('label' => __('Adult', 'community-calendar-study-rooms'), 'color' => '#1d5f8a'),
-            'children' => array('label' => __('Children', 'community-calendar-study-rooms'), 'color' => '#f43f5e'),
+            'teen' => array('label' => __('Teen', 'community-calendar-study-rooms'), 'color' => '#6366f1', 'color_mode' => 'background'),
+            'adult' => array('label' => __('Adult', 'community-calendar-study-rooms'), 'color' => '#1d5f8a', 'color_mode' => 'background'),
+            'children' => array('label' => __('Children', 'community-calendar-study-rooms'), 'color' => '#f43f5e', 'color_mode' => 'background'),
         ),
         'booking_rules' => array(
             'max_advance_days' => 0,
@@ -868,8 +873,10 @@ function calsys_default_settings() {
             'combined_title' => '',
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
+            'show_event_entry_categories' => 0,
             'show_staff_entry_types' => 0,
             'white_background' => 0,
+            'rounded_entries' => 0,
             'show_filter_heading' => 0,
         ),
         'room_requests' => array(
@@ -997,7 +1004,12 @@ function calsys_get_settings() {
                 error_log('CommonCalendar: invalid saved event category color.');
                 $color = $settings['calendar_colors']['events'];
             }
-            $settings['event_categories'][$key] = array('label' => $label, 'color' => $color);
+            $mode = $category['color_mode'] ?? 'background';
+            if (!in_array($mode, array('background', 'text'), true)) {
+                error_log('CommonCalendar: invalid saved event category color mode.');
+                $mode = 'background';
+            }
+            $settings['event_categories'][$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
         }
         if (!$settings['event_categories']) {
             $settings['event_categories'] = $defaults['event_categories'];
@@ -1098,8 +1110,10 @@ function calsys_get_settings() {
         'combined_title' => calsys_registration_setting_text($display, 'combined_title', '', 200),
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],
+        'show_event_entry_categories' => isset($display['show_event_entry_categories']) ? (int) (bool) $display['show_event_entry_categories'] : $defaults['calendar_display']['show_event_entry_categories'],
         'show_staff_entry_types' => isset($display['show_staff_entry_types']) ? (int) (bool) $display['show_staff_entry_types'] : $defaults['calendar_display']['show_staff_entry_types'],
         'white_background' => isset($display['white_background']) ? (int) (bool) $display['white_background'] : $defaults['calendar_display']['white_background'],
+        'rounded_entries' => isset($display['rounded_entries']) ? (int) (bool) $display['rounded_entries'] : $defaults['calendar_display']['rounded_entries'],
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],
     );
 

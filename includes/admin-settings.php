@@ -769,13 +769,14 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card">
             <h2><?php esc_html_e('Event categories', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Choose the categories available for events. Categories already used by saved events cannot be removed. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Choose categories and whether their colors apply to the background or text. The other color is chosen for contrast. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available. Categories used by saved events cannot be removed.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-categories-table">
-                <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
+                <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
                 <tbody id="calsys-event-categories">
                 <?php $category_index = 0; foreach ($settings['event_categories'] as $key => $category_data) : 
                     $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                     $color = is_array($category_data) ? ($category_data['color'] ?? '#1d5f8a') : '#1d5f8a';
+                    $mode = is_array($category_data) ? ($category_data['color_mode'] ?? 'background') : 'background';
                     ?>
                     <tr class="calsys-category-row">
                         <td>
@@ -785,6 +786,10 @@ function calsys_admin_settings_page() {
                         <td>
                             <input class="calsys-color-picker" name="event_categories[<?php echo esc_attr($category_index); ?>][color]" type="text" data-hex="true" value="<?php echo esc_attr($color); ?>" aria-label="<?php esc_attr_e('Category color', 'community-calendar-study-rooms'); ?>">
                         </td>
+                        <td><select name="event_categories[<?php echo esc_attr($category_index); ?>][color_mode]" aria-label="<?php esc_attr_e('Apply category color to', 'community-calendar-study-rooms'); ?>">
+                            <option value="background" <?php selected($mode, 'background'); ?>><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
+                            <option value="text" <?php selected($mode, 'text'); ?>><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
+                        </select></td>
                         <td><code><?php echo esc_html($key); ?></code></td>
                         <td><button class="button calsys-remove-category" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
                     </tr>
@@ -955,12 +960,18 @@ function calsys_admin_settings_page() {
                     </select><p class="description"><?php esc_html_e('Changes the size of the time shown on calendar entries without changing their titles.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_category_labels]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_category_labels']); ?>> <?php esc_html_e('Show event category labels', 'community-calendar-study-rooms'); ?></label></td></tr>
+                <tr><th scope="row"><?php esc_html_e('Event calendar entries', 'community-calendar-study-rooms'); ?></th>
+                    <td><label><input name="calendar_display[show_event_entry_categories]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_event_entry_categories']); ?>> <?php esc_html_e('Show event categories on calendar entries', 'community-calendar-study-rooms'); ?></label>
+                        <p class="description"><?php esc_html_e('Off by default. This does not change public event details.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Staff entry details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_staff_entry_types]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_staff_entry_types']); ?>> <?php esc_html_e('Show staff entry types on the calendar', 'community-calendar-study-rooms'); ?></label>
                         <p class="description"><?php esc_html_e('Entry types remain visible in the details popup when hidden on the calendar. Off by default.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Calendar background', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[white_background]" type="checkbox" value="1" <?php checked($settings['calendar_display']['white_background']); ?>> <?php esc_html_e('Use a white calendar background', 'community-calendar-study-rooms'); ?></label>
                         <p class="description"><?php esc_html_e('Makes the calendar grid and background white, overriding the calendar background color. Entry colors are unchanged.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><?php esc_html_e('Calendar entry shape', 'community-calendar-study-rooms'); ?></th>
+                    <td><label><input name="calendar_display[rounded_entries]" type="checkbox" value="1" <?php checked($settings['calendar_display']['rounded_entries']); ?>> <?php esc_html_e('Round calendar entry corners', 'community-calendar-study-rooms'); ?></label>
+                        <p class="description"><?php esc_html_e('When unchecked, entries have rectangular corners.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Calendar filters', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_filter_heading]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_filter_heading']); ?>> <?php esc_html_e('Show the “Filter by category” heading', 'community-calendar-study-rooms'); ?></label></td></tr>
             </tbody></table>
@@ -1117,6 +1128,10 @@ function calsys_admin_settings_page() {
                 <td>
                     <input class="calsys-color-picker" name="event_categories[<%= data.index %>][color]" type="text" value="#1d5f8a" data-default-color="#1d5f8a" aria-label="<?php esc_attr_e('Category color', 'community-calendar-study-rooms'); ?>">
                 </td>
+                <td><select name="event_categories[<%= data.index %>][color_mode]" aria-label="<?php esc_attr_e('Apply category color to', 'community-calendar-study-rooms'); ?>">
+                    <option value="background"><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
+                    <option value="text"><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
+                </select></td>
                 <td><?php esc_html_e('Created when saved', 'community-calendar-study-rooms'); ?></td>
                 <td><button class="button calsys-remove-category" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
             </tr>
@@ -1201,11 +1216,12 @@ function calsys_settings_categories($posted_categories) {
             return false;
         }
         $color = sanitize_hex_color($raw_color);
+        $mode = $row['color_mode'] ?? 'background';
         $key = sanitize_key($row['key']);
         if ($key === '') {
             $key = substr(sanitize_key(str_replace('-', '_', sanitize_title($label))), 0, 40);
         }
-        if ($label === '' || strlen($label) > 60 || !$color || $key === '') {
+        if ($label === '' || strlen($label) > 60 || !$color || $key === '' || !in_array($mode, array('background', 'text'), true)) {
             return false;
         }
         $base_key = $key;
@@ -1215,7 +1231,7 @@ function calsys_settings_categories($posted_categories) {
             $key = substr($base_key, 0, 40 - strlen($suffix_text)) . $suffix_text;
             $suffix++;
         }
-        $categories[$key] = array('label' => $label, 'color' => $color);
+        $categories[$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
     }
     return $categories ?: false;
 }
@@ -1378,7 +1394,7 @@ function calsys_save_settings() {
     if (strlen($combined_title) > 200) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
-    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_staff_entry_types', 'white_background', 'show_filter_heading') as $display_key) {
+    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_event_entry_categories', 'show_staff_entry_types', 'white_background', 'rounded_entries', 'show_filter_heading') as $display_key) {
         if (isset($posted_display[$display_key]) && !is_scalar($posted_display[$display_key])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
         }
@@ -1526,8 +1542,10 @@ function calsys_save_settings() {
             'combined_title' => $combined_title,
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,
+            'show_event_entry_categories' => isset($posted_display['show_event_entry_categories']) ? 1 : 0,
             'show_staff_entry_types' => isset($posted_display['show_staff_entry_types']) ? 1 : 0,
             'white_background' => isset($posted_display['white_background']) ? 1 : 0,
+            'rounded_entries' => isset($posted_display['rounded_entries']) ? 1 : 0,
             'show_filter_heading' => isset($posted_display['show_filter_heading']) ? 1 : 0,
         ),
         'room_requests' => $room_messages,

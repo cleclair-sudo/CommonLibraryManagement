@@ -661,6 +661,11 @@ function calsys_admin_rooms_settings_panel() {
                     <p><label for="calsys-settings-room-color"><?php esc_html_e('Calendar color', 'community-calendar-study-rooms'); ?></label><br>
                         <input id="calsys-settings-room-color" name="color" type="text" class="calsys-color-picker" value="<?php echo esc_attr($editing ? $editing->color : ''); ?>">
                         <span class="description"><?php esc_html_e('Optional. Clear the color to use the default room booking color.', 'community-calendar-study-rooms'); ?></span></p>
+                    <p><label for="calsys-settings-room-color-mode"><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></label><br>
+                        <select id="calsys-settings-room-color-mode" name="color_mode">
+                            <option value="background" <?php selected($editing ? $editing->color_mode : 'background', 'background'); ?>><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
+                            <option value="text" <?php selected($editing ? $editing->color_mode : 'background', 'text'); ?>><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
+                        </select></p>
                     <p><label><input name="active" type="checkbox" value="1" <?php checked($editing ? (int) $editing->active : 1, 1); ?>> <?php esc_html_e('Available for new requests', 'community-calendar-study-rooms'); ?></label></p>
                     <?php submit_button($editing ? __('Update room', 'community-calendar-study-rooms') : __('Add room', 'community-calendar-study-rooms')); ?>
                     <?php if ($editing) : ?><a class="button" href="<?php echo esc_url(admin_url('admin.php?page=calsys-settings#calsys-settings-rooms')); ?>"><?php esc_html_e('Cancel', 'community-calendar-study-rooms'); ?></a><?php endif; ?>

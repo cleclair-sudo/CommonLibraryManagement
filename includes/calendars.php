@@ -362,7 +362,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     }
     ob_start();
     ?>
-    <section class="calsys-calendar calsys-calendar-<?php echo esc_attr($calendar_type); ?><?php echo $enable_views ? ' calsys-public-calendar calsys-view-' . esc_attr($view) : ''; ?><?php echo $enable_views && $access_action === 'rooms' && $view !== 'day' ? ' calsys-mobile-grid' : ''; ?>" aria-label="<?php echo esc_attr($title); ?>">
+    <section class="calsys-calendar calsys-calendar-<?php echo esc_attr($calendar_type); ?><?php echo $enable_views ? ' calsys-public-calendar calsys-view-' . esc_attr($view) : ''; ?><?php echo $enable_views && $access_action === 'rooms' && $view !== 'day' ? ' calsys-mobile-grid' : ''; ?>" aria-label="<?php echo esc_attr($title); ?>" style="<?php echo esc_attr('--calsys-button-text: ' . $settings['calendar_colors']['button_text'] . '; --calsys-button-background: ' . $settings['calendar_colors']['button_background']); ?>">
         <div class="calsys-calendar-heading">
             <h2><?php echo esc_html($title); ?></h2>
             <?php if (!in_array($calendar_type, array('events', 'combined', 'staff'), true)) : ?>

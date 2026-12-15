@@ -648,6 +648,27 @@
     text-decoration: none;
 }
 
+.calsys-calendar .calsys-calendar-day .calsys-day-action,
+.calsys-calendar .calsys-calendar-day .calsys-entry-action,
+.calsys-calendar .calsys-category-filter-actions button,
+.calsys-calendar .calsys-print-actions button,
+.calsys-calendar .calsys-calendar-toolbar button[data-calsys-print] {
+    background: var(--calsys-button-background, #fff);
+    border-color: var(--calsys-button-text, #174b6d);
+    color: var(--calsys-button-text, #174b6d);
+}
+
+.calsys-calendar .calsys-calendar-day .calsys-day-action:hover,
+.calsys-calendar .calsys-calendar-day .calsys-entry-action:hover,
+.calsys-calendar .calsys-category-filter-actions button:hover,
+.calsys-calendar .calsys-print-actions button:hover,
+.calsys-calendar .calsys-calendar-toolbar button[data-calsys-print]:hover {
+    background: var(--calsys-button-background, #fff);
+    border-color: var(--calsys-button-text, #174b6d);
+    color: var(--calsys-button-text, #174b6d);
+    text-decoration: underline;
+}
+
 .calsys-day-action:focus-visible,
 .calsys-entry-action:focus-visible,
 .calsys-form button:focus-visible,

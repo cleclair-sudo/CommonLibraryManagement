@@ -714,6 +714,8 @@ function calsys_default_settings() {
             'events' => '#1d5f8a',
             'rooms' => '#99500b',
             'staff' => '#59458d',
+            'button_text' => '#174b6d',
+            'button_background' => '#ffffff',
         ),
         'staff_types' => array(
             'meeting' => array('label' => __('Meeting', 'community-calendar-study-rooms'), 'color' => '#59458d'),

@@ -540,6 +540,25 @@ function calsys_admin_settings_page() {
                 </tbody>
             </table>
 
+            <h2><?php esc_html_e('Calendar button colors', 'community-calendar-study-rooms'); ?></h2>
+            <p><?php esc_html_e('Choose readable text and background colors for calendar action buttons, including Add, Edit, Apply filters, and Print.', 'community-calendar-study-rooms'); ?></p>
+            <table class="form-table" role="presentation">
+                <tbody>
+                <?php
+                $button_labels = array(
+                    'button_text' => __('Button text', 'community-calendar-study-rooms'),
+                    'button_background' => __('Button background', 'community-calendar-study-rooms'),
+                );
+                foreach ($button_labels as $key => $label) :
+                    ?>
+                    <tr>
+                        <th scope="row"><label for="calsys-color-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+                        <td><input id="calsys-color-<?php echo esc_attr($key); ?>" class="calsys-color-picker" name="calendar_colors[<?php echo esc_attr($key); ?>]" type="text" value="<?php echo esc_attr($settings['calendar_colors'][$key]); ?>" data-default-color="<?php echo esc_attr(calsys_default_settings()['calendar_colors'][$key]); ?>"></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+
             <h2><?php esc_html_e('Staff booking types', 'community-calendar-study-rooms'); ?></h2>
             <p><?php esc_html_e('Add or rename categories such as meetings, sick time, comp time, and time off. Each category has its own calendar color.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-types-table">

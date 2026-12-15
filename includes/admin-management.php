@@ -753,7 +753,7 @@ function calsys_admin_event_calendar_page() {
         <h1><?php esc_html_e('Event calendar', 'community-calendar-study-rooms'); ?></h1>
         <p class="calsys-admin-intro"><?php esc_html_e('View published events here. Create or edit an event to reserve a room at the same time.', 'community-calendar-study-rooms'); ?></p>
         <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=calsys-events')); ?>"><?php esc_html_e('Create or manage events', 'community-calendar-study-rooms'); ?></a></p>
-        <?php echo calsys_event_calendar_view(array(), 'events', true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        <?php echo calsys_event_calendar_view(array(), 'events'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
     <?php
 }

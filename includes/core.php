@@ -1397,7 +1397,6 @@ function calsys_calendar_entry_color($calendar_type, $entry_type = '', $room_col
         return is_string($room_color) && sanitize_hex_color($room_color)
             ? sanitize_hex_color($room_color) : $settings['calendar_colors']['rooms'];
     }
-    // Public events use category colors; staff views can use room colors instead.
     if ($calendar_type === 'event') {
         if ($category_color && is_string($category_color) && sanitize_hex_color($category_color)) {
             return sanitize_hex_color($category_color);

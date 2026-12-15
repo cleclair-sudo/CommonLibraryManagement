@@ -104,7 +104,13 @@ if (($argv[1] ?? '') === 'reload') {
     exit(0);
 }
 
-$options = array('admin_email' => 'staff@example.org', 'calsys_settings' => array('calendar_display' => array('initial_month' => 'current')));
+$options = array(
+    'admin_email' => 'staff@example.org',
+    'calsys_settings' => array(
+        'calendar_display' => array('initial_month' => 'current'),
+        'calendar_colors' => array('events' => '#112233', 'rooms' => '#445566', 'staff' => '#778899'),
+    ),
+);
 $defaults = calsys_default_settings();
 expect($defaults['notifications']['email_event_registrant'] === 1, 'New settings must enable immediate registration confirmations by default');
 expect(calsys_get_settings()['notifications']['room_email_review_enabled'] === 1 &&
@@ -127,6 +133,7 @@ $_POST = array(
     'weekly_hours' => array_fill(0, 7, array('mode' => 'unrestricted', 'open' => '', 'close' => '')),
     'holiday_hours' => array(array('date' => '2026-12-25', 'mode' => 'open', 'open' => '10:00 AM', 'close' => '1:00 PM', 'annual' => '1')),
 );
+unset($_POST['calendar_colors']['events'], $_POST['calendar_colors']['rooms'], $_POST['calendar_colors']['staff']);
 $_POST['event_registration']['default_fields_present'] = '1';
 foreach ($defaults['staff_types'] as $key => $type) {
     $_POST['staff_types'][] = array('key' => $key, 'label' => $type['label'], 'color' => $type['color']);
@@ -154,6 +161,8 @@ $_POST['weekly_hours'][0] = array('mode' => 'closed', 'open' => '', 'close' => '
 expect(save_settings() === 'settings_saved', 'Valid opening hours must save');
 expect($nonce_action === 'calsys_save_settings', 'Settings save must check its nonce');
 $saved = $options['calsys_settings'];
+expect($saved['calendar_colors']['events'] === '#112233' && $saved['calendar_colors']['rooms'] === '#445566' &&
+    $saved['calendar_colors']['staff'] === '#778899', 'Saving settings must preserve hidden legacy entry colors');
 expect($saved['notifications']['email_event_registrant'] === 1 && $saved['notifications']['email_event_reminders'] === 1, 'Both event email settings must save when enabled');
 expect($saved['notifications']['room_request_recipients'] === array('one@example.org', 'two@example.org') &&
     $saved['notifications']['staff_email'] === 'staff@example.org', 'Room recipients must save separately and remove duplicates');
@@ -237,6 +246,9 @@ $_GET = array();
 ob_start();
 calsys_admin_settings_page();
 $html = ob_get_clean();
+expect(strpos($html, 'name="calendar_colors[events]"') === false &&
+    strpos($html, 'name="calendar_colors[rooms]"') === false &&
+    strpos($html, 'name="calendar_colors[staff]"') === false, 'Shared entry color controls must not be shown');
 expect(strpos($html, 'href="#calsys-settings-event-emails"') !== false &&
     strpos($html, 'id="calsys-settings-event-emails"') < strpos($html, 'id="calsys-settings-calendars"'), 'Event email settings must be easy to find at the top');
 expect(substr_count($html, 'name="notifications[email_event_registrant]"') === 1 &&

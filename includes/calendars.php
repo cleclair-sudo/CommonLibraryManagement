@@ -1049,7 +1049,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
 }
 
 /** Builds an events-only, rooms-only, or combined public calendar and its dialogs. */
-function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = 'combined', $staff_category_colors = false) {
+function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = 'combined') {
     global $wpdb;
     if (!in_array($calendar_mode, array('events', 'rooms', 'combined'), true)) {
         $calendar_mode = 'combined';
@@ -1094,13 +1094,12 @@ function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = '
         }
     }
     $calendar_entries = array_merge($events, $room_entries);
-    $staff_access = current_user_can('manage_calendar_system');
     foreach ($events as $event) {
         $categories = calsys_event_categories();
         $category_data = $categories[$event->category] ?? null;
         if (is_array($category_data)) {
             $event->category_label = $category_data['label'] ?? '';
-            $event->category_color = (!$staff_access || $staff_category_colors) ? ($category_data['color'] ?? '') : '';
+            $event->category_color = $category_data['color'] ?? '';
             $event->category_color_mode = $category_data['color_mode'] ?? 'background';
         } else {
             // Handle legacy string format

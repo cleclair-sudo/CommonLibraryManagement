@@ -674,24 +674,7 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card" id="calsys-settings-calendars">
             <h2><?php esc_html_e('Calendar colors', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('These colors mark calendar entries and make the three calendars easier to distinguish.', 'community-calendar-study-rooms'); ?></p>
-            <table class="form-table" role="presentation">
-                <tbody>
-                <?php
-                $calendar_labels = array(
-                    'events' => __('Event calendar entries', 'community-calendar-study-rooms'),
-                    'rooms' => __('Room booking entries', 'community-calendar-study-rooms'),
-                    'staff' => __('Default staff entry color', 'community-calendar-study-rooms'),
-                );
-                foreach ($calendar_labels as $key => $label) :
-                    ?>
-                    <tr>
-                        <th scope="row"><label for="calsys-color-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
-                        <td><input id="calsys-color-<?php echo esc_attr($key); ?>" class="calsys-color-picker" name="calendar_colors[<?php echo esc_attr($key); ?>]" type="text" value="<?php echo esc_attr($settings['calendar_colors'][$key]); ?>" data-default-color="<?php echo esc_attr(calsys_default_settings()['calendar_colors'][$key]); ?>"></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+            <p><?php esc_html_e('Set entry colors for each event category and staff booking type below, and for each room in room settings.', 'community-calendar-study-rooms'); ?></p>
 
             <h2><?php esc_html_e('Calendar button colors', 'community-calendar-study-rooms'); ?></h2>
             <p><?php esc_html_e('Choose readable text and background colors for calendar action buttons, including Add, Edit, Apply filters, and Print.', 'community-calendar-study-rooms'); ?></p>
@@ -1247,7 +1230,8 @@ function calsys_save_settings() {
     $colors = array();
     $current_colors = calsys_get_settings()['calendar_colors'];
     foreach ($defaults['calendar_colors'] as $key => $default_color) {
-        $posted_color = $posted_colors[$key] ?? ($default_color === '' ? $current_colors[$key] : '');
+        $keep_current = $default_color === '' || in_array($key, array('events', 'rooms', 'staff'), true);
+        $posted_color = $posted_colors[$key] ?? ($keep_current ? $current_colors[$key] : '');
         if ($default_color === '' && $posted_color === '') {
             $colors[$key] = '';
             continue;

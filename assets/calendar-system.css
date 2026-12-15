@@ -708,6 +708,10 @@
     padding: 0.15rem 0.25rem;
 }
 
+.calsys-calendar-entry.is-event {
+    border-left-color: var(--calsys-entry-color, var(--calsys-event));
+}
+
 .calsys-calendar-entry.is-room {
     border-left-color: var(--calsys-entry-color, var(--calsys-room));
 }
@@ -837,6 +841,19 @@
 .calsys-staff-details-list dd {
     margin: 0.1rem 0 0;
     white-space: pre-wrap;
+}
+
+.calsys-staff-details-actions {
+    padding: 0 1.5rem 1.5rem;
+}
+
+.calsys-modal .calsys-staff-details-actions button {
+    background: var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
+    border: 1px solid var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
+    border-radius: 0.4rem;
+    color: var(--calsys-form-button-text, #fff);
+    cursor: pointer;
+    padding: 0.65rem 1rem;
 }
 
 .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time {

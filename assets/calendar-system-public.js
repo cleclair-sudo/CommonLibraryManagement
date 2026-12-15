@@ -435,6 +435,14 @@
                 valueNode.textContent = value !== '' ? value : '\u2014';
             }
         });
+        var actions = dialog.querySelector('[data-calsys-details-actions]');
+        var editButton = dialog.querySelector('[data-calsys-edit-staff]');
+        if (actions && editButton) {
+            actions.hidden = button.dataset.editable !== '1';
+            ['entryId', 'staffInitials', 'title', 'notes', 'entryType', 'roomId', 'start', 'end', 'allDay'].forEach(function (key) {
+                editButton.dataset[key] = button.dataset[key] || '';
+            });
+        }
         openDialog(dialog);
     }
 
@@ -1076,6 +1084,7 @@
                 if (staffHeading) {
                     staffHeading.textContent = labels.editStaffTime || 'Edit staff time';
                 }
+                closeDialog(button.closest('.calsys-staff-details-dialog'));
                 openStaffDialog(widget);
             }
         } else if (button.hasAttribute('data-calsys-reset-event')) {

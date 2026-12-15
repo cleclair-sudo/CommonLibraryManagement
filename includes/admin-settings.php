@@ -48,8 +48,8 @@ function calsys_admin_enqueue($hook_suffix) {
         ));
         return;
     }
-    if (strpos($hook_suffix, 'calsys-staff-calendar') !== false || strpos($hook_suffix, 'calsys-rooms') !== false) {
-        if (strpos($hook_suffix, 'calsys-rooms') !== false && current_user_can('manage_calendar_system')) {
+    if (strpos($hook_suffix, 'calsys-staff-calendar') !== false || strpos($hook_suffix, 'calsys-rooms') !== false || strpos($hook_suffix, 'calsys-event-calendar') !== false) {
+        if ((strpos($hook_suffix, 'calsys-rooms') !== false || strpos($hook_suffix, 'calsys-event-calendar') !== false) && current_user_can('manage_calendar_system')) {
             wp_enqueue_media();
         }
         $style_path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-system.css';
@@ -80,6 +80,12 @@ function calsys_admin_enqueue($hook_suffix) {
             'confirmRoomBooking' => __('Confirm booking', 'community-calendar-study-rooms'),
             'requestRoom' => __('Request a study room', 'community-calendar-study-rooms'),
             'savePublicEvent' => __('Save public event', 'community-calendar-study-rooms'),
+            'registrationFieldTypes' => calsys_registration_field_types(),
+            'registrationFieldLabel' => __('Field label', 'community-calendar-study-rooms'),
+            'registrationFieldOptions' => __('Dropdown options (one per line)', 'community-calendar-study-rooms'),
+            'registrationFieldRequired' => __('Required', 'community-calendar-study-rooms'),
+            'registrationFieldRemove' => __('Remove field', 'community-calendar-study-rooms'),
+            'registrationFieldType' => __('Field type', 'community-calendar-study-rooms'),
             'chooseEventImage' => __('Choose event image', 'community-calendar-study-rooms'),
             'useEventImage' => __('Use this image', 'community-calendar-study-rooms'),
             'removeEventImage' => __('Remove image', 'community-calendar-study-rooms'),
@@ -144,8 +150,16 @@ function calsys_admin_menu() {
     );
     add_submenu_page(
         'calsys-home',
-        __('Rooms & Events', 'community-calendar-study-rooms'),
-        __('Rooms & Events', 'community-calendar-study-rooms'),
+        __('Event calendar', 'community-calendar-study-rooms'),
+        __('Event calendar', 'community-calendar-study-rooms'),
+        'manage_calendar_system',
+        'calsys-event-calendar',
+        'calsys_admin_event_calendar_page'
+    );
+    add_submenu_page(
+        'calsys-home',
+        __('Room calendar', 'community-calendar-study-rooms'),
+        __('Room calendar', 'community-calendar-study-rooms'),
         'manage_calendar_system',
         'calsys-rooms',
         'calsys_admin_rooms_page'
@@ -267,11 +281,12 @@ add_action('admin_menu', 'calsys_admin_menu');
 function calsys_dashboard_menu_items() {
     return array(
         'calsys-home' => __('Home', 'community-calendar-study-rooms'),
-        'calsys-rooms' => __('Rooms & Events', 'community-calendar-study-rooms'),
+        'calsys-event-calendar' => __('Event calendar', 'community-calendar-study-rooms'),
+        'calsys-rooms' => __('Room calendar', 'community-calendar-study-rooms'),
+        'calsys-staff-calendar' => __('Staff calendar', 'community-calendar-study-rooms'),
         'calsys-room-approvals' => __('Room Approvals', 'community-calendar-study-rooms'),
         'calsys-event-registrations' => __('Event Registrations', 'community-calendar-study-rooms'),
         'calsys-reports' => __('Reports', 'community-calendar-study-rooms'),
-        'calsys-staff-calendar' => __('Staff calendar', 'community-calendar-study-rooms'),
         'calsys-desk' => __('Desk schedule', 'community-calendar-study-rooms'),
         'calsys-personal' => __('Personal calendars', 'community-calendar-study-rooms'),
         'calsys-tasks' => __('My tasks', 'community-calendar-study-rooms'),
@@ -288,6 +303,7 @@ function calsys_dashboard_menu_preferences() {
     $saved = get_option('calsys_dashboard_menu', array());
     $order = array();
     $visible = array(
+        'calsys-event-calendar',
         'calsys-rooms',
         'calsys-room-approvals',
         'calsys-event-registrations',
@@ -309,6 +325,12 @@ function calsys_dashboard_menu_preferences() {
             $hidden = array_values(array_filter($saved['hidden'], function ($slug) use ($items) {
                 return is_string($slug) && isset($items[$slug]);
             }));
+        }
+    }
+    if (!in_array('calsys-event-calendar', $order, true)) {
+        $room_index = array_search('calsys-rooms', $order, true);
+        if ($room_index !== false) {
+            array_splice($order, $room_index, 0, array('calsys-event-calendar'));
         }
     }
     $order = array_merge($order, array_values(array_diff(array_keys($items), $order)));
@@ -740,7 +762,7 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card">
             <h2><?php esc_html_e('Event categories', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Choose the categories available for events. Categories already used by saved events cannot be removed.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Choose the categories available for events. Categories already used by saved events cannot be removed. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-categories-table">
                 <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
                 <tbody id="calsys-event-categories">
@@ -911,8 +933,24 @@ function calsys_admin_settings_page() {
                             <option value="<?php echo esc_attr($font_key); ?>" <?php selected($settings['calendar_display']['listing_font'], $font_key); ?>><?php echo esc_html($font[0]); ?></option>
                         <?php endforeach; ?>
                     </select><p class="description"><?php esc_html_e('Changes the font for entry titles, times, categories, and details inside the calendars. Available fonts depend on the visitor’s device.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><label for="calsys-text-size"><?php esc_html_e('Calendar and settings text size', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><select id="calsys-text-size" name="calendar_display[text_size]">
+                        <?php foreach (range(10, 20) as $size) : ?>
+                            <option value="<?php echo esc_attr($size); ?>" <?php selected($settings['calendar_display']['text_size'], $size); ?>><?php echo esc_html(sprintf(__('%d px', 'community-calendar-study-rooms'), $size)); ?></option>
+                        <?php endforeach; ?>
+                    </select><p class="description"><?php esc_html_e('Changes the text size in calendars, calendar forms, and CLM settings. The default is 14 px.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><label for="calsys-time-text-size"><?php esc_html_e('Calendar entry time text size', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><select id="calsys-time-text-size" name="calendar_display[time_text_size]">
+                        <option value="inherit" <?php selected($settings['calendar_display']['time_text_size'], 'inherit'); ?>><?php esc_html_e('Use calendar text size', 'community-calendar-study-rooms'); ?></option>
+                        <?php foreach (range(10, 20) as $size) : ?>
+                            <option value="<?php echo esc_attr($size); ?>" <?php selected($settings['calendar_display']['time_text_size'], $size); ?>><?php echo esc_html(sprintf(__('%d px', 'community-calendar-study-rooms'), $size)); ?></option>
+                        <?php endforeach; ?>
+                    </select><p class="description"><?php esc_html_e('Changes the size of the time shown on calendar entries without changing their titles.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_category_labels]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_category_labels']); ?>> <?php esc_html_e('Show event category labels', 'community-calendar-study-rooms'); ?></label></td></tr>
+                <tr><th scope="row"><?php esc_html_e('Staff entry details', 'community-calendar-study-rooms'); ?></th>
+                    <td><label><input name="calendar_display[show_staff_entry_types]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_staff_entry_types']); ?>> <?php esc_html_e('Show staff entry types on the calendar', 'community-calendar-study-rooms'); ?></label>
+                        <p class="description"><?php esc_html_e('Entry types remain visible in the details popup when hidden on the calendar. Off by default.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Calendar filters', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_filter_heading]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_filter_heading']); ?>> <?php esc_html_e('Show the “Filter by category” heading', 'community-calendar-study-rooms'); ?></label></td></tr>
             </tbody></table>
@@ -1010,10 +1048,10 @@ function calsys_admin_settings_page() {
             <h2><?php esc_html_e('Shortcodes', 'community-calendar-study-rooms'); ?></h2>
             <p><?php esc_html_e('Public event calendar subscription URL:', 'community-calendar-study-rooms'); ?> <a href="<?php echo esc_url(add_query_arg('calsys_ical', 'events', home_url('/'))); ?>"><?php echo esc_html(add_query_arg('calsys_ical', 'events', home_url('/'))); ?></a></p>
             <p class="description"><?php esc_html_e('Subscribe in a calendar app to receive published events. Room bookings, registrations, and staff entries are not included.', 'community-calendar-study-rooms'); ?></p>
-            <p><?php esc_html_e('Copy a shortcode to display a calendar, event cards, or job listings on a page. The room bookings calendar also includes upcoming published events. Visitors see public entries only; private staff bookings remain private.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Copy a shortcode to display a calendar, event cards, or job listings on a page. The room calendar is available only to staff; the combined calendar can show public room bookings to visitors.', 'community-calendar-study-rooms'); ?></p>
             <div class="calsys-shortcode-options">
                 <div><strong><?php esc_html_e('Events only', 'community-calendar-study-rooms'); ?></strong><code>[calendar_events]</code></div>
-                <div><strong><?php esc_html_e('Room bookings and events', 'community-calendar-study-rooms'); ?></strong><code>[calendar_rooms]</code></div>
+                <div><strong><?php esc_html_e('Room calendar (staff only)', 'community-calendar-study-rooms'); ?></strong><code>[calendar_rooms]</code></div>
                 <div><strong><?php esc_html_e('Events and room bookings', 'community-calendar-study-rooms'); ?></strong><code>[calendar_combined]</code></div>
                 <div><strong><?php esc_html_e('Upcoming event cards', 'community-calendar-study-rooms'); ?></strong><code>[calendar_upcoming_events]</code><span class="description"><?php esc_html_e('Use count="4" or count="5" for more cards.', 'community-calendar-study-rooms'); ?></span></div>
                 <div><strong><?php esc_html_e('Career listings', 'community-calendar-study-rooms'); ?></strong><code>[calsys_careers]</code></div>
@@ -1140,12 +1178,16 @@ function calsys_settings_categories($posted_categories) {
             return false;
         }
         $label = sanitize_text_field($row['label']);
-        $color = isset($row['color']) ? sanitize_hex_color($row['color']) : '#1d5f8a';
+        $raw_color = array_key_exists('color', $row) ? $row['color'] : '#1d5f8a';
+        if (!is_string($raw_color)) {
+            return false;
+        }
+        $color = sanitize_hex_color($raw_color);
         $key = sanitize_key($row['key']);
         if ($key === '') {
             $key = substr(sanitize_key(str_replace('-', '_', sanitize_title($label))), 0, 40);
         }
-        if ($label === '' || strlen($label) > 60 || $key === '') {
+        if ($label === '' || strlen($label) > 60 || !$color || $key === '') {
             return false;
         }
         $base_key = $key;
@@ -1318,7 +1360,7 @@ function calsys_save_settings() {
     if (strlen($combined_title) > 200) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
-    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_filter_heading') as $display_key) {
+    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_staff_entry_types', 'show_filter_heading') as $display_key) {
         if (isset($posted_display[$display_key]) && !is_scalar($posted_display[$display_key])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
         }
@@ -1335,6 +1377,14 @@ function calsys_save_settings() {
     $listing_font = $posted_display['listing_font'] ?? $old_settings['calendar_display']['listing_font'];
     $listing_fonts = calsys_calendar_listing_fonts();
     if (!is_string($listing_font) || !isset($listing_fonts[$listing_font])) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
+    $text_size = $posted_display['text_size'] ?? $old_settings['calendar_display']['text_size'];
+    if (!calsys_valid_calendar_text_size($text_size)) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
+    $time_text_size = $posted_display['time_text_size'] ?? $old_settings['calendar_display']['time_text_size'];
+    if ($time_text_size !== 'inherit' && !calsys_valid_calendar_text_size($time_text_size)) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
 
@@ -1453,9 +1503,12 @@ function calsys_save_settings() {
             'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
             'initial_month' => $initial_month,
             'listing_font' => $listing_font,
+            'text_size' => (int) $text_size,
+            'time_text_size' => $time_text_size === 'inherit' ? 'inherit' : (int) $time_text_size,
             'combined_title' => $combined_title,
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,
+            'show_staff_entry_types' => isset($posted_display['show_staff_entry_types']) ? 1 : 0,
             'show_filter_heading' => isset($posted_display['show_filter_heading']) ? 1 : 0,
         ),
         'room_requests' => $room_messages,

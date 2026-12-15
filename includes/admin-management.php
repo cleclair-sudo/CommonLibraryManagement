@@ -112,7 +112,7 @@ function calsys_dashboard_feed($bookings, $events, $staff) {
             'title' => $event->title,
             'detail' => mysql2date(get_option('date_format') . ' g:i A', $event->starts_at),
             'status' => '',
-            'url' => admin_url('admin.php?page=calsys-rooms'),
+            'url' => admin_url('admin.php?page=calsys-event-calendar'),
         );
     }
     $staff_types = calsys_staff_types();
@@ -194,7 +194,7 @@ function calsys_admin_home_page() {
         <p class="calsys-admin-intro"><?php esc_html_e('A quick overview of upcoming calendar activity and room requests.', 'community-calendar-study-rooms'); ?></p>
 
         <div class="calsys-admin-stats" aria-label="<?php esc_attr_e('Calendar overview', 'community-calendar-study-rooms'); ?>">
-            <a class="calsys-admin-stat" href="<?php echo esc_url($calendar_url . 'calsys-rooms'); ?>">
+            <a class="calsys-admin-stat" href="<?php echo esc_url($calendar_url . 'calsys-event-calendar'); ?>">
                 <span class="calsys-admin-stat-label"><?php esc_html_e('Upcoming events', 'community-calendar-study-rooms'); ?></span>
                 <strong><?php echo esc_html(number_format_i18n($data['events_count'])); ?></strong>
                 <span><?php esc_html_e('Published events', 'community-calendar-study-rooms'); ?></span>
@@ -445,7 +445,9 @@ function calsys_admin_events_page() {
                 </select></p>
             <p><label for="calsys-event-category"><?php esc_html_e('Category', 'community-calendar-study-rooms'); ?></label><br>
                 <select id="calsys-event-category" name="category">
-                    <?php foreach ($categories as $key => $label) : ?>
+                    <?php foreach ($categories as $key => $category_data) :
+                        $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
+                        ?>
                         <option value="<?php echo esc_attr($key); ?>" <?php selected($editing ? $editing->category : 'adult', $key); ?>><?php echo esc_html($label); ?></option>
                     <?php endforeach; ?>
                 </select></p>
@@ -739,6 +741,18 @@ function calsys_delete_room() {
 }
 add_action('admin_post_calsys_delete_room', 'calsys_delete_room');
 
+function calsys_admin_event_calendar_page() {
+    calsys_require_staff();
+    ?>
+    <div class="wrap calsys-admin-page calsys-admin-event-calendar">
+        <h1><?php esc_html_e('Event calendar', 'community-calendar-study-rooms'); ?></h1>
+        <p class="calsys-admin-intro"><?php esc_html_e('View published events here. Create or edit an event to reserve a room at the same time.', 'community-calendar-study-rooms'); ?></p>
+        <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=calsys-events')); ?>"><?php esc_html_e('Create or manage events', 'community-calendar-study-rooms'); ?></a></p>
+        <?php echo calsys_event_calendar_view(array(), 'events', true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+    </div>
+    <?php
+}
+
 function calsys_admin_rooms_page() {
     global $wpdb;
     calsys_require_staff();
@@ -748,40 +762,8 @@ function calsys_admin_rooms_page() {
     $month = calsys_calendar_month();
     $grid_start = $month->modify('-' . (((int) $month->format('w') - calsys_week_start_day() + 7) % 7) . ' days');
     $grid_end = $grid_start->modify('+42 days');
-    $room_calendar_entries = calsys_room_calendar_entries($grid_start, $grid_end);
+    $room_calendar_entries = calsys_room_calendar_entries($grid_start, $grid_end, true);
     $room_calendar_load_failed = $room_calendar_entries === false;
-    $room_calendar_events = $wpdb->get_results($wpdb->prepare(
-        "SELECT e.id, e.title, e.description, e.image_id, e.starts_at, e.ends_at, e.capacity, e.status, e.category, e.registration_fields,
-        e.registration_enabled, e.registration_recipients, e.show_registration_counts, e.recurrence_group, e.staff_initials, e.series_id, e.register_all_recurrences,
-        (SELECT b.room_id FROM " . calsys_table('bookings') . " b WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1) AS room_id,
-        0 AS all_day, 'event' AS calendar_type,
-        (SELECT COUNT(*) FROM " . calsys_table('registrations') . " r WHERE r.event_id = e.id) AS registration_count
-        FROM " . calsys_table('events') . " e
-        WHERE e.status = %s AND e.starts_at < %s AND e.ends_at >= %s " . calsys_event_category_sql() . calsys_event_group_filter_sql() . "
-        ORDER BY e.starts_at ASC",
-        'published',
-        $grid_end->format('Y-m-d H:i:s'),
-        $grid_start->format('Y-m-d H:i:s')
-    ));
-    if (is_array($room_calendar_events)) {
-        $categories = calsys_event_categories();
-        foreach ($room_calendar_events as $event) {
-            $event->category_label = '';
-            $category_data = $categories[$event->category] ?? null;
-            if (is_array($category_data)) {
-                $event->category_label = $category_data['label'] ?? '';
-            } elseif (is_string($category_data)) {
-                $event->category_label = $category_data;
-            }
-            $event->calendar_detail = calsys_show_public_registration_counts($event)
-                ? sprintf(
-                    _n('%d registered', '%d registered', (int) $event->registration_count, 'community-calendar-study-rooms'),
-                    (int) $event->registration_count
-                )
-                : '';
-        }
-        $room_calendar_entries = array_merge($room_calendar_entries ?: array(), $room_calendar_events);
-    }
     $rooms = $wpdb->get_results("SELECT * FROM $rooms_table ORDER BY name ASC");
     $bookings = $wpdb->get_results($wpdb->prepare(
         "SELECT b.*, r.name AS room_name FROM " . calsys_table('bookings') . " b
@@ -796,7 +778,7 @@ function calsys_admin_rooms_page() {
         'approved',
         current_time('Y-m-d')
     ));
-    if (!is_array($rooms) || !is_array($bookings) || !is_array($room_calendar_events) || $room_calendar_load_failed ||
+    if (!is_array($rooms) || !is_array($bookings) || $room_calendar_load_failed ||
         $active_room_count === false || $pending_booking_count === false || $upcoming_booking_count === false) {
         error_log('CommonCalendar: unable to load room management data: ' . $wpdb->last_error);
         echo '<div class="wrap"><h1>' . esc_html__('Rooms', 'community-calendar-study-rooms') . '</h1><div class="notice notice-error"><p>' .
@@ -809,7 +791,7 @@ function calsys_admin_rooms_page() {
     $upcoming_booking_count = (int) $upcoming_booking_count;
     ?>
     <div class="wrap calsys-admin-page calsys-admin-rooms">
-        <h1><?php esc_html_e('Rooms & Events', 'community-calendar-study-rooms'); ?></h1>
+        <h1><?php esc_html_e('Room calendar', 'community-calendar-study-rooms'); ?></h1>
         <p class="calsys-admin-intro"><?php esc_html_e('Manage room availability, review requests, and create reservations for patrons.', 'community-calendar-study-rooms'); ?></p>
         <div class="calsys-admin-stats">
             <div class="calsys-admin-stat"><span class="calsys-admin-stat-label"><?php esc_html_e('Available rooms', 'community-calendar-study-rooms'); ?></span><strong><?php echo esc_html(number_format_i18n($active_room_count)); ?></strong></div>
@@ -820,15 +802,13 @@ function calsys_admin_rooms_page() {
         <section class="calsys-admin-card calsys-admin-calendar-card">
             <div class="calsys-admin-card-heading">
                 <div><h2><?php esc_html_e('Room booking calendar', 'community-calendar-study-rooms'); ?></h2>
-                    <p><?php esc_html_e('Review room bookings alongside upcoming events, or select a day to add a booking.', 'community-calendar-study-rooms'); ?></p></div>
+                    <p><?php esc_html_e('Review room bookings, including rooms reserved for events, or select a day to add a booking.', 'community-calendar-study-rooms'); ?></p></div>
             </div>
             <div class="calsys-calendar-widget calsys-calendar-widget-rooms">
                 <?php if (isset($_GET['calsys_notice']) && in_array(wp_unslash($_GET['calsys_notice']), array('registration_results', 'registration_results_unavailable', 'registration_complete', 'registration_email_failed', 'invalid_registration', 'already_registered', 'event_full', 'registration_disabled', 'registration_closed', 'waitlist_joined', 'waitlist_joined_email_failed'), true)) : ?>
                     <?php echo calsys_public_notice(); ?>
                 <?php endif; ?>
-                <?php echo calsys_render_calendar(__('Room bookings and upcoming events', 'community-calendar-study-rooms'), $room_calendar_entries, $month, 'combined'); ?>
-                <?php echo calsys_render_event_registration_forms($room_calendar_events); ?>
-                <?php echo calsys_front_event_form(); ?>
+                <?php echo calsys_render_calendar(__('Room bookings', 'community-calendar-study-rooms'), $room_calendar_entries, $month, 'rooms'); ?>
                 <?php echo calsys_front_room_form(); ?>
             </div>
         </section>

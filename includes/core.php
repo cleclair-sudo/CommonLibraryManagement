@@ -393,6 +393,11 @@ function calsys_calendar_listing_fonts() {
     );
 }
 
+function calsys_valid_calendar_text_size($size) {
+    return (is_int($size) || (is_string($size) && ctype_digit($size))) &&
+        (int) $size >= 10 && (int) $size <= 20;
+}
+
 function calsys_enqueue_typography() {
     $path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-typography.css';
     wp_enqueue_style(
@@ -401,8 +406,19 @@ function calsys_enqueue_typography() {
         array(),
         file_exists($path) ? (string) filemtime($path) : CALSYS_VERSION
     );
+    $display = calsys_get_settings()['calendar_display'];
     $fonts = calsys_calendar_listing_fonts();
-    $font = calsys_get_settings()['calendar_display']['listing_font'];
+    $font = $display['listing_font'];
+    $size_selectors = array(
+        '.calsys-admin-settings',
+        '.calsys-calendar-widget',
+        '.calsys-events',
+        '.calsys-modal',
+        '.calsys-room-request',
+    );
+    wp_add_inline_style('calsys-typography', '@media screen {' . implode(',', $size_selectors) . '{--calsys-text-size:' . $display['text_size'] . 'px;}}');
+    $time_size = $display['time_text_size'] === 'inherit' ? $display['text_size'] : $display['time_text_size'];
+    wp_add_inline_style('calsys-typography', '@media screen {' . implode(',', $size_selectors) . '{--calsys-time-text-size:' . $time_size . 'px;}}');
     $selectors = array(
         '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time',
         '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-title',
@@ -838,9 +854,12 @@ function calsys_default_settings() {
             'week_start_day' => 'site',
             'initial_month' => 'current',
             'listing_font' => 'system',
+            'text_size' => 14,
+            'time_text_size' => 'inherit',
             'combined_title' => '',
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
+            'show_staff_entry_types' => 0,
             'show_filter_heading' => 0,
         ),
         'room_requests' => array(
@@ -943,15 +962,27 @@ function calsys_get_settings() {
     }
     if (isset($saved['event_categories']) && is_array($saved['event_categories'])) {
         $settings['event_categories'] = array();
-        foreach ($saved['event_categories'] as $key => $label) {
+        foreach ($saved['event_categories'] as $key => $category) {
             $key = sanitize_key($key);
-            if (!is_string($label)) {
+            $raw_label = is_array($category) ? ($category['label'] ?? '') : $category;
+            if (!is_string($raw_label)) {
                 continue;
             }
-            $label = sanitize_text_field($label);
-            if ($key !== '' && $label !== '' && strlen($label) <= 60) {
-                $settings['event_categories'][$key] = $label;
+            $label = sanitize_text_field($raw_label);
+            if ($key === '' || $label === '' || strlen($label) > 60) {
+                continue;
             }
+            if (!is_array($category)) {
+                $settings['event_categories'][$key] = $label;
+                continue;
+            }
+            $raw_color = $category['color'] ?? '';
+            $color = is_string($raw_color) ? sanitize_hex_color($raw_color) : false;
+            if (!$color) {
+                error_log('CommonCalendar: invalid saved event category color.');
+                $color = $settings['calendar_colors']['events'];
+            }
+            $settings['event_categories'][$key] = array('label' => $label, 'color' => $color);
         }
         if (!$settings['event_categories']) {
             $settings['event_categories'] = $defaults['event_categories'];
@@ -1032,14 +1063,27 @@ function calsys_get_settings() {
         error_log('CommonCalendar: invalid saved calendar listing font.');
         $listing_font = $defaults['calendar_display']['listing_font'];
     }
+    $text_size = $display['text_size'] ?? $defaults['calendar_display']['text_size'];
+    if (!calsys_valid_calendar_text_size($text_size)) {
+        error_log('CommonCalendar: invalid saved calendar text size.');
+        $text_size = $defaults['calendar_display']['text_size'];
+    }
+    $time_text_size = $display['time_text_size'] ?? $defaults['calendar_display']['time_text_size'];
+    if ($time_text_size !== 'inherit' && !calsys_valid_calendar_text_size($time_text_size)) {
+        error_log('CommonCalendar: invalid saved calendar time text size.');
+        $time_text_size = $defaults['calendar_display']['time_text_size'];
+    }
     $settings['calendar_display'] = array(
         'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
         'initial_month' => in_array($display['initial_month'] ?? '', array('current', 'next'), true)
             ? $display['initial_month'] : $defaults['calendar_display']['initial_month'],
         'listing_font' => $listing_font,
+        'text_size' => (int) $text_size,
+        'time_text_size' => $time_text_size === 'inherit' ? 'inherit' : (int) $time_text_size,
         'combined_title' => calsys_registration_setting_text($display, 'combined_title', '', 200),
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],
+        'show_staff_entry_types' => isset($display['show_staff_entry_types']) ? (int) (bool) $display['show_staff_entry_types'] : $defaults['calendar_display']['show_staff_entry_types'],
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],
     );
 

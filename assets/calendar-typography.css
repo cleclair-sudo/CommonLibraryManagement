@@ -35,32 +35,48 @@
     }
 
     .calsys-admin-page :is(.calsys-admin-stat > span:last-child, .calsys-admin-activity-list li > span:last-child, .calsys-admin-feed-kind, .calsys-admin-status),
-    .calsys-calendar .calsys-calendar-entry-category,
     .calsys-chat .calsys-chat-message header span {
         font-size: 14px;
     }
 
+    .calsys-calendar .calsys-calendar-entry-category {
+        font-size: var(--calsys-text-size, 14px);
+    }
+
+    .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time {
+        font-size: var(--calsys-time-text-size, inherit);
+    }
+
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) {
-        font-size: 14px;
+        font-size: var(--calsys-text-size, 14px);
     }
 
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) :is(p, li, dt, dd, th, td, label, legend, button, input, select, textarea, summary) {
-        font-size: 14px;
+        font-size: var(--calsys-text-size, 14px);
+    }
+
+    .calsys-admin-settings .calsys-admin-intro,
+    .calsys-admin-settings .calsys-shortcode-options code {
+        font-size: var(--calsys-text-size, 14px);
     }
 
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) h1 {
-        font-size: 26px;
+        font-size: calc(var(--calsys-text-size, 14px) + 12px);
     }
 
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) h2 {
-        font-size: 20px;
+        font-size: calc(var(--calsys-text-size, 14px) + 6px);
+    }
+
+    .calsys-admin-settings .calsys-settings-accordion > summary h2 {
+        font-size: calc(var(--calsys-text-size, 14px) + 3px);
     }
 
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) h3 {
-        font-size: 18px;
+        font-size: calc(var(--calsys-text-size, 14px) + 4px);
     }
 
     :is(body .calsys-admin-settings, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request) :is(h4, h5, h6) {
-        font-size: 16px;
+        font-size: calc(var(--calsys-text-size, 14px) + 2px);
     }
 }

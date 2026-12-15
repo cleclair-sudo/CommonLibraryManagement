@@ -1419,6 +1419,7 @@
     border: 1px solid var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
     border-radius: 0.4rem;
     color: var(--calsys-form-button-text, #fff);
+    padding: 0.65rem 1rem;
 }
 
 .calsys-modal .calsys-form button.calsys-button-secondary {

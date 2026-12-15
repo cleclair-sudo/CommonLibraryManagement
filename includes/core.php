@@ -382,6 +382,17 @@ function calsys_enqueue_styles() {
 }
 add_action('wp_enqueue_scripts', 'calsys_enqueue_styles');
 
+function calsys_calendar_listing_fonts() {
+    return array(
+        'system' => array(__('System default', 'community-calendar-study-rooms'), 'system-ui, -apple-system, "Segoe UI", sans-serif'),
+        'arial' => array('Arial', 'Arial, sans-serif'),
+        'verdana' => array('Verdana', 'Verdana, sans-serif'),
+        'trebuchet' => array('Trebuchet MS', '"Trebuchet MS", sans-serif'),
+        'georgia' => array('Georgia', 'Georgia, serif'),
+        'times' => array('Times New Roman', '"Times New Roman", serif'),
+    );
+}
+
 function calsys_enqueue_typography() {
     $path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-typography.css';
     wp_enqueue_style(
@@ -390,6 +401,15 @@ function calsys_enqueue_typography() {
         array(),
         file_exists($path) ? (string) filemtime($path) : CALSYS_VERSION
     );
+    $fonts = calsys_calendar_listing_fonts();
+    $font = calsys_get_settings()['calendar_display']['listing_font'];
+    $selectors = array(
+        '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time',
+        '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-title',
+        '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-detail',
+        '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-category',
+    );
+    wp_add_inline_style('calsys-typography', '@media screen {' . implode(',', $selectors) . '{font-family:' . $fonts[$font][1] . ';}}');
 }
 add_action('wp_enqueue_scripts', 'calsys_enqueue_typography', 99);
 
@@ -817,6 +837,7 @@ function calsys_default_settings() {
         'calendar_display' => array(
             'week_start_day' => 'site',
             'initial_month' => 'current',
+            'listing_font' => 'system',
             'combined_title' => '',
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
@@ -1005,10 +1026,17 @@ function calsys_get_settings() {
     if ($week_start_day !== 'site' && (!is_numeric($week_start_day) || (int) $week_start_day < 0 || (int) $week_start_day > 6)) {
         $week_start_day = 'site';
     }
+    $listing_font = $display['listing_font'] ?? $defaults['calendar_display']['listing_font'];
+    $listing_fonts = calsys_calendar_listing_fonts();
+    if (!is_string($listing_font) || !isset($listing_fonts[$listing_font])) {
+        error_log('CommonCalendar: invalid saved calendar listing font.');
+        $listing_font = $defaults['calendar_display']['listing_font'];
+    }
     $settings['calendar_display'] = array(
         'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
         'initial_month' => in_array($display['initial_month'] ?? '', array('current', 'next'), true)
             ? $display['initial_month'] : $defaults['calendar_display']['initial_month'],
+        'listing_font' => $listing_font,
         'combined_title' => calsys_registration_setting_text($display, 'combined_title', '', 200),
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],

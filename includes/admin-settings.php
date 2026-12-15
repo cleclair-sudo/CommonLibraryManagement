@@ -905,6 +905,12 @@ function calsys_admin_settings_page() {
                         <option value="current" <?php selected($settings['calendar_display']['initial_month'], 'current'); ?>><?php esc_html_e('Current month', 'community-calendar-study-rooms'); ?></option>
                         <option value="next" <?php selected($settings['calendar_display']['initial_month'], 'next'); ?>><?php esc_html_e('Next month', 'community-calendar-study-rooms'); ?></option>
                     </select></td></tr>
+                <tr><th scope="row"><label for="calsys-listing-font"><?php esc_html_e('Calendar listing font', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><select id="calsys-listing-font" name="calendar_display[listing_font]">
+                        <?php foreach (calsys_calendar_listing_fonts() as $font_key => $font) : ?>
+                            <option value="<?php echo esc_attr($font_key); ?>" <?php selected($settings['calendar_display']['listing_font'], $font_key); ?>><?php echo esc_html($font[0]); ?></option>
+                        <?php endforeach; ?>
+                    </select><p class="description"><?php esc_html_e('Changes the font for entry titles, times, categories, and details inside the calendars. Available fonts depend on the visitor’s device.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_category_labels]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_category_labels']); ?>> <?php esc_html_e('Show event category labels', 'community-calendar-study-rooms'); ?></label></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Calendar filters', 'community-calendar-study-rooms'); ?></th>
@@ -1326,6 +1332,11 @@ function calsys_save_settings() {
     if (!in_array($initial_month, array('current', 'next'), true)) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
+    $listing_font = $posted_display['listing_font'] ?? $old_settings['calendar_display']['listing_font'];
+    $listing_fonts = calsys_calendar_listing_fonts();
+    if (!is_string($listing_font) || !isset($listing_fonts[$listing_font])) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
 
     $posted_notifications = isset($_POST['notifications']) && is_array($_POST['notifications'])
         ? wp_unslash($_POST['notifications'])
@@ -1441,6 +1452,7 @@ function calsys_save_settings() {
         'calendar_display' => array(
             'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
             'initial_month' => $initial_month,
+            'listing_font' => $listing_font,
             'combined_title' => $combined_title,
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,

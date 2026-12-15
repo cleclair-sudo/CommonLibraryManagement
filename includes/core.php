@@ -819,11 +819,11 @@ function calsys_default_settings() {
             'form_button_background' => '',
         ),
         'staff_types' => array(
-            'meeting' => array('label' => __('Meeting', 'community-calendar-study-rooms'), 'color' => '#59458d'),
-            'sick_time' => array('label' => __('Sick time', 'community-calendar-study-rooms'), 'color' => '#9c3434'),
-            'comp_time' => array('label' => __('Comp time', 'community-calendar-study-rooms'), 'color' => '#287a58'),
-            'time_off' => array('label' => __('Time off', 'community-calendar-study-rooms'), 'color' => '#a14d68'),
-            'other' => array('label' => __('Other', 'community-calendar-study-rooms'), 'color' => '#59458d'),
+            'meeting' => array('label' => __('Meeting', 'community-calendar-study-rooms'), 'color' => '#59458d', 'color_mode' => 'background'),
+            'sick_time' => array('label' => __('Sick time', 'community-calendar-study-rooms'), 'color' => '#9c3434', 'color_mode' => 'background'),
+            'comp_time' => array('label' => __('Comp time', 'community-calendar-study-rooms'), 'color' => '#287a58', 'color_mode' => 'background'),
+            'time_off' => array('label' => __('Time off', 'community-calendar-study-rooms'), 'color' => '#a14d68', 'color_mode' => 'background'),
+            'other' => array('label' => __('Other', 'community-calendar-study-rooms'), 'color' => '#59458d', 'color_mode' => 'background'),
         ),
         'event_categories' => array(
             'teen' => array('label' => __('Teen', 'community-calendar-study-rooms'), 'color' => '#6366f1'),
@@ -963,7 +963,12 @@ function calsys_get_settings() {
             $label = sanitize_text_field($raw_label);
             $color = sanitize_hex_color($raw_color);
             if ($label !== '' && $color) {
-                $settings['staff_types'][$key] = array('label' => $label, 'color' => $color);
+                $mode = $type['color_mode'] ?? 'background';
+                if (!in_array($mode, array('background', 'text'), true)) {
+                    error_log('CommonCalendar: invalid saved staff type color mode.');
+                    $mode = 'background';
+                }
+                $settings['staff_types'][$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
             }
         }
         if (!$settings['staff_types']) {

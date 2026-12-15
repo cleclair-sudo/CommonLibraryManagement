@@ -559,6 +559,13 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                     $detail = $event->calendar_detail ?? '';
                                     $entry_color = calsys_calendar_entry_color($event->calendar_type ?? 'event', $event->entry_type ?? '', $event->room_color ?? '', $event->category_color ?? '');
                                     $entry_text_color = calsys_calendar_entry_text_color($entry_color);
+                                    $entry_background = $entry_color;
+                                    $type = $event->entry_type ?? '';
+                                    if (in_array($event->calendar_type ?? '', array('staff', 'sync'), true) &&
+                                        ($settings['staff_types'][$type]['color_mode'] ?? 'background') === 'text') {
+                                        $entry_background = $entry_text_color;
+                                        $entry_text_color = $entry_color;
+                                    }
                                     $staff_details = null;
                                     if ($calendar_type === 'staff' && $staff_access && ($event->calendar_type ?? '') === 'staff') {
                                         $date_format = get_option('date_format');
@@ -581,7 +588,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                         );
                                     }
                                     ?>
-                                    <li class="calsys-calendar-entry is-<?php echo esc_attr($event_type); ?>" style="<?php echo esc_attr('--calsys-entry-color: ' . $entry_color . '; --calsys-entry-text: ' . $entry_text_color); ?>">
+                                    <li class="calsys-calendar-entry is-<?php echo esc_attr($event_type); ?>" style="<?php echo esc_attr('--calsys-entry-color: ' . $entry_color . '; --calsys-entry-background: ' . $entry_background . '; --calsys-entry-text: ' . $entry_text_color); ?>">
                                         <?php if ($staff_details) : ?>
                                             <button class="calsys-staff-details-link" type="button" data-calsys-staff-details
                                                 <?php if (empty($event->is_personal)) : ?>

@@ -153,7 +153,7 @@ function calsys_import_staff_types($labels) {
             $tail = '_' . $suffix++;
             $key = substr($base, 0, 20 - strlen($tail)) . $tail;
         }
-        $types[$key] = array('label' => $label, 'color' => $current['calendar_colors']['staff']);
+        $types[$key] = array('label' => $label, 'color' => $current['calendar_colors']['staff'], 'color_mode' => 'background');
     }
     if (count($types) > 50) {
         return calsys_import_error(__('The import would exceed the limit of 50 staff types.', 'community-calendar-study-rooms'));

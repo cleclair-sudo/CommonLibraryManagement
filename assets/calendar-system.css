@@ -711,7 +711,7 @@
 
 .calsys-calendar .calsys-calendar-entry {
     border-left: 3px solid var(--calsys-event);
-    background: var(--calsys-entry-color, var(--calsys-event));
+    background: var(--calsys-entry-background, var(--calsys-entry-color, var(--calsys-event)));
     border-radius: 0.15rem;
     color: var(--calsys-entry-text, #fff);
     font-size: 0.82rem;
@@ -733,7 +733,8 @@
     border-left-color: var(--calsys-entry-color, var(--calsys-staff));
 }
 
-.calsys-calendar-entry[class*="is-staff-"] {
+.calsys-calendar-entry[class*="is-staff-"],
+.calsys-calendar-entry[class*="is-sync-"] {
     border-left-color: var(--calsys-entry-color, var(--calsys-staff));
 }
 

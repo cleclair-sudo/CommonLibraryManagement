@@ -741,9 +741,9 @@ function calsys_admin_settings_page() {
             </table>
 
             <h2><?php esc_html_e('Staff booking types', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Add or rename categories such as meetings, sick time, comp time, and time off. Each category has its own calendar color.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Add or rename categories such as meetings, sick time, comp time, and time off. Choose whether each color applies to the entry background or text. The other color is chosen automatically for contrast.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-types-table">
-                <thead><tr><th><?php esc_html_e('Type', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Calendar color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
+                <thead><tr><th><?php esc_html_e('Type', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Calendar color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
                 <tbody id="calsys-staff-types">
                 <?php $index = 0; foreach ($settings['staff_types'] as $key => $type) : ?>
                     <tr class="calsys-type-row">
@@ -752,6 +752,10 @@ function calsys_admin_settings_page() {
                             <input class="regular-text" name="staff_types[<?php echo esc_attr($index); ?>][label]" type="text" maxlength="60" required value="<?php echo esc_attr($type['label']); ?>" aria-label="<?php esc_attr_e('Booking type name', 'community-calendar-study-rooms'); ?>">
                         </td>
                         <td><input class="calsys-color-picker" name="staff_types[<?php echo esc_attr($index); ?>][color]" type="text" value="<?php echo esc_attr($type['color']); ?>" data-default-color="#59458d" aria-label="<?php esc_attr_e('Booking type color', 'community-calendar-study-rooms'); ?>"></td>
+                        <td><select name="staff_types[<?php echo esc_attr($index); ?>][color_mode]" aria-label="<?php esc_attr_e('Apply booking type color to', 'community-calendar-study-rooms'); ?>">
+                            <option value="background" <?php selected($type['color_mode'], 'background'); ?>><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
+                            <option value="text" <?php selected($type['color_mode'], 'text'); ?>><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
+                        </select></td>
                         <td><code><?php echo esc_html($key); ?></code></td>
                         <td><button class="button calsys-remove-type" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
                     </tr>
@@ -1096,6 +1100,10 @@ function calsys_admin_settings_page() {
                     <input class="regular-text" name="staff_types[<%= data.index %>][label]" type="text" maxlength="60" required value="" aria-label="<?php esc_attr_e('Booking type name', 'community-calendar-study-rooms'); ?>">
                 </td>
                 <td><input class="calsys-color-picker" name="staff_types[<%= data.index %>][color]" type="text" value="#59458d" data-default-color="#59458d" aria-label="<?php esc_attr_e('Booking type color', 'community-calendar-study-rooms'); ?>"></td>
+                <td><select name="staff_types[<%= data.index %>][color_mode]" aria-label="<?php esc_attr_e('Apply booking type color to', 'community-calendar-study-rooms'); ?>">
+                    <option value="background"><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
+                    <option value="text"><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
+                </select></td>
                 <td><?php esc_html_e('Created when saved', 'community-calendar-study-rooms'); ?></td>
                 <td><button class="button calsys-remove-type" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
             </tr>
@@ -1134,7 +1142,7 @@ function calsys_room_request_messages($posted) {
     return $messages;
 }
 
-function calsys_settings_staff_types($posted_types) {
+function calsys_settings_staff_types($posted_types, $old_types = array()) {
     if (count($posted_types) > 50) {
         return false;
     }
@@ -1161,6 +1169,10 @@ function calsys_settings_staff_types($posted_types) {
         if (strlen($key) > 20) {
             return false;
         }
+        $mode = $row['color_mode'] ?? ($old_types[$key]['color_mode'] ?? 'background');
+        if (!in_array($mode, array('background', 'text'), true)) {
+            return false;
+        }
         $base_key = $key;
         $suffix = 2;
         while (isset($types[$key])) {
@@ -1168,7 +1180,7 @@ function calsys_settings_staff_types($posted_types) {
             $key = substr($base_key, 0, 20 - strlen($suffix_text)) . $suffix_text;
             $suffix++;
         }
-        $types[$key] = array('label' => $label, 'color' => $color);
+        $types[$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
     }
 
     return $types ?: false;
@@ -1234,7 +1246,7 @@ function calsys_save_settings() {
     $posted_types = isset($_POST['staff_types']) && is_array($_POST['staff_types'])
         ? wp_unslash($_POST['staff_types'])
         : array();
-    $types = calsys_settings_staff_types($posted_types);
+    $types = calsys_settings_staff_types($posted_types, calsys_get_settings()['staff_types']);
     if ($types === false) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }

@@ -628,8 +628,34 @@ function calsys_import_ajax() {
         }
         $table = calsys_table($name);
         $status = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE Name = %s', $table), ARRAY_A);
-        if (!$status || strcasecmp($status['Engine'] ?? '', 'InnoDB') !== 0) {
-            $error = calsys_import_error(__('Calendar import requires transactional InnoDB tables.', 'community-calendar-study-rooms'));
+        if ($wpdb->last_error) {
+            $error = calsys_import_error(sprintf(
+                __('Could not inspect database table %s. Check the site error log or ask your host about database permissions.', 'community-calendar-study-rooms'),
+                $table
+            ));
+            break;
+        }
+        if (!$status) {
+            $error = calsys_import_error(sprintf(
+                __('Database table %s is missing. Check the site error log for a CLM database upgrade error.', 'community-calendar-study-rooms'),
+                $table
+            ));
+            break;
+        }
+        $engine = $status['Engine'] ?? '';
+        if (!is_string($engine) || $engine === '') {
+            $error = calsys_import_error(sprintf(
+                __('The storage engine for database table %s could not be determined.', 'community-calendar-study-rooms'),
+                $table
+            ));
+            break;
+        }
+        if (strcasecmp($engine, 'InnoDB') !== 0) {
+            $error = calsys_import_error(sprintf(
+                __('Database table %1$s uses %2$s. Calendar import requires InnoDB tables.', 'community-calendar-study-rooms'),
+                $table,
+                $engine
+            ));
             break;
         }
     }

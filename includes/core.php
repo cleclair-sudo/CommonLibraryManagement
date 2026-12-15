@@ -452,6 +452,12 @@ function calsys_add_calendar_color_styles($handle) {
     if ($rules !== '') {
         wp_add_inline_style($handle, '.calsys-calendar-widget, .calsys-events, .calsys-modal, .calsys-room-request {' . $rules . '}');
     }
+    foreach (array('events', 'rooms', 'staff') as $calendar) {
+        $color = $colors['calendar_link_' . $calendar];
+        if ($color !== '') {
+            wp_add_inline_style($handle, '.calsys-calendar-widget-' . $calendar . ' {--calsys-calendar-link:' . $color . ';}');
+        }
+    }
 }
 
 /** Loads public calendar controls and supplies translated labels to JavaScript. */
@@ -803,6 +809,9 @@ function calsys_default_settings() {
             'calendar_text' => '',
             'calendar_background' => '',
             'calendar_link' => '',
+            'calendar_link_events' => '',
+            'calendar_link_rooms' => '',
+            'calendar_link_staff' => '',
             'form_text' => '',
             'form_background' => '',
             'form_border' => '',
@@ -860,6 +869,7 @@ function calsys_default_settings() {
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
             'show_staff_entry_types' => 0,
+            'white_background' => 0,
             'show_filter_heading' => 0,
         ),
         'room_requests' => array(
@@ -1084,6 +1094,7 @@ function calsys_get_settings() {
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],
         'show_staff_entry_types' => isset($display['show_staff_entry_types']) ? (int) (bool) $display['show_staff_entry_types'] : $defaults['calendar_display']['show_staff_entry_types'],
+        'white_background' => isset($display['white_background']) ? (int) (bool) $display['white_background'] : $defaults['calendar_display']['white_background'],
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],
     );
 
@@ -1377,6 +1388,20 @@ function calsys_calendar_entry_color($calendar_type, $entry_type = '', $room_col
         }
     }
     return $settings['calendar_colors']['events'];
+}
+
+function calsys_calendar_entry_text_color($color) {
+    $hex = ltrim($color, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $channels = array();
+    foreach (array(0, 2, 4) as $offset) {
+        $channel = hexdec(substr($hex, $offset, 2)) / 255;
+        $channels[] = $channel <= 0.04045 ? $channel / 12.92 : pow(($channel + 0.055) / 1.055, 2.4);
+    }
+    $luminance = 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    return ($luminance + 0.05) >= 1.05 / ($luminance + 0.05) ? '#000000' : '#ffffff';
 }
 
 /** Prevents caching calendar pages whose content depends on staff permissions. */

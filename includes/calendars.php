@@ -376,7 +376,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     }
     ob_start();
     ?>
-    <section class="calsys-calendar calsys-calendar-<?php echo esc_attr($calendar_type); ?><?php echo $enable_views ? ' calsys-public-calendar calsys-view-' . esc_attr($view) : ''; ?><?php echo $enable_views && $access_action === 'rooms' && $view !== 'day' ? ' calsys-mobile-grid' : ''; ?>" aria-label="<?php echo esc_attr($title); ?>" style="<?php echo esc_attr('--calsys-button-text: ' . $settings['calendar_colors']['button_text'] . '; --calsys-button-background: ' . $settings['calendar_colors']['button_background']); ?>">
+    <section class="calsys-calendar calsys-calendar-<?php echo esc_attr($calendar_type); ?><?php echo $settings['calendar_display']['white_background'] ? ' calsys-white-background' : ''; ?><?php echo $enable_views ? ' calsys-public-calendar calsys-view-' . esc_attr($view) : ''; ?><?php echo $enable_views && $access_action === 'rooms' && $view !== 'day' ? ' calsys-mobile-grid' : ''; ?>" aria-label="<?php echo esc_attr($title); ?>" style="<?php echo esc_attr('--calsys-button-text: ' . $settings['calendar_colors']['button_text'] . '; --calsys-button-background: ' . $settings['calendar_colors']['button_background']); ?>">
         <div class="calsys-calendar-heading">
             <h2><?php echo esc_html($title); ?></h2>
             <?php if (!in_array($calendar_type, array('events', 'combined', 'staff'), true)) : ?>
@@ -558,6 +558,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                     }
                                     $detail = $event->calendar_detail ?? '';
                                     $entry_color = calsys_calendar_entry_color($event->calendar_type ?? 'event', $event->entry_type ?? '', $event->room_color ?? '', $event->category_color ?? '');
+                                    $entry_text_color = calsys_calendar_entry_text_color($entry_color);
                                     $staff_details = null;
                                     if ($calendar_type === 'staff' && $staff_access && ($event->calendar_type ?? '') === 'staff') {
                                         $date_format = get_option('date_format');
@@ -580,7 +581,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                         );
                                     }
                                     ?>
-                                    <li class="calsys-calendar-entry is-<?php echo esc_attr($event_type); ?>" style="<?php echo esc_attr('--calsys-entry-color: ' . $entry_color); ?>">
+                                    <li class="calsys-calendar-entry is-<?php echo esc_attr($event_type); ?>" style="<?php echo esc_attr('--calsys-entry-color: ' . $entry_color . '; --calsys-entry-text: ' . $entry_text_color); ?>">
                                         <?php if ($staff_details) : ?>
                                             <button class="calsys-staff-details-link" type="button" data-calsys-staff-details
                                                 <?php if (empty($event->is_personal)) : ?>

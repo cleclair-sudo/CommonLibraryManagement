@@ -713,14 +713,17 @@ function calsys_admin_settings_page() {
             </table>
 
             <h2><?php esc_html_e('Calendar and form colors', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Leave a color blank to use the usual default. Choose text and background colors with enough contrast to read, including on colored entries.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Leave a color blank to use the usual default. Calendar-specific link colors override the shared calendar link color; leave them blank to use the shared color. Entry text and title links use automatic contrast against their entry color. Choose other text and background colors with enough contrast to read.', 'community-calendar-study-rooms'); ?></p>
             <table class="form-table" role="presentation">
                 <tbody>
                 <?php
                 $surface_labels = array(
                     'calendar_text' => __('Calendar text', 'community-calendar-study-rooms'),
                     'calendar_background' => __('Calendar background', 'community-calendar-study-rooms'),
-                    'calendar_link' => __('Calendar links', 'community-calendar-study-rooms'),
+                    'calendar_link' => __('Shared calendar links', 'community-calendar-study-rooms'),
+                    'calendar_link_events' => __('Event calendar links', 'community-calendar-study-rooms'),
+                    'calendar_link_rooms' => __('Room calendar links', 'community-calendar-study-rooms'),
+                    'calendar_link_staff' => __('Staff calendar links', 'community-calendar-study-rooms'),
                     'form_text' => __('Form text', 'community-calendar-study-rooms'),
                     'form_background' => __('Form background', 'community-calendar-study-rooms'),
                     'form_border' => __('Form field borders', 'community-calendar-study-rooms'),
@@ -951,6 +954,9 @@ function calsys_admin_settings_page() {
                 <tr><th scope="row"><?php esc_html_e('Staff entry details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_staff_entry_types]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_staff_entry_types']); ?>> <?php esc_html_e('Show staff entry types on the calendar', 'community-calendar-study-rooms'); ?></label>
                         <p class="description"><?php esc_html_e('Entry types remain visible in the details popup when hidden on the calendar. Off by default.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><?php esc_html_e('Calendar background', 'community-calendar-study-rooms'); ?></th>
+                    <td><label><input name="calendar_display[white_background]" type="checkbox" value="1" <?php checked($settings['calendar_display']['white_background']); ?>> <?php esc_html_e('Use a white calendar background', 'community-calendar-study-rooms'); ?></label>
+                        <p class="description"><?php esc_html_e('Makes the calendar grid and background white, overriding the calendar background color. Entry colors are unchanged.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Calendar filters', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_filter_heading]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_filter_heading']); ?>> <?php esc_html_e('Show the “Filter by category” heading', 'community-calendar-study-rooms'); ?></label></td></tr>
             </tbody></table>
@@ -1360,7 +1366,7 @@ function calsys_save_settings() {
     if (strlen($combined_title) > 200) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
-    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_staff_entry_types', 'show_filter_heading') as $display_key) {
+    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_staff_entry_types', 'white_background', 'show_filter_heading') as $display_key) {
         if (isset($posted_display[$display_key]) && !is_scalar($posted_display[$display_key])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
         }
@@ -1509,6 +1515,7 @@ function calsys_save_settings() {
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,
             'show_staff_entry_types' => isset($posted_display['show_staff_entry_types']) ? 1 : 0,
+            'white_background' => isset($posted_display['white_background']) ? 1 : 0,
             'show_filter_heading' => isset($posted_display['show_filter_heading']) ? 1 : 0,
         ),
         'room_requests' => $room_messages,

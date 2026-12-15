@@ -59,6 +59,7 @@ function calsys_admin_enqueue($hook_suffix) {
             array(),
             file_exists($style_path) ? (string) filemtime($style_path) : CALSYS_VERSION
         );
+        calsys_add_calendar_color_styles('calsys-public-calendar');
         $script_path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-system-public.js';
         wp_enqueue_script(
             'calsys-staff-calendar-controls',
@@ -475,13 +476,26 @@ function calsys_calendar_reset_settings_panel() {
     ?>
     <section class="calsys-settings-card" id="calsys-settings-calendar-reset">
         <h2><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></h2>
-        <p><?php esc_html_e('Permanently remove all events, staff entries, room bookings, event series, registrations, waitlists, and linked equipment reservations. Event links will be removed from tasks. Calendar settings, rooms, colors, personal calendars, and tasks are kept. No cancellation emails are sent. Back up the database before continuing.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Back up the database first and avoid editing calendars during a reset. No cancellation emails are sent. MyISAM changes cannot be rolled back; a failed reset may leave some records removed.', 'community-calendar-study-rooms'); ?></p>
+        <h3><?php esc_html_e('Events and rooms', 'community-calendar-study-rooms'); ?></h3>
+        <p><?php esc_html_e('Permanently removes events, room bookings, series, registrations, waitlists, and related equipment reservations. Event links are removed from tasks. Staff entries and their linked room bookings are kept.', 'community-calendar-study-rooms'); ?></p>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_reset_calendars'); ?>
             <input type="hidden" name="action" value="calsys_reset_calendars">
-            <p><label for="calsys-reset-confirm"><?php esc_html_e('Type RESET to confirm:', 'community-calendar-study-rooms'); ?></label>
-                <input id="calsys-reset-confirm" name="confirmation" type="text" required autocomplete="off"></p>
-            <p><button type="submit" class="button"><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></button></p>
+            <input type="hidden" name="calendar_group" value="events_rooms">
+            <p><label for="calsys-reset-events-confirm"><?php esc_html_e('Type RESET EVENTS AND ROOMS to confirm:', 'community-calendar-study-rooms'); ?></label>
+                <input id="calsys-reset-events-confirm" name="confirmation" type="text" required autocomplete="off"></p>
+            <p><button type="submit" class="button"><?php esc_html_e('Reset events and rooms', 'community-calendar-study-rooms'); ?></button></p>
+        </form>
+        <h3><?php esc_html_e('Staff calendar', 'community-calendar-study-rooms'); ?></h3>
+        <p><?php esc_html_e('Permanently removes staff entries and their linked room and equipment reservations. Events and other room bookings are kept. Personal calendars, tasks, room definitions, and settings are kept by both resets.', 'community-calendar-study-rooms'); ?></p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <?php wp_nonce_field('calsys_reset_calendars'); ?>
+            <input type="hidden" name="action" value="calsys_reset_calendars">
+            <input type="hidden" name="calendar_group" value="staff">
+            <p><label for="calsys-reset-staff-confirm"><?php esc_html_e('Type RESET STAFF to confirm:', 'community-calendar-study-rooms'); ?></label>
+                <input id="calsys-reset-staff-confirm" name="confirmation" type="text" required autocomplete="off"></p>
+            <p><button type="submit" class="button"><?php esc_html_e('Reset staff calendar', 'community-calendar-study-rooms'); ?></button></p>
         </form>
     </section>
     <?php
@@ -492,20 +506,30 @@ function calsys_reset_calendars() {
         wp_die(esc_html__('You are not allowed to reset calendars.', 'community-calendar-study-rooms'), '', array('response' => 403));
     }
     check_admin_referer('calsys_reset_calendars');
+    $group = isset($_POST['calendar_group']) && is_string($_POST['calendar_group'])
+        ? wp_unslash($_POST['calendar_group']) : '';
     $confirmation = isset($_POST['confirmation']) && is_string($_POST['confirmation'])
         ? wp_unslash($_POST['confirmation']) : '';
-    if ($confirmation !== 'RESET') {
+    $confirmations = array('staff' => 'RESET STAFF', 'events_rooms' => 'RESET EVENTS AND ROOMS');
+    if (!isset($confirmations[$group]) || $confirmation !== $confirmations[$group]) {
         calsys_admin_redirect('calsys-settings', 'calendar_reset_confirmation');
     }
 
     global $wpdb;
-    $tables = array('events', 'series', 'registrations', 'waitlist', 'bookings', 'staff_calendar', 'equipment_reservations', 'tasks', 'import_map');
+    $tables = $group === 'staff'
+        ? array('staff_calendar', 'bookings', 'equipment_reservations', 'import_map')
+        : array('events', 'series', 'registrations', 'waitlist', 'bookings', 'equipment_reservations', 'tasks', 'import_map');
+    $transactional = true;
     foreach ($tables as $name) {
         $table = calsys_table($name);
         $status = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE Name = %s', $table), ARRAY_A);
-        if (!$status || strcasecmp($status['Engine'] ?? '', 'InnoDB') !== 0) {
-            error_log('CommonCalendar: calendar reset requires transactional tables: ' . $table . ' ' . $wpdb->last_error);
+        $engine = $status['Engine'] ?? '';
+        if (!$status || !is_string($engine) || !in_array(strtolower($engine), array('innodb', 'myisam'), true)) {
+            error_log('CommonCalendar: calendar reset cannot use database table: ' . $table . ' ' . $wpdb->last_error);
             calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+        }
+        if (strcasecmp($engine, 'MyISAM') === 0) {
+            $transactional = false;
         }
     }
     if (!calsys_import_lock()) {
@@ -519,34 +543,46 @@ function calsys_reset_calendars() {
         calsys_import_unlock();
         calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
     }
-    if ($wpdb->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE') === false ||
-        $wpdb->query('START TRANSACTION') === false) {
+    if ($transactional && ($wpdb->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE') === false ||
+        $wpdb->query('START TRANSACTION') === false)) {
         error_log('CommonCalendar: could not start calendar reset: ' . $wpdb->last_error);
         calsys_import_unlock();
         calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
     }
 
-    $queries = array(
-        "DELETE FROM " . calsys_table('registrations'),
-        "DELETE FROM " . calsys_table('waitlist'),
-        "DELETE FROM " . calsys_table('equipment_reservations') . " WHERE source_type IN ('event', 'room', 'staff')",
-        "DELETE FROM " . calsys_table('bookings'),
-        "DELETE FROM " . calsys_table('staff_calendar'),
-        "DELETE FROM " . calsys_table('events'),
-        "DELETE FROM " . calsys_table('series'),
-        "DELETE FROM " . calsys_table('import_map'),
-        "UPDATE " . calsys_table('tasks') . " SET event_ids = '[]'",
-    );
+    $bookings = calsys_table('bookings');
+    $equipment = calsys_table('equipment_reservations');
+    if ($group === 'staff') {
+        $queries = array(
+            "DELETE FROM $equipment WHERE source_type = 'staff' OR (source_type = 'room' AND source_id IN (SELECT id FROM $bookings WHERE source_type = 'staff'))",
+            "DELETE FROM $bookings WHERE source_type = 'staff'",
+            "DELETE FROM " . calsys_table('staff_calendar'),
+            "DELETE FROM " . calsys_table('import_map') . " WHERE target_type = 'staff_calendar'",
+        );
+    } else {
+        $queries = array(
+            "DELETE FROM " . calsys_table('registrations'),
+            "DELETE FROM " . calsys_table('waitlist'),
+            "DELETE FROM $equipment WHERE source_type = 'event' OR (source_type = 'room' AND source_id IN (SELECT id FROM $bookings WHERE source_type <> 'staff'))",
+            "DELETE FROM $bookings WHERE source_type <> 'staff'",
+            "DELETE FROM " . calsys_table('events'),
+            "DELETE FROM " . calsys_table('series'),
+            "DELETE FROM " . calsys_table('import_map') . " WHERE target_type IN ('events', 'bookings')",
+            "UPDATE " . calsys_table('tasks') . " SET event_ids = '[]'",
+        );
+    }
     foreach ($queries as $query) {
         if ($wpdb->query($query) === false) {
             $error = $wpdb->last_error;
-            $wpdb->query('ROLLBACK');
+            if ($transactional) {
+                $wpdb->query('ROLLBACK');
+            }
             error_log('CommonCalendar: calendar reset failed: ' . $error);
             calsys_import_unlock();
-            calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
+            calsys_admin_redirect('calsys-settings', $transactional ? 'calendar_reset_failed' : 'calendar_reset_partial');
         }
     }
-    if ($wpdb->query('COMMIT') === false) {
+    if ($transactional && $wpdb->query('COMMIT') === false) {
         $error = $wpdb->last_error;
         $wpdb->query('ROLLBACK');
         error_log('CommonCalendar: calendar reset commit failed: ' . $error);
@@ -554,7 +590,7 @@ function calsys_reset_calendars() {
         calsys_admin_redirect('calsys-settings', 'calendar_reset_failed');
     }
     calsys_import_unlock();
-    calsys_admin_redirect('calsys-settings', 'calendar_reset_done');
+    calsys_admin_redirect('calsys-settings', $group === 'staff' ? 'calendar_reset_staff_done' : 'calendar_reset_events_done');
 }
 add_action('admin_post_calsys_reset_calendars', 'calsys_reset_calendars');
 
@@ -649,6 +685,31 @@ function calsys_admin_settings_page() {
                     <tr>
                         <th scope="row"><label for="calsys-color-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
                         <td><input id="calsys-color-<?php echo esc_attr($key); ?>" class="calsys-color-picker" name="calendar_colors[<?php echo esc_attr($key); ?>]" type="text" value="<?php echo esc_attr($settings['calendar_colors'][$key]); ?>" data-default-color="<?php echo esc_attr(calsys_default_settings()['calendar_colors'][$key]); ?>"></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <h2><?php esc_html_e('Calendar and form colors', 'community-calendar-study-rooms'); ?></h2>
+            <p><?php esc_html_e('Leave a color blank to use the usual default. Choose text and background colors with enough contrast to read, including on colored entries.', 'community-calendar-study-rooms'); ?></p>
+            <table class="form-table" role="presentation">
+                <tbody>
+                <?php
+                $surface_labels = array(
+                    'calendar_text' => __('Calendar text', 'community-calendar-study-rooms'),
+                    'calendar_background' => __('Calendar background', 'community-calendar-study-rooms'),
+                    'calendar_link' => __('Calendar links', 'community-calendar-study-rooms'),
+                    'form_text' => __('Form text', 'community-calendar-study-rooms'),
+                    'form_background' => __('Form background', 'community-calendar-study-rooms'),
+                    'form_border' => __('Form field borders', 'community-calendar-study-rooms'),
+                    'form_button_text' => __('Form button text', 'community-calendar-study-rooms'),
+                    'form_button_background' => __('Form button background', 'community-calendar-study-rooms'),
+                );
+                foreach ($surface_labels as $key => $label) :
+                    ?>
+                    <tr>
+                        <th scope="row"><label for="calsys-color-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+                        <td><input id="calsys-color-<?php echo esc_attr($key); ?>" class="calsys-color-picker" name="calendar_colors[<?php echo esc_attr($key); ?>]" type="text" value="<?php echo esc_attr($settings['calendar_colors'][$key]); ?>" placeholder="<?php esc_attr_e('Default', 'community-calendar-study-rooms'); ?>"></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -1102,8 +1163,13 @@ function calsys_save_settings() {
         ? wp_unslash($_POST['calendar_colors'])
         : array();
     $colors = array();
-    foreach (array_keys($defaults['calendar_colors']) as $key) {
-        $posted_color = $posted_colors[$key] ?? '';
+    $current_colors = calsys_get_settings()['calendar_colors'];
+    foreach ($defaults['calendar_colors'] as $key => $default_color) {
+        $posted_color = $posted_colors[$key] ?? ($default_color === '' ? $current_colors[$key] : '');
+        if ($default_color === '' && $posted_color === '') {
+            $colors[$key] = '';
+            continue;
+        }
         $color = is_string($posted_color) ? sanitize_hex_color($posted_color) : false;
         if (!$color) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
@@ -1516,9 +1582,11 @@ function calsys_admin_notice() {
         'test_email_sent' => __('WordPress accepted the test email. Check the staff notification inbox and spam folder.', 'community-calendar-study-rooms'),
         'test_email_failed' => __('The test email could not be sent. Check the site error log and mail configuration.', 'community-calendar-study-rooms'),
         'settings_invalid' => __('Settings were not saved. Check the calendar title, booking limits and hours, registration capacity and cutoff, email address, colors, booking types, and event categories.', 'community-calendar-study-rooms'),
-        'calendar_reset_confirmation' => __('Calendars were not reset. Type RESET to confirm.', 'community-calendar-study-rooms'),
-        'calendar_reset_failed' => __('Calendars could not be reset. Check the site error log.', 'community-calendar-study-rooms'),
-        'calendar_reset_done' => __('Calendar entries and related records were removed.', 'community-calendar-study-rooms'),
+        'calendar_reset_confirmation' => __('The calendar was not reset. Type the confirmation phrase shown for the selected calendar.', 'community-calendar-study-rooms'),
+        'calendar_reset_failed' => __('The calendar could not be reset. Check the site error log.', 'community-calendar-study-rooms'),
+        'calendar_reset_partial' => __('The reset stopped. Some records may already have been removed because MyISAM cannot roll back changes. Check the site error log and restore the backup if needed.', 'community-calendar-study-rooms'),
+        'calendar_reset_staff_done' => __('Staff calendar entries and their linked reservations were removed.', 'community-calendar-study-rooms'),
+        'calendar_reset_events_done' => __('Events, room bookings, and related records were removed. Staff entries and their linked room bookings were kept.', 'community-calendar-study-rooms'),
     );
     $key = sanitize_key(wp_unslash($_GET['calsys_notice']));
     if (isset($notices[$key])) {

@@ -1,0 +1,42 @@
+@media screen {
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar, body .calsys-communication-launcher) {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, th, td, label, legend, button, input, select, textarea, summary, a) {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) :is(p, li, dt, dd, th, td, label, legend, button, input, select, textarea, summary) {
+        font-size: 16px;
+        line-height: 1.5;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) h1 {
+        font-size: 30px;
+        line-height: 1.25;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) h2 {
+        font-size: 24px;
+        line-height: 1.3;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) h3 {
+        font-size: 20px;
+        line-height: 1.35;
+    }
+
+    :is(body.calsys-app, body .calsys-admin-page, body .calsys-wiki, body .calsys-calendar-widget, body .calsys-events, body .calsys-modal, body .calsys-room-request, body .calsys-careers, body .calsys-career-description, body .calsys-career-apply, body .calsys-chat, body .calsys-chat-panel, body .calsys-task-sidebar) :is(h4, h5, h6) {
+        font-size: 18px;
+        line-height: 1.4;
+    }
+
+    .calsys-admin-page :is(.calsys-admin-stat > span:last-child, .calsys-admin-activity-list li > span:last-child, .calsys-admin-feed-kind, .calsys-admin-status),
+    .calsys-calendar .calsys-calendar-entry-category,
+    .calsys-chat .calsys-chat-message header span {
+        font-size: 14px;
+    }
+}

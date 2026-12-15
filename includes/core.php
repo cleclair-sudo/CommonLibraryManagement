@@ -378,8 +378,45 @@ function calsys_enqueue_styles() {
         array(),
         file_exists($style_path) ? (string) filemtime($style_path) : CALSYS_VERSION
     );
+    calsys_add_calendar_color_styles('calsys-public');
 }
 add_action('wp_enqueue_scripts', 'calsys_enqueue_styles');
+
+function calsys_enqueue_typography() {
+    $path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-typography.css';
+    wp_enqueue_style(
+        'calsys-typography',
+        plugins_url('assets/calendar-typography.css', CALSYS_PLUGIN_FILE),
+        array(),
+        file_exists($path) ? (string) filemtime($path) : CALSYS_VERSION
+    );
+}
+add_action('wp_enqueue_scripts', 'calsys_enqueue_typography', 99);
+
+function calsys_enqueue_admin_typography($hook_suffix) {
+    if (strpos($hook_suffix, 'calsys-') !== false) {
+        calsys_enqueue_typography();
+    }
+}
+add_action('admin_enqueue_scripts', 'calsys_enqueue_admin_typography', 99);
+
+function calsys_add_calendar_color_styles($handle) {
+    $colors = calsys_get_settings()['calendar_colors'];
+    $keys = array(
+        'calendar_text', 'calendar_background', 'calendar_link',
+        'form_text', 'form_background', 'form_border',
+        'form_button_text', 'form_button_background',
+    );
+    $rules = '';
+    foreach ($keys as $key) {
+        if ($colors[$key] !== '') {
+            $rules .= '--calsys-' . str_replace('_', '-', $key) . ':' . $colors[$key] . ';';
+        }
+    }
+    if ($rules !== '') {
+        wp_add_inline_style($handle, '.calsys-calendar-widget, .calsys-events, .calsys-modal, .calsys-room-request {' . $rules . '}');
+    }
+}
 
 /** Loads public calendar controls and supplies translated labels to JavaScript. */
 function calsys_enqueue_public_script() {
@@ -727,6 +764,14 @@ function calsys_default_settings() {
             'staff' => '#59458d',
             'button_text' => '#174b6d',
             'button_background' => '#ffffff',
+            'calendar_text' => '',
+            'calendar_background' => '',
+            'calendar_link' => '',
+            'form_text' => '',
+            'form_background' => '',
+            'form_border' => '',
+            'form_button_text' => '',
+            'form_button_background' => '',
         ),
         'staff_types' => array(
             'meeting' => array('label' => __('Meeting', 'community-calendar-study-rooms'), 'color' => '#59458d'),

@@ -147,6 +147,7 @@ function calsys_personal_assets($hook_suffix) {
         array(),
         file_exists($style_path) ? (string) filemtime($style_path) : CALSYS_VERSION
     );
+    calsys_add_calendar_color_styles('calsys-public-calendar');
     wp_add_inline_style('calsys-public-calendar', '
         .calsys-personal-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; max-width: 1200px; }
         @media (max-width: 960px) { .calsys-personal-layout { grid-template-columns: 1fr; } }

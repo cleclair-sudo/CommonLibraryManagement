@@ -18,6 +18,10 @@ function calsys_enqueue_calendar_import() {
         'failed' => __('Import stopped. Some records may already have been saved; select the same file to retry.', 'community-calendar-study-rooms'),
         'report' => __('Download review report', 'community-calendar-study-rooms'),
         'summary' => __('Imported: %1$d; updated: %2$d; needing review: %3$d.', 'community-calendar-study-rooms'),
+        'public' => __('Public events', 'community-calendar-study-rooms'),
+        'room' => __('Room bookings', 'community-calendar-study-rooms'),
+        'staff' => __('Staff entries', 'community-calendar-study-rooms'),
+        'reasons' => __('Review reasons', 'community-calendar-study-rooms'),
     ));
 }
 
@@ -29,13 +33,20 @@ function calsys_calendar_import_settings_panel() {
     <section class="calsys-settings-card" id="calsys-settings-calendar-import">
         <h2><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></h2>
         <p><?php esc_html_e('Import the CLM calendar migration ZIP. Back up the database first and avoid editing calendars during the import. MyISAM changes cannot be rolled back automatically. Room bookings are private; no notification emails are sent. Previous imports and unique exact matches may be updated. Ambiguous or incomplete records are listed in a review report.', 'community-calendar-study-rooms'); ?></p>
-        <p><?php esc_html_e('Staff types are added when needed. The source does not include their colors, so new types use the default staff color. Public events use the first configured event category. Previously imported occurrences whose source date or time changes may need manual cleanup.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Choose Events and rooms to import both public events and room bookings together, or Staff to import only staff entries. Staff types are added when needed. The source does not include their colors, so new types use the default staff color. Public events use the first configured event category. Previously imported occurrences whose source date or time changes may need manual cleanup.', 'community-calendar-study-rooms'); ?></p>
         <form id="calsys-calendar-import-form">
+            <label for="calsys-calendar-import-group"><?php esc_html_e('Calendar to import', 'community-calendar-study-rooms'); ?></label>
+            <select id="calsys-calendar-import-group" name="calendar_group" required>
+                <option value=""><?php esc_html_e('Choose a calendar', 'community-calendar-study-rooms'); ?></option>
+                <option value="events_rooms"><?php esc_html_e('Events and rooms', 'community-calendar-study-rooms'); ?></option>
+                <option value="staff"><?php esc_html_e('Staff calendar', 'community-calendar-study-rooms'); ?></option>
+            </select>
             <label for="calsys-calendar-import-file"><?php esc_html_e('Migration ZIP', 'community-calendar-study-rooms'); ?></label>
             <input id="calsys-calendar-import-file" name="bundle" type="file" accept=".zip,application/zip" required>
             <button type="submit" class="button button-primary"><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></button>
             <p class="description"><?php esc_html_e('Keep this page open until the import finishes. Requires PHP ZipArchive and JavaScript.', 'community-calendar-study-rooms'); ?></p>
             <p id="calsys-calendar-import-status" role="status" aria-live="polite"></p>
+            <div id="calsys-calendar-import-reasons"></div>
             <p><a id="calsys-calendar-import-report" hidden></a></p>
         </form>
     </section>
@@ -72,7 +83,7 @@ function calsys_import_json($zip, $name) {
     return json_decode($content, true);
 }
 
-function calsys_import_open_bundle($path) {
+function calsys_import_open_bundle($path, $group) {
     if (!class_exists('ZipArchive')) {
         return calsys_import_error(__('PHP ZipArchive is required to import this bundle.', 'community-calendar-study-rooms'));
     }
@@ -91,13 +102,16 @@ function calsys_import_open_bundle($path) {
         }
         $found[$entry['name']] = true;
     }
-    if (count($found) !== count($expected)) {
+    $required = $group === 'staff'
+        ? array('migration-manifest.json', 'migration-staff_calendar.csv')
+        : array('migration-manifest.json', 'migration-meetingroom.csv', 'public-calendar-source.json');
+    if (array_diff($required, array_keys($found))) {
         $zip->close();
         return calsys_import_error(__('The migration ZIP is missing required files.', 'community-calendar-study-rooms'));
     }
     $manifest = calsys_import_json($zip, 'migration-manifest.json');
     if (!is_array($manifest) || ($manifest['format'] ?? '') !== 'CLM migration source bundle' ||
-        ($manifest['version'] ?? null) !== 1 || !is_array($manifest['staff_types'] ?? null)) {
+        ($manifest['version'] ?? null) !== 1 || ($group === 'staff' && !is_array($manifest['staff_types'] ?? null))) {
         $zip->close();
         return calsys_import_error(__('The migration manifest is invalid.', 'community-calendar-study-rooms'));
     }
@@ -479,10 +493,17 @@ function calsys_import_public_row($row, $transactional) {
     }
     $title = sanitize_text_field($row['title']);
     $url = esc_url_raw($row['url'], array('https'));
+    if (preg_match('/\d\s*[-–]\s*\d/u', $row['displayed_date'])) {
+        return new WP_Error('calsys_import_review', __('The public event may span multiple days.', 'community-calendar-study-rooms'));
+    }
     $date = DateTimeImmutable::createFromFormat('!M j Y', $row['displayed_date'], wp_timezone());
     $date_errors = DateTimeImmutable::getLastErrors();
     if ($title === '' || strlen($title) > 200 || !$url || !$date || ($date_errors && ($date_errors['warning_count'] || $date_errors['error_count']))) {
         return new WP_Error('calsys_import_review', __('The public event has an invalid title, date, or URL.', 'community-calendar-study-rooms'));
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $row['schema_start']) ||
+        !preg_match('/^\d{4}-\d{2}-\d{2}/', $row['schema_end'])) {
+        return new WP_Error('calsys_import_review', __('The public event is missing its source start or end date.', 'community-calendar-study-rooms'));
     }
     if (substr($row['schema_start'], 0, 10) !== substr($row['schema_end'], 0, 10)) {
         return new WP_Error('calsys_import_review', __('The public event may span multiple days.', 'community-calendar-study-rooms'));
@@ -624,8 +645,10 @@ function calsys_import_ajax() {
         wp_send_json_error(array('message' => __('You are not allowed to import calendars.', 'community-calendar-study-rooms')), 403);
     }
     $phase = isset($_POST['phase']) && is_string($_POST['phase']) ? wp_unslash($_POST['phase']) : '';
+    $group = isset($_POST['calendar_group']) && is_string($_POST['calendar_group']) ? wp_unslash($_POST['calendar_group']) : '';
     $offset = isset($_POST['offset']) && is_string($_POST['offset']) ? wp_unslash($_POST['offset']) : '';
-    if (!in_array($phase, array('staff', 'room', 'public'), true) || !ctype_digit($offset) || strlen($offset) > 7 ||
+    $phases = array('staff' => array('staff'), 'events_rooms' => array('public', 'room'));
+    if (!isset($phases[$group]) || !in_array($phase, $phases[$group], true) || !ctype_digit($offset) || strlen($offset) > 7 ||
         empty($_FILES['bundle']) || !is_array($_FILES['bundle']) || ($_FILES['bundle']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK ||
         ($_FILES['bundle']['size'] ?? 0) > 8388608 || !is_uploaded_file($_FILES['bundle']['tmp_name'] ?? '')) {
         wp_send_json_error(array('message' => __('The upload or import position is invalid. Check the server upload limit.', 'community-calendar-study-rooms')), 400);
@@ -648,7 +671,8 @@ function calsys_import_ajax() {
         $error = calsys_import_error(__('The calendars were reset during this import. Start the import again.', 'community-calendar-study-rooms'));
     }
     $transactional = true;
-    foreach (array('staff_calendar', 'bookings', 'events', 'import_map') as $name) {
+    $target_table = array('staff' => 'staff_calendar', 'room' => 'bookings', 'public' => 'events')[$phase];
+    foreach (array($target_table, 'import_map') as $name) {
         if ($error) {
             break;
         }
@@ -688,7 +712,7 @@ function calsys_import_ajax() {
         }
     }
     if (!$error) {
-        $bundle = calsys_import_open_bundle($_FILES['bundle']['tmp_name']);
+        $bundle = calsys_import_open_bundle($_FILES['bundle']['tmp_name'], $group);
         if (is_wp_error($bundle)) {
             $error = $bundle;
         } else {

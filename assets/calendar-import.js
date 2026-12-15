@@ -7,9 +7,11 @@
     }
 
     var input = document.getElementById('calsys-calendar-import-file');
+    var group = document.getElementById('calsys-calendar-import-group');
     var button = form.querySelector('button');
     var status = document.getElementById('calsys-calendar-import-status');
     var report = document.getElementById('calsys-calendar-import-report');
+    var reasons = document.getElementById('calsys-calendar-import-reasons');
     var reportUrl = '';
 
     function csvCell(value) {
@@ -29,7 +31,7 @@
             report.hidden = true;
             return;
         }
-        var columns = ['source', 'id', 'date', 'title', 'reason'];
+        var columns = ['reason', 'source', 'id', 'date', 'title'];
         var lines = [columns.map(csvCell).join(',')];
         rows.forEach(function (row) {
             lines.push(columns.map(function (key) { return csvCell(row[key]); }).join(','));
@@ -41,10 +43,38 @@
         report.hidden = false;
     }
 
+    function showReasons(rows) {
+        reasons.replaceChildren();
+        if (!rows.length) {
+            return;
+        }
+        var counts = {};
+        rows.forEach(function (row) {
+            var reason = (calsysImport[row.source] || row.source) + ': ' + row.reason;
+            counts[reason] = (counts[reason] || 0) + 1;
+        });
+        var heading = document.createElement('strong');
+        heading.textContent = calsysImport.reasons;
+        var list = document.createElement('ul');
+        Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 10).forEach(function (reason) {
+            var item = document.createElement('li');
+            item.textContent = counts[reason] + ': ' + reason;
+            list.appendChild(item);
+        });
+        reasons.appendChild(heading);
+        reasons.appendChild(list);
+    }
+
     function summary(counts) {
         return calsysImport.summary.replace('%1$d', counts.inserted)
             .replace('%2$d', counts.updated)
             .replace('%3$d', counts.reviews.length);
+    }
+
+    function phaseSummary(phases, counts) {
+        return phases.map(function (phase) {
+            return calsysImport[phase] + ': ' + summary(counts[phase]);
+        }).join(' ');
     }
 
     form.addEventListener('submit', async function (event) {
@@ -54,21 +84,28 @@
         }
         var file = input.files[0];
         var counts = {inserted: 0, updated: 0, reviews: []};
-        var phases = ['staff', 'room', 'public'];
+        var phases = group.value === 'staff' ? ['staff'] : ['public', 'room'];
+        var phaseCounts = {};
+        phases.forEach(function (phase) {
+            phaseCounts[phase] = {inserted: 0, updated: 0, reviews: []};
+        });
         var generation = '';
         button.disabled = true;
         input.disabled = true;
+        group.disabled = true;
         showReport(counts.reviews);
+        showReasons(counts.reviews);
         try {
             for (var phase of phases) {
                 var offset = 0;
                 var done = false;
                 while (!done) {
-                    status.textContent = calsysImport.working + ' ' + phase + ': ' + offset + '. ' + summary(counts);
+                    status.textContent = calsysImport.working + ' ' + calsysImport[phase] + ': ' + offset + '. ' + summary(counts);
                     var data = new FormData();
                     data.append('action', 'calsys_import_calendar_bundle');
                     data.append('nonce', calsysImport.nonce);
                     data.append('phase', phase);
+                    data.append('calendar_group', group.value);
                     data.append('offset', String(offset));
                     data.append('generation', generation);
                     data.append('bundle', file);
@@ -88,16 +125,21 @@
                     counts.inserted += batch.inserted;
                     counts.updated += batch.updated;
                     counts.reviews = counts.reviews.concat(batch.reviews);
+                    phaseCounts[phase].inserted += batch.inserted;
+                    phaseCounts[phase].updated += batch.updated;
+                    phaseCounts[phase].reviews = phaseCounts[phase].reviews.concat(batch.reviews);
                     showReport(counts.reviews);
+                    showReasons(counts.reviews);
                 }
             }
-            status.textContent = calsysImport.complete + ' ' + summary(counts);
+            status.textContent = calsysImport.complete + ' ' + phaseSummary(phases, phaseCounts);
         } catch (error) {
-            status.textContent = calsysImport.failed + ' ' + error.message + ' ' + summary(counts);
+            status.textContent = calsysImport.failed + ' ' + error.message + ' ' + phaseSummary(phases, phaseCounts);
         } finally {
             showReport(counts.reviews);
             button.disabled = false;
             input.disabled = false;
+            group.disabled = false;
         }
     });
 }());

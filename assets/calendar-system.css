@@ -2,7 +2,7 @@
 .calsys-calendar-widget,
 .calsys-room-request {
     --calsys-border: #d7dce2;
-    --calsys-accent: #1d5f8a;
+    --calsys-accent: var(--calsys-calendar-link, #1d5f8a);
     --calsys-ink: #1f2933;
     --calsys-muted: #596675;
     color: inherit;
@@ -47,23 +47,26 @@
 }
 
 .calsys-calendar-widget-events {
-    --calsys-accent: #1d5f8a;
+    --calsys-accent: var(--calsys-calendar-link, #1d5f8a);
 }
 
 .calsys-calendar-widget-rooms {
-    --calsys-accent: #99500b;
+    --calsys-accent: var(--calsys-calendar-link, #99500b);
 }
 
 .calsys-calendar-widget-staff {
-    --calsys-accent: #59458d;
+    --calsys-accent: var(--calsys-calendar-link, #59458d);
 }
 
 .calsys-calendar {
     --calsys-border: #d7dce2;
-    --calsys-accent: #1d5f8a;
+    --calsys-accent: var(--calsys-calendar-link, #1d5f8a);
+    --calsys-ink: var(--calsys-calendar-text, #1f2933);
     --calsys-event: #1d5f8a;
     --calsys-room: #99500b;
     --calsys-staff: #59458d;
+    background: var(--calsys-calendar-background, transparent);
+    color: var(--calsys-ink);
     margin: 0 0 2rem;
     width: 100%;
 }
@@ -78,6 +81,7 @@
 }
 
 .calsys-calendar-heading h2 {
+    color: var(--calsys-ink);
     margin: 0;
 }
 
@@ -95,6 +99,10 @@
     text-decoration: none;
 }
 
+.calsys-calendar .calsys-calendar-navigation a {
+    color: var(--calsys-accent);
+}
+
 .calsys-print-actions {
     display: flex;
     flex-wrap: wrap;
@@ -104,7 +112,7 @@
 
 .calsys-calendar-toolbar {
     align-items: center;
-    background: #f3f7f9;
+    background: var(--calsys-calendar-background, #f3f7f9);
     border: 1px solid var(--calsys-border, #d7dce2);
     border-radius: 0.75rem;
     display: flex;
@@ -117,7 +125,7 @@
 .calsys-calendar-toolbar button,
 .calsys-calendar-toolbar a {
     align-items: center;
-    background: #fff;
+    background: var(--calsys-calendar-background, #fff);
     border: 1px solid var(--calsys-border, #d7dce2);
     border-radius: 0.5rem;
     box-sizing: border-box;
@@ -560,7 +568,7 @@
 
 .calsys-calendar-entry-category,
 .calsys-event-category {
-    color: var(--calsys-muted, #596675);
+    color: var(--calsys-calendar-text, var(--calsys-muted, #596675));
     display: block;
     font-size: 0.8rem;
     font-weight: 600;
@@ -587,19 +595,22 @@
 }
 
 .calsys-calendar-table th {
-    background: #f4f6f8;
+    background: var(--calsys-calendar-background, #f4f6f8);
+    color: var(--calsys-ink);
     padding: 0.55rem;
 }
 
 .calsys-calendar-day {
+    background: var(--calsys-calendar-background, transparent);
+    color: var(--calsys-ink);
     height: 8rem;
     padding: 0.4rem;
     width: 14.285%;
 }
 
 .calsys-calendar-day.is-outside-month {
-    background: #f8f9fa;
-    color: #707780;
+    background: var(--calsys-calendar-background, #f8f9fa);
+    color: var(--calsys-calendar-text, #707780);
 }
 
 .calsys-calendar-day.is-today {
@@ -713,6 +724,8 @@
 .calsys-calendar-entry-title,
 .calsys-calendar-entry-detail {
     display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .calsys-calendar-entry-time::after {
@@ -774,6 +787,29 @@
     width: 100%;
 }
 
+.calsys-calendar .calsys-calendar-entry .calsys-staff-details-link,
+.calsys-calendar .calsys-calendar-entry .calsys-event-title-link {
+    box-sizing: border-box;
+    display: block;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+}
+
+.calsys-calendar .calsys-calendar-entry .calsys-staff-details-link,
+.calsys-calendar .calsys-calendar-entry .calsys-staff-details-link:hover {
+    background: transparent;
+    border: 0;
+    color: var(--calsys-ink, #1f2933);
+    padding: 0;
+    width: 100%;
+}
+
 .calsys-staff-details-link .calsys-calendar-entry-title {
     color: var(--calsys-accent);
     font-weight: 650;
@@ -803,12 +839,13 @@
     white-space: pre-wrap;
 }
 
-.calsys-calendar-entry-time {
+.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time {
+    color: var(--calsys-ink, #1f2933);
     font-weight: 700;
 }
 
 .calsys-calendar-entry-detail {
-    font-size: 0.9em;
+    font-size: inherit;
 }
 
 .calsys-calendar-entry.is-event .calsys-calendar-entry-detail {
@@ -958,7 +995,7 @@
 }
 
 .calsys-action-card {
-    background: #fff;
+    background: var(--calsys-form-background, #fff);
     border: 1px solid var(--calsys-border, #d7dce2);
     border-radius: 0.85rem;
     box-shadow: 0 0.5rem 1.5rem rgba(20, 35, 50, 0.08);
@@ -967,10 +1004,12 @@
 }
 
 .calsys-modal {
-    --calsys-form-accent: var(--e-global-color-accent, #8a1538);
+    --calsys-form-accent: var(--calsys-form-border, var(--e-global-color-accent, #8a1538));
+    background: var(--calsys-form-background, #fff);
     border: 0;
     border-radius: 0.9rem;
     box-sizing: border-box;
+    color: var(--calsys-form-text, #1f2933);
     max-height: calc(100vh - 2rem);
     max-height: calc(100dvh - 2rem);
     max-width: min(42rem, calc(100vw - 2rem));
@@ -1010,6 +1049,11 @@
     overflow: visible;
 }
 
+.calsys-modal .calsys-action-card h2,
+.calsys-modal .calsys-form label {
+    color: var(--calsys-form-text, #1f2933);
+}
+
 .calsys-registration-dialog .calsys-event-description,
 .calsys-registration-dialog .calsys-registration-full {
     margin: 1rem 1.5rem;
@@ -1035,7 +1079,7 @@
     background: transparent;
     border: 1px solid #bcc6d0;
     border-radius: 50%;
-    color: var(--calsys-ink, #1f2933);
+    color: var(--calsys-form-text, var(--calsys-ink, #1f2933));
     cursor: pointer;
     display: inline-flex;
     flex: 0 0 auto;
@@ -1054,13 +1098,13 @@
 }
 
 .calsys-action-card-heading {
-    background: linear-gradient(135deg, #f3f7fa, #fff);
+    background: var(--calsys-form-background, linear-gradient(135deg, #f3f7fa, #fff));
     border-bottom: 1px solid var(--calsys-border, #d7dce2);
     padding: 1.25rem 1.5rem 1rem;
 }
 
 .calsys-action-card-heading p {
-    color: var(--calsys-muted, #596675);
+    color: var(--calsys-form-text, var(--calsys-muted, #596675));
     margin-bottom: 0;
 }
 
@@ -1105,7 +1149,7 @@
 
 .calsys-event-dialog .calsys-action-card-heading,
 .calsys-room-dialog .calsys-action-card-heading {
-    background: #f7f9fb;
+    background: var(--calsys-form-background, #f7f9fb);
 }
 
 .calsys-event-dialog .calsys-dialog-close,
@@ -1126,7 +1170,7 @@
 }
 
 .calsys-form-section h3 {
-    color: var(--calsys-ink, #1f2933);
+    color: var(--calsys-form-text, var(--calsys-ink, #1f2933));
     font-size: 1.05rem;
     font-weight: 700;
     margin: 0 0 1rem;
@@ -1145,7 +1189,7 @@
 }
 
 .calsys-event-options > summary {
-    color: var(--calsys-ink, #1f2933);
+    color: var(--calsys-form-text, var(--calsys-ink, #1f2933));
     cursor: pointer;
     font-size: 1rem;
     font-weight: 600;
@@ -1186,6 +1230,7 @@
 }
 
 .calsys-form label {
+    color: var(--calsys-form-text, inherit);
     display: block;
     font-weight: 600;
     line-height: 1.4;
@@ -1215,9 +1260,9 @@
 .calsys-modal .calsys-form select,
 .calsys-modal .calsys-form textarea,
 .calsys-modal .calsys-delete-form textarea {
-    background: #fff;
+    background: var(--calsys-form-background, #fff);
     border: 1px solid var(--calsys-form-accent);
-    color: #1f2933;
+    color: var(--calsys-form-text, #1f2933);
     font: inherit;
 }
 
@@ -1300,7 +1345,7 @@
 
 .calsys-action-buttons {
     align-items: center;
-    background: #fff;
+    background: var(--calsys-form-background, #fff);
     border-top: 1px solid var(--calsys-border, #d7dce2);
     display: flex;
     flex-wrap: wrap;
@@ -1370,15 +1415,16 @@
 }
 
 .calsys-modal .calsys-form button {
-    background: var(--calsys-form-accent);
-    border: 1px solid var(--calsys-form-accent);
+    background: var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
+    border: 1px solid var(--calsys-form-button-background, var(--e-global-color-accent, #8a1538));
     border-radius: 0.4rem;
-    color: #fff;
+    color: var(--calsys-form-button-text, #fff);
 }
 
 .calsys-modal .calsys-form button.calsys-button-secondary {
-    background: #fff;
-    color: var(--calsys-form-accent);
+    background: var(--calsys-form-background, #fff);
+    border-color: var(--calsys-form-accent);
+    color: var(--calsys-form-text, var(--calsys-form-accent));
 }
 
 .calsys-event-registration-list {

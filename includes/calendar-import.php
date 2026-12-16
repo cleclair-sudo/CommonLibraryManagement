@@ -535,7 +535,61 @@ function calsys_import_rooms($row) {
     return array_unique($ids);
 }
 
+function calsys_import_room_recurrences($zip, $header) {
+    $stream = $zip->getStream('migration-meetingroom.csv');
+    if (!$stream) {
+        return calsys_import_error(__('The room source CSV could not be opened.', 'community-calendar-study-rooms'));
+    }
+    fgetcsv($stream, 0, ',', '"', '');
+    $sources = array();
+    while (($values = fgetcsv($stream, 0, ',', '"', '')) !== false) {
+        if (count($values) !== count($header)) {
+            continue;
+        }
+        $row = array_combine($header, $values);
+        $id = $row['ID'];
+        if ($id === '') {
+            continue;
+        }
+        $signature = array();
+        foreach (array('Subject', 'Categories', 'Start Time', 'End Time', 'All day event', 'Status') as $field) {
+            $signature[] = strtolower(trim($row[$field] ?? ''));
+        }
+        $start = $row['Start Date'] . '|' . $row['Start Time'];
+        if (!isset($sources[$id])) {
+            $sources[$id] = array('count' => 0, 'signature' => $signature, 'starts' => array(), 'ambiguous' => false);
+        }
+        $source = &$sources[$id];
+        $source['count']++;
+        if ($source['signature'] !== $signature || isset($source['starts'][$start]) || $row['Start Date'] !== $row['End Date']) {
+            $source['ambiguous'] = true;
+        }
+        $source['starts'][$start] = true;
+        unset($source);
+    }
+    fclose($stream);
+    $groups = array();
+    $ambiguous = array();
+    foreach ($sources as $id => $source) {
+        if ($source['count'] < 2) {
+            continue;
+        }
+        if ($source['ambiguous']) {
+            $ambiguous[$id] = true;
+            continue;
+        }
+        $hash = hash('sha256', 'brown-bear-meetingroom|' . $id);
+        $groups[$id] = substr($hash, 0, 8) . '-' . substr($hash, 8, 4) . '-5' . substr($hash, 13, 3) . '-8' . substr($hash, 17, 3) . '-' . substr($hash, 20, 12);
+    }
+    return array('groups' => $groups, 'ambiguous' => $ambiguous);
+}
+
 function calsys_import_room_row($row, $transactional) {
+    if (isset($row['recurrence_group']) &&
+        $row['recurrence_group'] !== '' &&
+        !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/', $row['recurrence_group'])) {
+        return new WP_Error('calsys_import_review', __('The room recurrence group is invalid.', 'community-calendar-study-rooms'));
+    }
     $rooms = calsys_import_rooms($row);
     if (is_wp_error($rooms)) {
         return $rooms;
@@ -597,9 +651,20 @@ function calsys_import_room_row($row, $transactional) {
                     'source_id' => 0,
                     'staff_initials' => '',
                 );
+                if (array_key_exists('recurrence_group', $row)) {
+                    $group = $row['recurrence_group'];
+                    if ($group !== '') {
+                        $hash = hash('sha256', $group . '|' . $room . '|' . $start->setTime(0, 0)->diff($day)->days);
+                        $group = substr($hash, 0, 8) . '-' . substr($hash, 8, 4) . '-5' . substr($hash, 13, 3) . '-8' . substr($hash, 17, 3) . '-' . substr($hash, 20, 12);
+                    }
+                    $data['recurrence_group'] = $group;
+                }
                 $key = hash('sha256', $row['ID'] . '|' . $row['Start Date'] . '|' . $row['Start Time'] . '|' . $room . '|' . $date);
                 $match = array_intersect_key($data, array_flip(array('room_id', 'requester_name', 'booking_date', 'starts_at', 'ends_at')));
                 $update = array_intersect_key($data, array_flip(array('requester_name', 'requester_email', 'request_reason', 'booking_date', 'starts_at', 'ends_at', 'status', 'source_type')));
+                if (array_key_exists('recurrence_group', $data)) {
+                    $update['recurrence_group'] = $data['recurrence_group'];
+                }
                 $result = calsys_import_upsert('room', $key, 'bookings', $data, $match, $update, $transactional);
                 if (is_wp_error($result)) {
                     if ($result->get_error_code() !== 'calsys_import_review') {
@@ -785,6 +850,14 @@ function calsys_import_batch($zip, $manifest, $phase, $offset, $transactional) {
         fclose($stream);
         return calsys_import_error(__('A source CSV has an invalid header.', 'community-calendar-study-rooms'));
     }
+    $recurrences = array('groups' => array(), 'ambiguous' => array());
+    if ($phase === 'room' && !in_array('recurrence_group', $header, true)) {
+        $recurrences = calsys_import_room_recurrences($zip, $header);
+        if (is_wp_error($recurrences)) {
+            fclose($stream);
+            return $recurrences;
+        }
+    }
     for ($i = 0; $i < $offset; $i++) {
         if (fgetcsv($stream, 0, ',', '"', '') === false) {
             fclose($stream);
@@ -803,6 +876,11 @@ function calsys_import_batch($zip, $manifest, $phase, $offset, $transactional) {
             continue;
         }
         $row = array_combine($header, $values);
+        if ($phase === 'room' && isset($recurrences['groups'][$row['ID']])) {
+            $row['recurrence_group'] = $recurrences['groups'][$row['ID']];
+        } elseif ($phase === 'room' && isset($recurrences['ambiguous'][$row['ID']])) {
+            $result['reviews'][] = calsys_import_review('room', $row, __('Repeated source ID could not be safely linked as a recurring booking.', 'community-calendar-study-rooms'));
+        }
         $saved = $phase === 'staff' ? calsys_import_staff_row($row, $types, $transactional) : calsys_import_room_row($row, $transactional);
         if (is_wp_error($saved)) {
             if ($saved->get_error_code() !== 'calsys_import_review') {

@@ -27,17 +27,36 @@ class ImportDatabase {
     public $saved = array();
     public $updates = array();
     public $match = false;
+    public $room_found = false;
+    public $room_saved = array();
     public function query($sql) { return 1; }
     public function prepare($sql, ...$args) { return $sql; }
     public function get_row($sql, $output = null) { return null; }
-    public function get_col($sql) { return $this->match ? array(7) : array(); }
+    public function get_col($sql) {
+        if ($this->room_found && strpos($sql, 'FROM rooms WHERE name') !== false) { return array(3); }
+        return $this->match ? array(7) : array();
+    }
     public function get_var($sql) { return null; }
     public function insert($table, $data) {
         $this->insert_id++;
         if ($table === 'events') { $this->saved[] = $data; }
+        if ($table === 'bookings') { $this->room_saved[] = $data; }
         return 1;
     }
     public function update($table, $data, $where) { $this->updates[] = $data; return 1; }
+}
+class ImportSourceZip {
+    public function getStream($name) {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "ID,Subject,Categories,Start Date,End Date,Start Time,End Time,All day event,Status\n" .
+            "1,Meeting,Room,2027-01-03,2027-01-03,10:00,11:00,0,\n" .
+            "1,Meeting,Room,2027-01-10,2027-01-10,10:00,11:00,0,\n" .
+            "2,One,Room,2027-01-03,2027-01-03,10:00,11:00,0,\n" .
+            "2,Other,Room,2027-01-10,2027-01-10,10:00,11:00,0,\n" .
+            "3,Meeting,Room,2027-01-17,2027-01-17,10:00,11:00,0,\n");
+        rewind($stream);
+        return $stream;
+    }
 }
 define('ARRAY_A', 'ARRAY_A');
 function add_action() {}
@@ -47,6 +66,8 @@ function calsys_table($name) { return $name; }
 function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
+function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
+function sanitize_email($value) { return $value; }
 function esc_url_raw($url, $protocols = null) { return $url; }
 function wp_upload_dir() { return array('baseurl' => $GLOBALS['uploads_base'], 'error' => false); }
 function trailingslashit($value) { return rtrim($value, '/') . '/'; }
@@ -112,6 +133,28 @@ $row['schema_end'] = $row['schema_start'];
 expect(calsys_import_public_row($row, false, $categories) === 'updated' &&
     !isset(end($wpdb->updates)['image_id']) && !isset(end($wpdb->updates)['recurrence_group']),
     'Older bundles must not overwrite existing images or recurrence groups');
+
+$wpdb->match = false;
+$wpdb->room_found = true;
+$room_row = array(
+    'Subject' => 'Meeting', 'Start Date' => '2027-01-03', 'Start Time' => '10:00',
+    'End Date' => '2027-01-03', 'End Time' => '11:00', 'All day event' => '0',
+    'Description' => '', 'Location' => '', 'Contact' => '', 'Categories' => 'Room', 'ID' => '123',
+    'recurrence_group' => '12345678-1234-5234-8234-123456789abc',
+);
+$first = calsys_import_room_row($room_row, true);
+$room_row['Start Date'] = $room_row['End Date'] = '2027-01-10';
+$second = calsys_import_room_row($room_row, true);
+expect(!is_wp_error($first) && !is_wp_error($second) &&
+    $wpdb->room_saved[0]['recurrence_group'] !== '' &&
+    $wpdb->room_saved[0]['recurrence_group'] === $wpdb->room_saved[1]['recurrence_group'],
+    'Imported occurrences in the same room must share a stable recurrence group');
+$room_row['recurrence_group'] = 'invalid';
+expect(is_wp_error(calsys_import_room_row($room_row, true)), 'Invalid room recurrence groups must be reviewed');
+$room_header = array('ID', 'Subject', 'Categories', 'Start Date', 'End Date', 'Start Time', 'End Time', 'All day event', 'Status');
+$detected = calsys_import_room_recurrences(new ImportSourceZip(), $room_header);
+expect(isset($detected['groups'][1]) && isset($detected['ambiguous'][2]) && !isset($detected['groups'][3]),
+    'Only consistent repeated source IDs should be detected as room series');
 
 if (isset($argv[1])) {
     $zip = new ZipArchive();

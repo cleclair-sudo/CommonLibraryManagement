@@ -212,8 +212,12 @@
                 messages.push(message.dataset.outside);
             }
             if (result.data.conflict) {
-                messages.push(message.dataset.conflict);
-                if (checkbox) {
+                var repeat = form.elements.namedItem('recurring');
+                var scope = form.elements.namedItem('room_scope');
+                var skippingConflicts = (!publicEvent || !publicEvent.checked) &&
+                    ((repeat && repeat.checked && !repeat.disabled) || (scope && scope.value !== 'one'));
+                messages.push(skippingConflicts ? message.dataset.seriesConflict : message.dataset.conflict);
+                if (checkbox && !skippingConflicts) {
                     acknowledgement.hidden = false;
                     checkbox.disabled = false;
                     checkbox.required = true;
@@ -334,12 +338,27 @@
             if (editing) {
                 recurrenceToggle.checked = false;
             }
+            var roomRepeat = form.querySelector('[data-calsys-room-repeat]');
+            if (roomRepeat && recurrenceToggle) {
+                var bookingId = form.elements.namedItem('booking_id');
+                var editingBooking = bookingId && bookingId.value !== '0' && bookingId.value !== '';
+                roomRepeat.hidden = !!editingBooking;
+                recurrenceToggle.disabled = !!editingBooking;
+                if (editingBooking) {
+                    recurrenceToggle.checked = false;
+                }
+                var publicToggleRow = form.querySelector('[data-calsys-public-event-toggle-row]');
+                if (publicToggleRow) {
+                    publicToggleRow.hidden = !!editingBooking;
+                }
+            }
         }
         var recurrenceFields = form.querySelectorAll('[data-calsys-recurrence-field]');
         var recurrenceVisible = recurrenceToggle && recurrenceToggle.checked;
         var registerRecurrences = form.querySelector('[data-calsys-register-recurrences]');
         if (registerRecurrences) {
-            registerRecurrences.hidden = !recurrenceVisible && !form.dataset.calsysEditingRecurrence;
+            registerRecurrences.hidden = (!recurrenceVisible && !form.dataset.calsysEditingRecurrence) ||
+                !!(publicEventToggle && !publicEventToggle.checked);
             var registerRecurrencesInput = registerRecurrences.querySelector('input');
             if (registerRecurrencesInput) {
                 registerRecurrencesInput.disabled = registerRecurrences.hidden || (publicEventToggle && !publicEventToggle.checked);
@@ -780,6 +799,10 @@
         }
         form.querySelectorAll('[data-calsys-existing-time]').forEach(function (option) { option.remove(); });
         setValue(form, 'booking_id', '0');
+        var roomScope = form.querySelector('[data-calsys-room-scope]');
+        if (roomScope) {
+            roomScope.hidden = true;
+        }
         var deleteForm = widget.querySelector('[data-calsys-delete-room-booking-form]');
         if (deleteForm) {
             deleteForm.reset();
@@ -985,6 +1008,14 @@
                 setValue(editRoomForm, 'starts_at', button.dataset.start);
                 setValue(editRoomForm, 'ends_at', button.dataset.end);
                 setValue(editRoomForm, 'title', button.dataset.title);
+                var roomScope = editRoomForm.querySelector('[data-calsys-room-scope]');
+                if (roomScope) {
+                    roomScope.hidden = !button.dataset.recurrenceGroup;
+                    if (button.dataset.recurrenceGroup) {
+                        setValue(editRoomForm, 'room_scope', 'all');
+                    }
+                }
+                initializeFormControls(editRoomForm.parentNode);
                 var roomInitialsLabel = editRoomForm.querySelector('[data-calsys-room-initials]');
                 if (roomInitialsLabel) {
                     roomInitialsLabel.hidden = true;
@@ -1203,7 +1234,7 @@
         if (event.target instanceof Element && event.target.closest('.calsys-action-form, .calsys-admin-form')) {
             updateFormControls(event.target.closest('.calsys-action-form, .calsys-admin-form'));
         }
-        if (event.target instanceof Element && event.target.matches('[name="booking_date"], [name="room_id"], [name="starts_at"], [name="ends_at"], [name="public_event"]')) {
+        if (event.target instanceof Element && event.target.matches('[name="booking_date"], [name="room_id"], [name="starts_at"], [name="ends_at"], [name="public_event"], [name="recurring"], [name="room_scope"]')) {
             var roomForm = event.target.closest('[data-calsys-room-availability]');
             if (roomForm) {
                 updateRoomAvailability(roomForm);

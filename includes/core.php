@@ -108,10 +108,12 @@ function calsys_activate() {
         source_type varchar(20) NOT NULL DEFAULT '',
         source_id bigint(20) unsigned NOT NULL DEFAULT 0,
         staff_initials varchar(40) NOT NULL DEFAULT '',
+        recurrence_group varchar(36) NOT NULL DEFAULT '',
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
         KEY room_schedule (room_id, booking_date, starts_at, ends_at, status),
-        KEY source_link (source_type, source_id)
+        KEY source_link (source_type, source_id),
+        KEY recurrence_group (recurrence_group)
     ) $collate;");
 
     dbDelta("CREATE TABLE " . calsys_table('staff_calendar') . " (
@@ -319,6 +321,10 @@ function calsys_activate() {
     }
     if ($previous_db_version < 30 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('staff_calendar') . " LIKE 'recurrence_group'")) {
         error_log('CommonCalendar: unable to add staff recurrence groups: ' . $wpdb->last_error);
+        return;
+    }
+    if ($previous_db_version < 31 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('bookings') . " LIKE 'recurrence_group'")) {
+        error_log('CommonCalendar: unable to add room recurrence groups: ' . $wpdb->last_error);
         return;
     }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {

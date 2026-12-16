@@ -837,6 +837,9 @@ function calsys_admin_rooms_page() {
             <p><label for="calsys-booking-date"><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-date" name="booking_date" type="date" required></p>
             <p><label for="calsys-booking-start"><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-start" name="starts_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, 1); ?></select></p>
             <p><label for="calsys-booking-end"><?php esc_html_e('End time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-end" name="ends_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, 1); ?></select></p>
+            <p><label><input name="recurring" type="checkbox" value="1" data-calsys-toggle-recurrence> <?php esc_html_e('Repeat this booking', 'community-calendar-study-rooms'); ?></label></p>
+            <?php echo calsys_recurrence_fields('weekly'); ?>
+            <p class="description" data-calsys-recurrence-field hidden><?php esc_html_e('Conflicting bookings are skipped.', 'community-calendar-study-rooms'); ?></p>
             <?php echo calsys_room_availability_messages(true); ?>
             <div class="calsys-form-wide"><?php echo calsys_room_equipment_fields(); ?></div>
             <?php submit_button(__('Confirm staff booking', 'community-calendar-study-rooms')); ?>

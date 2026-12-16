@@ -64,6 +64,11 @@ function calsys_public_notice($popup = false) {
         'room_already_booked' => $room_requests_settings['already_booked_message'],
         'room_booking_saved' => __('The room booking has been added to the calendar.', 'community-calendar-study-rooms'),
         'room_conflict' => __('That room and time are already requested or booked. Please choose another time.', 'community-calendar-study-rooms'),
+        'room_series_conflicts' => '',
+        'room_series_saved' => __('Recurring room bookings saved.', 'community-calendar-study-rooms'),
+        'room_series_all_conflicts' => __('No bookings were changed because all selected times conflict with existing bookings.', 'community-calendar-study-rooms'),
+        'room_series_transaction_required' => __('Recurring room bookings require InnoDB database tables. Contact the site administrator.', 'community-calendar-study-rooms'),
+        'room_series_email_failed' => __('Bookings were saved, but an equipment notification failed. Check the site error log.', 'community-calendar-study-rooms'),
         'advance_booking_limit' => __('You cannot book more than the maximum advance period allows. Please choose an earlier date.', 'community-calendar-study-rooms'),
         'outside_hours' => __('The requested time is outside opening hours or on a closed day.', 'community-calendar-study-rooms'),
         'duration_limit' => __('That request exceeds the maximum room booking duration. Please choose a shorter time.', 'community-calendar-study-rooms'),
@@ -135,6 +140,16 @@ function calsys_public_notice($popup = false) {
     } elseif ($key === 'staff_event_saved_room_conflicts') {
         $skipped = absint($_GET['calsys_skipped'] ?? 0);
         $message = sprintf(_n('Staff entry saved. Room reservation was skipped for %d conflicting day.', 'Staff entry saved. Room reservations were skipped for %d conflicting days.', $skipped, 'community-calendar-study-rooms'), $skipped);
+    } elseif ($key === 'room_series_conflicts' || ($key === 'room_series_email_failed' && !empty($_GET['calsys_skipped']))) {
+        $skipped = absint($_GET['calsys_skipped'] ?? 0);
+        $message .= ' ' . sprintf(_n('Bookings saved; %d conflicting occurrence was skipped.', 'Bookings saved; %d conflicting occurrences were skipped.', $skipped, 'community-calendar-study-rooms'), $skipped);
+    }
+    if (in_array($key, array('room_series_conflicts', 'room_series_all_conflicts', 'room_series_email_failed'), true)) {
+        $message .= ' ' . calsys_room_series_notice_details();
+    }
+    if (in_array($key, array('room_series_saved', 'room_series_conflicts', 'room_series_email_failed'), true) && !empty($_GET['calsys_outside_hours'])) {
+        $count = absint($_GET['calsys_outside_hours']);
+        $message .= ' ' . sprintf(_n('%d saved booking is outside opening hours.', '%d saved bookings are outside opening hours.', $count, 'community-calendar-study-rooms'), $count);
     }
     return calsys_result_notice(esc_html($message), $popup);
 }
@@ -806,6 +821,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                             <a class="calsys-entry-action" href="<?php echo esc_url(admin_url('admin.php?page=calsys-room-approvals') . '#calsys-room-request-' . absint($event->id)); ?>"><?php esc_html_e('Approve / Deny', 'community-calendar-study-rooms'); ?></a>
                                             <button class="calsys-entry-action" type="button" data-calsys-edit-room
                                                 data-booking-id="<?php echo esc_attr($event->id); ?>"
+                                                data-recurrence-group="<?php echo esc_attr($event->recurrence_group ?? ''); ?>"
                                                 data-staff-initials="<?php echo esc_attr($event->staff_initials ?? ''); ?>"
                                                 data-equipment="<?php echo esc_attr(wp_json_encode($equipment_by_entry['room:' . $event->id])); ?>"
                                                 data-room-id="<?php echo esc_attr($event->room_id ?? 0); ?>"
@@ -821,6 +837,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                             <div data-calsys-entry-actions hidden>
                                             <button class="calsys-entry-action" type="button" data-calsys-edit-room
                                                 data-booking-id="<?php echo esc_attr($event->id); ?>"
+                                                data-recurrence-group="<?php echo esc_attr($event->recurrence_group ?? ''); ?>"
                                                 data-staff-initials="<?php echo esc_attr($event->staff_initials ?? ''); ?>"
                                                 data-equipment="<?php echo esc_attr(wp_json_encode($equipment_by_entry['room:' . $event->id])); ?>"
                                                 data-room-id="<?php echo esc_attr($event->room_id ?? 0); ?>"
@@ -996,7 +1013,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
     }
     $staff_access = current_user_can('manage_calendar_system');
     $include_event_bookings = $staff_access && $include_event_bookings;
-    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials' : '';
+    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials, b.recurrence_group' : '';
     $event_columns = $include_event_bookings ? ', e.title AS event_title' : '';
     $staff_columns .= $staff_access ? ', s.title AS staff_title' : '';
     $event_join = $staff_access ? "LEFT JOIN " . calsys_table('staff_calendar') . " s ON b.source_type = 'staff' AND b.source_id = s.id" : '';
@@ -1063,6 +1080,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
             'source_id' => $staff_access ? ($booking->source_id ?? 0) : 0,
             'source_event_exists' => $event_exists,
             'staff_initials' => $staff_access ? ($booking->staff_initials ?? '') : '',
+            'recurrence_group' => $staff_access ? ($booking->recurrence_group ?? '') : '',
             'calendar_detail' => $detail,
         );
     }

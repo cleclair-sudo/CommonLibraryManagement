@@ -1628,6 +1628,14 @@ function calsys_admin_notice() {
         'booking_saved' => __('Staff booking confirmed.', 'community-calendar-study-rooms'),
         'conflict' => __('That room and time conflict with another pending or approved booking.', 'community-calendar-study-rooms'),
         'room_conflict' => __('That room and time are already requested or booked. Please choose another time.', 'community-calendar-study-rooms'),
+        'room_series_conflicts' => '',
+        'room_series_saved' => __('Recurring room bookings saved.', 'community-calendar-study-rooms'),
+        'room_series_all_conflicts' => __('No bookings were changed because all selected times conflict with existing bookings.', 'community-calendar-study-rooms'),
+        'room_series_transaction_required' => __('Recurring room bookings require InnoDB database tables. Contact the site administrator.', 'community-calendar-study-rooms'),
+        'room_series_email_failed' => __('Bookings were saved, but an equipment notification failed. Check the site error log.', 'community-calendar-study-rooms'),
+        'transaction_failed' => __('A system error occurred while processing your booking. Please try again.', 'community-calendar-study-rooms'),
+        'room_lock_failed' => __('The room is not available for booking. Please try again or choose another room.', 'community-calendar-study-rooms'),
+        'conflict_check_failed' => __('A system error occurred while checking availability. Please try again.', 'community-calendar-study-rooms'),
         'outside_hours' => __('The requested time is outside opening hours or on a closed day.', 'community-calendar-study-rooms'),
         'duration_limit' => __('That request exceeds the maximum room booking duration. Please choose a shorter time.', 'community-calendar-study-rooms'),
         'attendee_cancelled' => __('The attendee was cancelled. Any available places were filled from the waitlist.', 'community-calendar-study-rooms'),
@@ -1687,6 +1695,16 @@ function calsys_admin_notice() {
         } elseif ($key === 'staff_event_saved_room_conflicts') {
             $skipped = absint($_GET['calsys_skipped'] ?? 0);
             $message = sprintf(_n('Staff entry saved. Room reservation was skipped for %d conflicting day.', 'Staff entry saved. Room reservations were skipped for %d conflicting days.', $skipped, 'community-calendar-study-rooms'), $skipped);
+        } elseif ($key === 'room_series_conflicts' || ($key === 'room_series_email_failed' && !empty($_GET['calsys_skipped']))) {
+            $skipped = absint($_GET['calsys_skipped'] ?? 0);
+            $message .= ' ' . sprintf(_n('Bookings saved; %d conflicting occurrence was skipped.', 'Bookings saved; %d conflicting occurrences were skipped.', $skipped, 'community-calendar-study-rooms'), $skipped);
+        }
+        if (in_array($key, array('room_series_conflicts', 'room_series_all_conflicts', 'room_series_email_failed'), true)) {
+            $message .= ' ' . calsys_room_series_notice_details();
+        }
+        if (in_array($key, array('room_series_saved', 'room_series_conflicts', 'room_series_email_failed'), true) && !empty($_GET['calsys_outside_hours'])) {
+            $count = absint($_GET['calsys_outside_hours']);
+            $message .= ' ' . sprintf(_n('%d saved booking is outside opening hours.', '%d saved bookings are outside opening hours.', $count, 'community-calendar-study-rooms'), $count);
         }
         $class = $key === 'staff_recurring_double_bookings' ? 'notice-warning' : 'notice-info';
         printf('<div class="notice %s is-dismissible"><p>%s</p></div>', esc_attr($class), esc_html($message));

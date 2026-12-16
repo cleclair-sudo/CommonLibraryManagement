@@ -109,6 +109,17 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         }
         calsys_action_redirect($frontend, 'calsys-rooms', $error_code);
     }
+    if (isset($_POST['room_scope']) && !is_string($_POST['room_scope'])) {
+        calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+    }
+    $scope = isset($_POST['room_scope']) ? wp_unslash($_POST['room_scope']) : 'one';
+    if (!in_array($scope, array('one', 'future', 'all'), true) || (!$booking_id && $scope !== 'one') ||
+        (isset($_POST['recurring']) && (!$staff_booking || $booking_id))) {
+        calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+    }
+    if ($staff_booking && ((!$booking_id && isset($_POST['recurring'])) || ($booking_id && $scope !== 'one'))) {
+        calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials ?? '', $equipment, $frontend);
+    }
     if ($wpdb->query('START TRANSACTION') === false) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'transaction_failed');
     }
@@ -162,10 +173,10 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     if ($booking_id) {
         unset($booking_data['requester_name'], $booking_data['requester_email']);
         $existing = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, status FROM " . calsys_table('bookings') . " WHERE id = %d FOR UPDATE",
+            "SELECT id, status, source_type FROM " . calsys_table('bookings') . " WHERE id = %d FOR UPDATE",
             $booking_id
         ));
-        if (!$existing || !in_array($existing->status, array('pending', 'approved'), true)) {
+        if (!$existing || ($existing->source_type ?? '') === 'event' || !in_array($existing->status, array('pending', 'approved'), true)) {
             $wpdb->query('ROLLBACK');
             calsys_frontend_redirect('invalid_room_request');
         }
@@ -305,6 +316,9 @@ function calsys_public_room_booking() {
     $frontend = !empty($_POST['calsys_frontend']);
     $staff_booking = $frontend && !empty($_POST['staff_booking']);
     if ($staff_booking && !empty($_POST['public_event'])) {
+        if (!empty($_POST['booking_id'])) {
+            calsys_frontend_redirect('invalid');
+        }
         if (!absint($_POST['room_id'] ?? 0)) {
             calsys_frontend_redirect('invalid');
         }

@@ -1,6 +1,7 @@
 .calsys-events,
 .calsys-calendar-widget,
-.calsys-room-request {
+.calsys-room-request,
+.calsys-upcoming-events {
     --calsys-border: #d7dce2;
     --calsys-accent: var(--calsys-calendar-link, #1d5f8a);
     --calsys-ink: #1f2933;
@@ -1032,7 +1033,7 @@
 }
 
 .calsys-upcoming-event-image {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 2.15 / 1;
     display: block;
     height: auto;
     object-fit: cover;
@@ -1040,47 +1041,76 @@
 }
 
 .calsys-upcoming-event-content {
-    align-items: flex-start;
+    align-items: center;
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: 1rem;
+    justify-content: center;
+    padding: 1.5rem 1rem 1.25rem;
+    text-align: center;
 }
 
-.calsys-upcoming-event-content h3 {
+.calsys-upcoming-event-heading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.calsys-upcoming-event-heading h3 {
     font-size: 1.1rem;
-    margin: 0 0 0.5rem;
+    font-weight: 400;
+    margin: 0;
 }
 
-.calsys-upcoming-event-content p {
-    margin: 0 0 0.65rem;
-}
-
-.calsys-upcoming-event-content .calsys-upcoming-event-date {
-    color: var(--calsys-muted);
-    font-size: 0.88rem;
-}
-
-.calsys-upcoming-event-action {
-    background: var(--calsys-accent);
-    border: 1px solid var(--calsys-accent);
-    border-radius: 0.35rem;
+.calsys-upcoming-event-live {
+    background: #8a1538;
+    border-radius: 0.15rem;
     color: #fff;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 650;
-    margin-top: auto;
-    padding: 0.5rem 0.75rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+    padding: 0.15rem 0.45rem;
+    text-transform: uppercase;
 }
 
-.calsys-upcoming-event-action:hover,
-.calsys-upcoming-event-action:focus-visible {
-    filter: brightness(0.9);
+.calsys-upcoming-event-content .calsys-event-title-link {
+    background: transparent;
+    border: 0;
+    color: #1f2933;
+    font-weight: inherit;
+    line-height: 1.4;
+    padding: 0;
+    text-align: center;
+    text-decoration: none;
 }
 
-.calsys-upcoming-event-action:focus-visible {
-    outline: 3px solid #f0ad4e;
-    outline-offset: 2px;
+.calsys-upcoming-event-content .calsys-event-title-link:hover,
+.calsys-upcoming-event-content .calsys-event-title-link:focus-visible {
+    color: var(--calsys-accent);
+    text-decoration: underline;
+}
+
+.calsys-upcoming-event-content .calsys-upcoming-event-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    justify-content: center;
+    margin: 0;
+}
+
+.calsys-upcoming-event-date {
+    color: #1f2933;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.calsys-upcoming-event-category {
+    color: var(--calsys-muted);
+    font-size: 0.85rem;
 }
 
 .calsys-event h2,

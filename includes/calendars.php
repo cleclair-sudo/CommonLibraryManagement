@@ -1239,13 +1239,14 @@ function calsys_upcoming_events_shortcode($attributes = array()) {
     $count = absint($attributes['count']);
     $count = min(5, max(3, $count ?: 3));
     $category_sql = calsys_event_category_sql() . calsys_event_group_filter_sql();
+    $now = current_time('mysql');
     $events = $wpdb->get_results($wpdb->prepare(
         "SELECT e.*, (SELECT COUNT(*) FROM " . calsys_table('registrations') . " r WHERE r.event_id = e.id) AS registration_count
         FROM " . calsys_table('events') . " e
-        WHERE e.status = %s AND e.starts_at > %s $category_sql
+        WHERE e.status = %s AND e.ends_at > %s $category_sql
         ORDER BY e.starts_at ASC LIMIT %d",
         'published',
-        current_time('mysql'),
+        $now,
         $count
     ));
     if (!is_array($events)) {
@@ -1260,23 +1261,35 @@ function calsys_upcoming_events_shortcode($attributes = array()) {
             '</p></div>';
     }
 
+    $categories = calsys_event_categories();
+    $show_categories = calsys_show_public_category_labels();
     ob_start();
     ?>
     <div class="calsys-upcoming-events">
         <?php echo calsys_public_notice(true); ?>
         <div class="calsys-upcoming-events-grid">
             <?php foreach ($events as $event) : ?>
+                <?php
+                $category = $categories[$event->category] ?? '';
+                $category_label = is_array($category) ? ($category['label'] ?? '') : $category;
+                ?>
                 <article class="calsys-upcoming-event-card">
                     <?php if (!empty($event->image_id)) : ?>
-                        <?php echo wp_get_attachment_image((int) $event->image_id, 'medium', false, array('class' => 'calsys-upcoming-event-image', 'loading' => 'lazy')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <?php echo wp_get_attachment_image((int) $event->image_id, 'medium_large', false, array('class' => 'calsys-upcoming-event-image', 'loading' => 'lazy')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <?php endif; ?>
                     <div class="calsys-upcoming-event-content">
-                        <p class="calsys-upcoming-event-date"><?php echo esc_html(mysql2date(get_option('date_format') . ' g:i A', $event->starts_at)); ?></p>
-                        <h3><button type="button" class="calsys-event-title-link" data-calsys-open-event-details="<?php echo esc_attr($event->id); ?>"><?php echo esc_html($event->title); ?></button></h3>
-                        <?php if (!empty($event->description)) : ?>
-                            <p><?php echo esc_html(wp_trim_words(wp_strip_all_tags($event->description), 18)); ?></p>
-                        <?php endif; ?>
-                        <button class="calsys-upcoming-event-action" type="button" data-calsys-open-event-details="<?php echo esc_attr($event->id); ?>"><?php esc_html_e('Event details', 'community-calendar-study-rooms'); ?></button>
+                        <div class="calsys-upcoming-event-heading">
+                            <h3><button type="button" class="calsys-event-title-link" data-calsys-open-event-details="<?php echo esc_attr($event->id); ?>"><?php echo esc_html($event->title); ?></button></h3>
+                            <?php if ($event->starts_at <= $now) : ?>
+                                <span class="calsys-upcoming-event-live"><?php esc_html_e('Happening now', 'community-calendar-study-rooms'); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <p class="calsys-upcoming-event-meta">
+                            <span class="calsys-upcoming-event-date"><?php echo esc_html(mysql2date(get_option('date_format') . ' g:i A', $event->starts_at)); ?></span>
+                            <?php if ($show_categories && $category_label !== '') : ?>
+                                <span class="calsys-upcoming-event-category"><?php echo esc_html($category_label); ?></span>
+                            <?php endif; ?>
+                        </p>
                     </div>
                 </article>
             <?php endforeach; ?>

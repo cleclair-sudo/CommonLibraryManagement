@@ -219,7 +219,7 @@ Add these to a page, post, or shortcode block:
 | `[calendar_event_calendar]` | Unified calendar of published events and pending or approved public room bookings. |
 | `[calendar_room_calendar]` | Compatibility alias for the unified calendar. |
 | `[calendar_events]` | Published events, event details, and registration forms. |
-| `[calendar_upcoming_events]` | Upcoming event cards; defaults to three. Use `count="4"` or `count="5"` to show more, up to five. |
+| `[calendar_upcoming_events]` | Current and upcoming event cards; select a title for details and registration. Defaults to three. Use `count="4"` or `count="5"` to show more, up to five. |
 | `[calendar_rooms]` | Staff-only room calendar, including event-linked room reservations. |
 | `[calendar_combined]` | Combined events and public room bookings calendar. |
 | `[calendar_staff_calendar]` | Staff-only monthly calendar. Visitors without staff access cannot view schedule details. |

@@ -598,8 +598,12 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                         <legend><?php esc_html_e('Filter by staff entry type', 'community-calendar-study-rooms'); ?></legend>
                         <p class="calsys-group-filter-help screen-reader-text"><?php esc_html_e('Choose one or more types. Leave all unchecked to show every entry.', 'community-calendar-study-rooms'); ?></p>
                         <div class="calsys-category-checkboxes">
-                            <?php foreach (calsys_staff_types() as $key => $label) : ?>
-                                <label class="calsys-category-choice">
+                            <?php foreach (calsys_staff_types() as $key => $label) :
+                                $filter_entry = (object) array('calendar_type' => 'staff', 'entry_type' => $key);
+                                ?>
+                                <label
+                                    class="calsys-category-choice calsys-staff-type-choice"
+                                    style="<?php echo esc_attr(calsys_calendar_entry_style($filter_entry, $settings)); ?>">
                                     <input type="checkbox" name="calsys_staff_type[]" value="<?php echo esc_attr($key); ?>" <?php checked(in_array($key, $selected_types, true)); ?>>
                                     <span><?php echo esc_html($label); ?></span>
                                 </label>
@@ -1275,7 +1279,13 @@ function calsys_upcoming_events_shortcode($attributes = array()) {
                 ?>
                 <article class="calsys-upcoming-event-card">
                     <?php if (!empty($event->image_id)) : ?>
-                        <?php echo wp_get_attachment_image((int) $event->image_id, 'medium_large', false, array('class' => 'calsys-upcoming-event-image', 'loading' => 'lazy')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <button
+                            type="button"
+                            class="calsys-upcoming-event-image-link"
+                            data-calsys-open-event-details="<?php echo esc_attr($event->id); ?>"
+                            aria-label="<?php echo esc_attr(sprintf(__('View details for %s', 'community-calendar-study-rooms'), $event->title)); ?>">
+                            <?php echo wp_get_attachment_image((int) $event->image_id, 'medium_large', false, array('class' => 'calsys-upcoming-event-image', 'loading' => 'lazy')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        </button>
                     <?php endif; ?>
                     <div class="calsys-upcoming-event-content">
                         <div class="calsys-upcoming-event-heading">

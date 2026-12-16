@@ -378,6 +378,21 @@
     font-weight: 650;
 }
 
+.calsys-calendar.calsys-calendar-staff .calsys-category-filter .calsys-staff-type-choice {
+    background: var(--calsys-entry-background, var(--calsys-staff));
+    border-color: var(--calsys-entry-color, var(--calsys-staff));
+    color: var(--calsys-entry-text, #fff);
+}
+
+.calsys-calendar.calsys-calendar-staff .calsys-staff-type-choice input {
+    accent-color: var(--calsys-entry-color, var(--calsys-staff));
+}
+
+.calsys-calendar.calsys-calendar-staff .calsys-category-filter .calsys-staff-type-choice:has(input:checked) {
+    box-shadow: 0 0 0 2px var(--calsys-entry-color, var(--calsys-staff));
+    font-weight: 700;
+}
+
 .calsys-category-choice input {
     accent-color: var(--calsys-accent, #1d5f8a);
     margin: 0;
@@ -1030,6 +1045,21 @@
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
+}
+
+.calsys-upcoming-event-image-link {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    display: block;
+    padding: 0;
+    width: 100%;
+}
+
+.calsys-upcoming-event-image-link:focus-visible {
+    outline: 2px solid var(--calsys-accent);
+    outline-offset: -2px;
 }
 
 .calsys-upcoming-event-image {

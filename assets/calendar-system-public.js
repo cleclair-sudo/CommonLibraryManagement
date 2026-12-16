@@ -1251,10 +1251,106 @@
         }
     }, true);
 
+    function checkCalendarRoomConflict(form) {
+        var room = form.elements.namedItem('room_id');
+        if (!room || !room.value) {
+            return Promise.resolve(false);
+        }
+        var startDate = form.elements.namedItem('starts_at_date');
+        var startTime = form.elements.namedItem('starts_at_time');
+        var endDate = form.elements.namedItem('ends_at_date');
+        var endTime = form.elements.namedItem('ends_at_time');
+        if (!startDate || !startTime || !endDate || !endTime) {
+            return Promise.reject(new Error('Calendar form is missing its schedule fields.'));
+        }
+        var allDay = form.elements.namedItem('all_day');
+        var startsAt = startDate.value + 'T' + (allDay && allDay.checked ? '00:00' : startTime.value);
+        var endsAt = endDate.value + 'T' + (allDay && allDay.checked ? '23:59' : endTime.value);
+        var eventId = form.elements.namedItem('event_id');
+        var entryId = form.elements.namedItem('entry_id');
+        var sourceType = eventId ? 'event' : 'staff';
+        var sourceId = eventId ? eventId.value : (entryId ? entryId.value : '0');
+        var params = new URLSearchParams({
+            action: 'calsys_calendar_room_conflict',
+            nonce: form.dataset.conflictNonce,
+            room_id: room.value,
+            starts_at: startsAt,
+            ends_at: endsAt,
+            source_type: sourceType,
+            source_id: sourceId
+        });
+        return fetch(form.dataset.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: params.toString()
+        }).then(function (response) {
+            if (!response.ok) {
+                throw new Error('Room availability request failed.');
+            }
+            return response.json();
+        }).then(function (result) {
+            if (!result.success || !result.data || typeof result.data.conflict !== 'boolean') {
+                throw new Error('Invalid room availability response.');
+            }
+            return result.data.conflict;
+        });
+    }
+
     document.addEventListener('submit', function (event) {
         var form = event.target;
         if (!(form instanceof HTMLFormElement)) {
             return;
+        }
+        if (form.matches('[data-calsys-calendar-room-conflict]')) {
+            if (form._calsysCalendarConflictApproved) {
+                delete form._calsysCalendarConflictApproved;
+                return;
+            }
+            if (form._calsysCalendarConflictPending) {
+                event.preventDefault();
+                return;
+            }
+            var room = form.elements.namedItem('room_id');
+            if (room && room.value) {
+                event.preventDefault();
+                form._calsysCalendarConflictPending = true;
+                var submitter = event.submitter;
+                var submitButton = submitter && submitter.form === form ? submitter : null;
+                var wasDisabled = submitButton ? submitButton.disabled : false;
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+                checkCalendarRoomConflict(form).then(function (conflict) {
+                    form._calsysCalendarConflictPending = false;
+                    if (submitButton) {
+                        submitButton.disabled = wasDisabled;
+                    }
+                    if (conflict) {
+                        window.alert(form.dataset.conflictMessage);
+                        var roomDetails = room.closest('details');
+                        if (roomDetails) {
+                            roomDetails.open = true;
+                        }
+                        room.focus();
+                        return;
+                    }
+                    form._calsysCalendarConflictApproved = true;
+                    if (submitter && submitter.form === form) {
+                        form.requestSubmit(submitter);
+                    } else {
+                        form.requestSubmit();
+                    }
+                }).catch(function (error) {
+                    form._calsysCalendarConflictPending = false;
+                    if (submitButton) {
+                        submitButton.disabled = wasDisabled;
+                    }
+                    window.alert(form.dataset.conflictError);
+                    console.error('Unable to check calendar room availability.', error);
+                });
+                return;
+            }
         }
         if (form.matches('[data-calsys-delete-event-form]')) {
             if (!window.confirm(labels.confirmDeleteEvent || 'Delete this event and its registrations and linked room reservation? This cannot be undone.')) {

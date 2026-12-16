@@ -417,7 +417,7 @@ function calsys_admin_events_page() {
         <h1><?php esc_html_e('Events', 'community-calendar-study-rooms'); ?></h1>
         <h2><?php echo $editing ? esc_html__('Edit event', 'community-calendar-study-rooms') : esc_html__('Create an event', 'community-calendar-study-rooms'); ?></h2>
         <p><?php esc_html_e('Enter the title, initials, dates, category, and visibility. Expand the sections below for optional details.', 'community-calendar-study-rooms'); ?></p>
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-admin-form calsys-event-form">
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-admin-form calsys-event-form"<?php echo calsys_calendar_room_conflict_attributes(); ?>>
             <?php wp_nonce_field('calsys_save_event'); ?>
             <input type="hidden" name="action" value="calsys_save_event">
             <input type="hidden" name="event_id" value="<?php echo esc_attr($editing ? $editing->id : 0); ?>">

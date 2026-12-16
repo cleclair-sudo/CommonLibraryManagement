@@ -171,7 +171,7 @@ function calsys_front_event_form() {
                 </div>
                 <p><?php esc_html_e('Start with the basics below. Expand a section only when you need more options.', 'community-calendar-study-rooms'); ?></p>
             </div>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-form calsys-action-form calsys-event-form">
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-form calsys-action-form calsys-event-form"<?php echo calsys_calendar_room_conflict_attributes(); ?>>
                 <?php wp_nonce_field('calsys_front_save_event'); ?>
                 <input type="hidden" name="action" value="calsys_front_save_event">
                 <input type="hidden" name="event_id" value="0">
@@ -271,7 +271,7 @@ function calsys_front_staff_form() {
                 </div>
                 <p><?php esc_html_e('Schedule a meeting, sick time, comp time, or another staff booking.', 'community-calendar-study-rooms'); ?></p>
             </div>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-form calsys-action-form">
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-form calsys-action-form"<?php echo calsys_calendar_room_conflict_attributes(); ?>>
                 <?php wp_nonce_field('calsys_front_save_staff_entry'); ?>
                 <input type="hidden" name="action" value="calsys_front_save_staff_entry">
                 <input type="hidden" name="entry_id" value="0">
@@ -356,6 +356,13 @@ function calsys_room_availability_attributes($staff) {
     return ' data-calsys-room-availability data-ajax-url="' . esc_url(admin_url('admin-ajax.php')) .
         '" data-availability-nonce="' . esc_attr(wp_create_nonce('calsys_room_availability')) .
         '" data-staff-booking="' . ($staff ? '1' : '0') . '"';
+}
+
+function calsys_calendar_room_conflict_attributes() {
+    return ' data-calsys-calendar-room-conflict data-ajax-url="' . esc_url(admin_url('admin-ajax.php')) .
+        '" data-conflict-nonce="' . esc_attr(wp_create_nonce('calsys_calendar_room_conflict')) .
+        '" data-conflict-message="' . esc_attr__('Selected room not available for that time.', 'community-calendar-study-rooms') .
+        '" data-conflict-error="' . esc_attr__('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms') . '"';
 }
 
 function calsys_room_availability_messages($staff = false) {

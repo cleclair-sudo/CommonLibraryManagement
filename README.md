@@ -118,7 +118,7 @@ The banner screenshot predates scheduling and controls for multiple banners. The
 
 ### Events, recurrence, and series
 
-- **Event management:** Staff can create, edit, publish, and draft events; add descriptions, categories, images from the WordPress Media Library, registration limits, rooms, and equipment. Event images appear on upcoming-event cards, listings, and event details.
+- **Event management:** Staff can create, edit, publish, and draft events; add descriptions, categories, images from the WordPress Media Library, registration limits, rooms, and equipment. Before saving an event or staff entry with a room, CLM checks availability; if the selected room conflicts, a popup appears and the filled form stays open so staff can change the room or time. Event images appear on upcoming-event cards, listings, and event details.
 - **Configurable categories:** Add, rename, and remove event categories. Categories still used by saved events are retained.
 - **Recurring events:** Repeat an event daily, weekly, or monthly, ending on a date up to two years away or after up to 100 occurrences. Each occurrence has its own event and registrations.
 - **Recurring edits:** Edit one occurrence, this and future occurrences, or all occurrences (the default). Chosen fields, including room and equipment, are applied to the selected occurrences; dates shift by the corresponding amounts and registrations stay with their original occurrences. Room conflicts reject the entire group edit; equipment shortages do not. Deleting an occurrence deletes only that occurrence.

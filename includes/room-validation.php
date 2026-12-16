@@ -140,7 +140,7 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
 }
 
 /** Checks whether a room has an overlapping pending or approved booking. */
-function calsys_booking_conflict($room_id, $date, $start, $end, $exclude_id = 0) {
+function calsys_booking_conflict($room_id, $date, $start, $end, $exclude_id = 0, $exclude_source_type = '', $exclude_source_id = 0) {
     global $wpdb;
     $table = calsys_table('bookings');
     $sql = "SELECT COUNT(*) FROM $table WHERE room_id = %d AND booking_date = %s AND status IN ('pending', 'approved') AND starts_at < %s AND ends_at > %s";
@@ -149,12 +149,91 @@ function calsys_booking_conflict($room_id, $date, $start, $end, $exclude_id = 0)
         $sql .= ' AND id != %d';
         $args[] = $exclude_id;
     }
+    if (in_array($exclude_source_type, array('event', 'staff'), true) && $exclude_source_id) {
+        $sql .= " AND NOT (COALESCE(source_type, '') = %s AND source_id = %d)";
+        $args[] = $exclude_source_type;
+        $args[] = $exclude_source_id;
+    }
     $conflicts = $wpdb->get_var($wpdb->prepare($sql, $args));
     if ($conflicts === null || $conflicts === false) {
         return null;
     }
     return (int) $conflicts > 0;
 }
+
+/** Checks a staff event or calendar entry against room reservations before saving. */
+function calsys_check_calendar_room_conflict() {
+    check_ajax_referer('calsys_calendar_room_conflict', 'nonce');
+    if (!current_user_can('manage_calendar_system')) {
+        wp_send_json_error(array('message' => __('You are not allowed to manage calendar entries.', 'community-calendar-study-rooms')), 403);
+    }
+
+    $room_id = isset($_POST['room_id']) && is_string($_POST['room_id']) ? wp_unslash($_POST['room_id']) : '';
+    $starts_at = isset($_POST['starts_at']) && is_string($_POST['starts_at']) ? wp_unslash($_POST['starts_at']) : '';
+    $ends_at = isset($_POST['ends_at']) && is_string($_POST['ends_at']) ? wp_unslash($_POST['ends_at']) : '';
+    $source_type = isset($_POST['source_type']) && is_string($_POST['source_type']) ? sanitize_key(wp_unslash($_POST['source_type'])) : '';
+    $source_id = isset($_POST['source_id']) && is_string($_POST['source_id']) ? absint(wp_unslash($_POST['source_id'])) : 0;
+    $room_id = ctype_digit($room_id) ? absint($room_id) : 0;
+    $starts_at = calsys_parse_datetime($starts_at);
+    $ends_at = calsys_parse_datetime($ends_at);
+    if (!$room_id || !$starts_at || !$ends_at || $ends_at <= $starts_at ||
+        !in_array($source_type, array('event', 'staff'), true)) {
+        wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
+    }
+
+    global $wpdb;
+    $active_room = $wpdb->get_var($wpdb->prepare(
+        "SELECT active FROM " . calsys_table('rooms') . " WHERE id = %d",
+        $room_id
+    ));
+    if ($active_room === false || ($active_room === null && $wpdb->last_error)) {
+        error_log('CommonCalendar: unable to check calendar room availability: ' . $wpdb->last_error);
+        wp_send_json_error(array('message' => __('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms')), 500);
+    }
+    if ($active_room === null || (!$active_room && !$source_id)) {
+        wp_send_json_success(array('conflict' => true));
+    }
+    if (!$active_room && $source_id) {
+        $existing_room = $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM " . calsys_table('bookings') . " WHERE source_type = %s AND source_id = %d AND room_id = %d LIMIT 1",
+            $source_type,
+            $source_id,
+            $room_id
+        ));
+        if ($wpdb->last_error) {
+            error_log('CommonCalendar: unable to check calendar room availability: ' . $wpdb->last_error);
+            wp_send_json_error(array('message' => __('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms')), 500);
+        }
+        if (!$existing_room) {
+            wp_send_json_success(array('conflict' => true));
+        }
+    }
+
+    $segments = calsys_schedule_segments($starts_at, $ends_at);
+    if ($segments === false) {
+        wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
+    }
+    foreach ($segments as $segment) {
+        $conflict = calsys_booking_conflict(
+            $room_id,
+            $segment['date'],
+            $segment['start'],
+            $segment['end'],
+            0,
+            $source_type,
+            $source_id
+        );
+        if ($conflict === null) {
+            error_log('CommonCalendar: unable to check calendar room conflicts: ' . $wpdb->last_error);
+            wp_send_json_error(array('message' => __('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms')), 500);
+        }
+        if ($conflict) {
+            wp_send_json_success(array('conflict' => true));
+        }
+    }
+    wp_send_json_success(array('conflict' => false));
+}
+add_action('wp_ajax_calsys_calendar_room_conflict', 'calsys_check_calendar_room_conflict');
 
 /** Checks approved bookings, excluding pending requests. */
 function calsys_has_confirmed_booking_conflict($room_id, $date, $start, $end, $exclude_id = 0) {

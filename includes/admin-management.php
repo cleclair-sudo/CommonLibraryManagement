@@ -18,24 +18,28 @@ function calsys_dashboard_data() {
     $tomorrow = DateTimeImmutable::createFromFormat('!Y-m-d', $today, wp_timezone())
         ->modify('+1 day')
         ->format('Y-m-d H:i:s');
+    $week_ahead = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $now, wp_timezone())
+        ->modify('+7 days')
+        ->format('Y-m-d H:i:s');
     $events_table = calsys_table('events');
     $bookings_table = calsys_table('bookings');
     $rooms_table = calsys_table('rooms');
     $staff_table = calsys_table('staff_calendar');
 
     $upcoming_events_count = $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM $events_table WHERE status = %s AND starts_at >= %s",
+        "SELECT COUNT(*) FROM $events_table WHERE status = %s AND starts_at >= %s AND starts_at < %s",
         'published',
-        $now
+        $now,
+        $week_ahead
     ));
     $pending_requests_count = $wpdb->get_var($wpdb->prepare(
         "SELECT COUNT(*) FROM $bookings_table WHERE status = %s",
         'pending'
     ));
-    $active_rooms_count = $wpdb->get_var("SELECT COUNT(*) FROM $rooms_table WHERE active = 1");
     $upcoming_staff_count = $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM $staff_table WHERE ends_at >= %s",
-        $now
+        "SELECT COUNT(*) FROM $staff_table WHERE starts_at >= %s AND starts_at < %s",
+        $now,
+        $week_ahead
     ));
     $upcoming_events = $wpdb->get_results($wpdb->prepare(
         "SELECT title, starts_at FROM $events_table
@@ -64,8 +68,8 @@ function calsys_dashboard_data() {
         $now
     ));
 
-    if ($upcoming_events_count === false || $pending_requests_count === false || $active_rooms_count === false ||
-        $upcoming_staff_count === false || $upcoming_events === null || $feed_bookings === null || $upcoming_staff === null) {
+    if ($upcoming_events_count === false || $pending_requests_count === false || $upcoming_staff_count === false ||
+        $upcoming_events === null || $feed_bookings === null || $upcoming_staff === null) {
         error_log('CommonCalendar: unable to load admin dashboard: ' . $wpdb->last_error);
         return false;
     }
@@ -73,7 +77,6 @@ function calsys_dashboard_data() {
     return array(
         'events_count' => (int) $upcoming_events_count,
         'requests_count' => (int) $pending_requests_count,
-        'rooms_count' => (int) $active_rooms_count,
         'staff_count' => (int) $upcoming_staff_count,
         'events' => $upcoming_events,
         'bookings' => $feed_bookings,
@@ -203,11 +206,6 @@ function calsys_admin_home_page() {
                 <span class="calsys-admin-stat-label"><?php esc_html_e('Pending room requests', 'community-calendar-study-rooms'); ?></span>
                 <strong><?php echo esc_html(number_format_i18n($data['requests_count'])); ?></strong>
                 <span><?php esc_html_e('Awaiting review', 'community-calendar-study-rooms'); ?></span>
-            </a>
-            <a class="calsys-admin-stat" href="<?php echo esc_url($calendar_url . 'calsys-rooms'); ?>">
-                <span class="calsys-admin-stat-label"><?php esc_html_e('Active rooms', 'community-calendar-study-rooms'); ?></span>
-                <strong><?php echo esc_html(number_format_i18n($data['rooms_count'])); ?></strong>
-                <span><?php esc_html_e('Available to book', 'community-calendar-study-rooms'); ?></span>
             </a>
             <a class="calsys-admin-stat" href="<?php echo esc_url($calendar_url . 'calsys-staff-calendar'); ?>">
                 <span class="calsys-admin-stat-label"><?php esc_html_e('Upcoming staff entries', 'community-calendar-study-rooms'); ?></span>

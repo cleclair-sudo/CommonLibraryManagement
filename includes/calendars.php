@@ -1530,7 +1530,7 @@ function calsys_room_request_shortcode() {
     return '<div class="calsys-calendar-widget calsys-calendar-widget-rooms">' .
         calsys_public_notice(true) .
         calsys_staff_access_link() .
-        calsys_front_room_form() .
+        calsys_front_room_form(true) .
         '</div>';
 }
 add_shortcode('calendar_room_request', 'calsys_room_request_shortcode');

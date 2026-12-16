@@ -216,7 +216,7 @@ Add these to a page, post, or shortcode block:
 | `[calendar_staff_calendar]` | Staff-only monthly calendar. Visitors without staff access cannot view schedule details. |
 | `[calendar_staff_app]` | Dedicated installable staff and room calendar app page; see [Staff calendar app](#staff-calendar-app). |
 | `[calendar_system]` | Unified calendar, upcoming event listings, and registration forms. |
-| `[calendar_room_request]` | Public study-room request form. |
+| `[calendar_room_request]` | Standalone public study-room request form; requests follow the configured approval process. |
 
 Use only one calendar shortcode on a page. The calendar subscription URL is available on the public calendar and under **Settings > Shortcodes**.
 

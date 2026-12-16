@@ -1492,6 +1492,28 @@
     filter: brightness(0.9);
 }
 
+.calsys-staff-dialog .calsys-delete-button {
+    background: #fff5f5 !important;
+    border: 1px solid #e3b6bc;
+    border-radius: 0.55rem;
+    color: #8f2634;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.calsys-staff-dialog .calsys-delete-button:hover {
+    background: #a32929 !important;
+    border-color: #a32929;
+    color: #fff;
+    filter: none;
+}
+
+.calsys-staff-dialog .calsys-delete-button:focus-visible {
+    box-shadow: 0 0 0 3px rgba(163, 41, 41, 0.25);
+    filter: none;
+    outline: 2px solid #a32929;
+    outline-offset: 2px;
+}
+
 .calsys-delete-form p {
     color: #5b2525;
     font-size: 0.9em;

@@ -372,7 +372,7 @@ function calsys_room_availability_messages($staff = false) {
 }
 
 /** Renders the room-request form, with staff booking and edit controls when authorized. */
-function calsys_front_room_form() {
+function calsys_front_room_form($standalone = false) {
     global $wpdb;
     $rooms = $wpdb->get_results("SELECT id, name, capacity FROM " . calsys_table('rooms') . " WHERE active = 1 ORDER BY name ASC");
     if (!$rooms) {
@@ -391,6 +391,9 @@ function calsys_front_room_form() {
     
     ob_start();
     ?>
+    <?php if ($standalone && !$staff_booking) : ?>
+        <button class="calsys-day-action" type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
+    <?php endif; ?>
     <dialog class="calsys-modal calsys-room-dialog" aria-label="<?php esc_attr_e('Room booking form', 'community-calendar-study-rooms'); ?>">
     <section class="calsys-action-card calsys-room-request" id="calsys-room-request">
         <div class="calsys-action-card-heading">

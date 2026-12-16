@@ -48,7 +48,12 @@
                 }
                 details.appendChild(summary);
                 details.appendChild(body);
-                details.open = !!body.querySelector('.notice, [role="alert"], [role="status"]');
+                details.open = Array.prototype.some.call(
+                    body.querySelectorAll('.notice, [role="alert"], [role="status"]'),
+                    function (message) {
+                        return message.textContent.trim() !== '';
+                    }
+                );
                 section.appendChild(details);
             });
 

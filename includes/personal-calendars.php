@@ -595,18 +595,28 @@ function calsys_personal_synced_entries($initials, $grid_start, $grid_end) {
     }
 
     $room_rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT b.id, b.booking_date, b.starts_at AS start_time, b.ends_at AS end_time, b.status, r.name AS room_name, r.color AS room_color, r.color_mode AS room_color_mode
+        "SELECT b.id, b.title AS booking_title, b.requester_name, b.booking_date, b.starts_at AS start_time, b.ends_at AS end_time, b.status,
+        e.title AS event_title, s.title AS staff_title, r.color AS room_color, r.color_mode AS room_color_mode
         FROM " . calsys_table('bookings') . " b
         LEFT JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
+        LEFT JOIN " . calsys_table('events') . " e ON b.source_type = 'event' AND b.source_id = e.id
+        LEFT JOIN " . calsys_table('staff_calendar') . " s ON b.source_type = 'staff' AND b.source_id = s.id
         WHERE b.staff_initials = %s AND b.status IN ('pending', 'approved') AND b.booking_date BETWEEN %s AND %s",
         $initials,
         $grid_start->format('Y-m-d'),
         $grid_end->format('Y-m-d')
     ));
     foreach ((array) $room_rows as $row) {
+        $title = __('Room booking', 'community-calendar-study-rooms');
+        foreach (array($row->booking_title, $row->event_title, $row->staff_title, $row->requester_name) as $candidate) {
+            if (is_string($candidate) && $candidate !== '') {
+                $title = $candidate;
+                break;
+            }
+        }
         $entries[] = (object) array(
             'id' => $row->id,
-            'title' => $row->room_name !== null && $row->room_name !== '' ? $row->room_name : __('Room booking', 'community-calendar-study-rooms'),
+            'title' => $title,
             'entry_type' => '',
             'starts_at' => $row->booking_date . ' ' . $row->start_time,
             'ends_at' => $row->booking_date . ' ' . $row->end_time,

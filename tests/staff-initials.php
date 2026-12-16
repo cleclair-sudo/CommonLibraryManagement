@@ -74,6 +74,7 @@ function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
 }
 function add_action() {}
+function calsys_advance_booking_last_date($months) { return ''; }
 function apply_filters($name, $value) { return $value; }
 function add_filter() {}
 function remove_filter() {}

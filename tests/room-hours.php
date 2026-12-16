@@ -12,6 +12,7 @@ function absint($value) { return abs((int) $value); }
 function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
 function get_option($name) { return 'admin@example.org'; }
 function current_time($format) { return $format === 'Y-m-d' ? '2026-11-11' : '2026-11-11 12:00:00'; }
+function calsys_get_settings() { global $booking_settings; return array('booking_rules' => $booking_settings); }
 function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
 }
@@ -77,6 +78,30 @@ expect(is_array(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11
 expect(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00') === 'invalid_name' &&
     calsys_valid_booking_input(1, 'Patron', '', '2026-12-01', '10:00', '11:00') === 'invalid_email',
     'Public requests must continue requiring a contact name and email');
+$booking_settings = array(
+    'max_advance_months' => 1,
+    'max_advance_days' => 0,
+    'max_duration_minutes' => 0,
+    'min_notice_hours' => 0,
+    'time_increment' => 0,
+    'weekly_hours' => array_fill(0, 7, array('mode' => 'unrestricted')),
+    'holiday_hours' => array(),
+);
+expect(is_array(calsys_valid_booking_input(1, 'Patron', 'patron@example.org', '2026-11-30', '10:00', '11:00')),
+    'The last day within the monthly booking window must be allowed');
+expect(calsys_valid_booking_input(1, 'Patron', 'patron@example.org', '2026-12-01', '10:00', '11:00') === 'advance_booking_limit',
+    'Public requests beyond the monthly booking window must be rejected');
+expect(is_array(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00', true)),
+    'The public booking window must not restrict staff bookings');
+expect(calsys_advance_booking_last_date(2) === '2026-12-31' && calsys_advance_booking_last_date(5) === '2027-03-31',
+    'Monthly booking windows must handle year boundaries');
+$booking_settings['max_advance_months'] = 0;
+expect(is_array(calsys_valid_booking_input(1, 'Patron', 'patron@example.org', '2026-12-01', '10:00', '11:00')),
+    'A zero monthly limit must leave the monthly window unrestricted');
+$booking_settings['max_advance_months'] = 2;
+$booking_settings['max_advance_days'] = 10;
+expect(calsys_valid_booking_input(1, 'Patron', 'patron@example.org', '2026-12-01', '10:00', '11:00') === 'date_too_far',
+    'The day limit must still apply when it is earlier than the monthly limit');
 foreach (array('staff', 'event') as $source) {
     $result = calsys_sync_linked_room_reservations($source, 1, 2, '2026-12-01 23:00:00', '2026-12-02 01:00:00', false, 'XY');
     expect($result === 0, 'Linked room reservations should save');

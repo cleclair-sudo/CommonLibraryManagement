@@ -158,6 +158,11 @@
     border-color: var(--calsys-accent, #1d5f8a);
 }
 
+.calsys-calendar-toolbar button[data-calsys-open-room] {
+    border-color: var(--calsys-accent, #1d5f8a);
+    color: var(--calsys-accent, #1d5f8a);
+}
+
 .calsys-calendar-toolbar button:focus-visible,
 .calsys-calendar-toolbar a:focus-visible {
     outline: 3px solid #f0ad4e;
@@ -1457,6 +1462,11 @@
     padding-top: 0.75rem;
 }
 
+.calsys-modal .calsys-delete-form {
+    margin: 0 1.5rem 1.5rem;
+    padding-top: 1rem;
+}
+
 .calsys-delete-form .calsys-event-options {
     margin: 0 0 1rem;
 }
@@ -1479,39 +1489,35 @@
     width: 100%;
 }
 
-.calsys-delete-button {
-    background: #a32929 !important;
-    border: 0;
-    border-radius: 0.4rem;
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 600;
-    min-height: 2.75rem;
-    padding: 0.6rem 1rem;
-}
-
-.calsys-delete-button:hover,
-.calsys-delete-button:focus-visible {
-    filter: brightness(0.9);
-}
-
-.calsys-staff-dialog .calsys-delete-button {
+.calsys-modal .calsys-delete-form .calsys-delete-button {
+    align-items: center;
+    appearance: none;
     background: #fff5f5 !important;
     border: 1px solid #e3b6bc;
-    border-radius: 0.55rem;
+    border-radius: 0.4rem;
+    box-shadow: none;
     color: #8f2634;
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    font-weight: 600;
+    justify-content: center;
+    letter-spacing: normal;
+    min-height: 2.75rem;
+    padding: 0.6rem 1rem;
+    text-decoration: none;
+    text-transform: none;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.calsys-staff-dialog .calsys-delete-button:hover {
+.calsys-modal .calsys-delete-form .calsys-delete-button:hover {
     background: #a32929 !important;
     border-color: #a32929;
     color: #fff;
     filter: none;
 }
 
-.calsys-staff-dialog .calsys-delete-button:focus-visible {
+.calsys-modal .calsys-delete-form .calsys-delete-button:focus-visible {
     box-shadow: 0 0 0 3px rgba(163, 41, 41, 0.25);
     filter: none;
     outline: 2px solid #a32929;
@@ -1771,6 +1777,11 @@
     .calsys-staff-details-list {
         padding-left: 1rem;
         padding-right: 1rem;
+    }
+
+    .calsys-modal .calsys-delete-form {
+        margin-left: 1rem;
+        margin-right: 1rem;
     }
 }
 

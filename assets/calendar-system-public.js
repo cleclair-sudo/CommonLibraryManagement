@@ -490,7 +490,7 @@
             return;
         }
         dialog.querySelector('[data-calsys-room-details-title]').textContent = button.dataset.title || '';
-        ['when', 'status', 'name', 'email'].forEach(function (key) {
+        ['room', 'when', 'status', 'name', 'email'].forEach(function (key) {
             dialog.querySelector('[data-calsys-room-details-value="' + key + '"]').textContent = button.dataset[key] || '\u2014';
         });
         copyEntryActions(button, dialog.querySelector('[data-calsys-room-details-actions]'));
@@ -979,17 +979,11 @@
             closeDialog(eventDialog);
         } else if (button.hasAttribute('data-calsys-add-room')) {
             if (button.dataset.staffBooking !== '1' && button.dataset.date) {
-                var maxAdvanceMonths = parseInt(button.dataset.maxAdvanceMonths || '0', 10);
-                if (maxAdvanceMonths > 0) {
-                    var today = new Date();
-                    var currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-                    var maxDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + maxAdvanceMonths, 0);
-                    var selectedDate = new Date(button.dataset.date + 'T00:00:00');
-                    if (selectedDate > maxDate) {
-                        var message = button.dataset.advanceBookingMessage || 'Please submit your request closer to your desired event date.';
-                        showMessageDialog(labels.advanceBookingTitle || 'Booking Policy', message);
-                        return;
-                    }
+                var maxAdvanceDate = button.dataset.maxAdvanceDate;
+                if (maxAdvanceDate && button.dataset.date > maxAdvanceDate) {
+                    var message = button.dataset.advanceBookingMessage || 'Please submit your request closer to your desired event date.';
+                    showMessageDialog(labels.advanceBookingTitle || 'Booking Policy', message);
+                    return;
                 }
             }
             var roomForm = resetRoomForm(widget);

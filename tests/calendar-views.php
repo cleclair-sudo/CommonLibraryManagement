@@ -113,6 +113,7 @@ function expect($condition, $message) {
 }
 require __DIR__ . '/../includes/calendars.php';
 require __DIR__ . '/../includes/room-hours.php';
+require __DIR__ . '/../includes/room-validation.php';
 require __DIR__ . '/../includes/frontend-forms.php';
 require __DIR__ . '/../includes/admin-management.php';
 
@@ -153,6 +154,7 @@ $_GET = array('calsys_recurring' => 'no', 'calsys_series' => 'id_3');
 expect(calsys_event_group_filter_sql() === '', 'Removed dropdown values must not silently apply invisible filters');
 $_GET = array();
 $booking_rules = array(
+    'max_advance_months' => 0,
     'weekly_hours' => array_fill(0, 7, array('mode' => 'unrestricted', 'open' => '', 'close' => '')),
     'holiday_hours' => array(),
 );
@@ -400,9 +402,16 @@ $staff = true;
 $logged_in = true;
 $active_rooms = true;
 $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'month', $month, true, 'rooms');
-expect(strpos($html, 'data-calsys-open-room') !== false && strpos($html, 'aria-label="Staff log out"') !== false &&
+expect(strpos($html, 'data-calsys-open-room') === false && strpos($html, 'aria-label="Staff log out"') !== false &&
     strpos($html, 'class="calsys-calendar-toolbar"') > strrpos($html, '</dialog>'),
-    'Staff room controls and logout must stay available in the toolbar outside hidden dialogs');
+    'Staff must see logout without a bottom request button');
+$staff = false;
+$logged_in = false;
+$html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'month', $month, true, 'rooms');
+expect(strpos($html, 'data-calsys-open-room') !== false,
+    'Public visitors must have a room request button in the toolbar');
+$staff = true;
+$logged_in = true;
 foreach (array('month', 'week', 'day') as $view) {
     $html = calsys_render_calendar('Rooms', array(), $month, 'combined', $view, $selected, true, 'rooms');
     expect((strpos($html, 'calsys-mobile-grid') !== false) === ($view !== 'day'),

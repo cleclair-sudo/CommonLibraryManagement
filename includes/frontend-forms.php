@@ -80,12 +80,6 @@ function calsys_staff_access_link($action = 'room', $icon_only = false) {
     $output = '<nav class="calsys-access-links" aria-label="' . esc_attr__('Staff access', 'community-calendar-study-rooms') . '">';
     if ($action === 'staff') {
         $output .= '<button class="calsys-day-action" type="button" data-calsys-open-staff>' . esc_html__('Add staff time', 'community-calendar-study-rooms') . '</button>';
-    } elseif ($action === 'room') {
-        global $wpdb;
-        $has_active_rooms = $wpdb->get_var("SELECT id FROM " . calsys_table('rooms') . " WHERE active = 1 LIMIT 1");
-        if ($has_active_rooms) {
-            $output .= '<button class="calsys-day-action" type="button" data-calsys-open-room>' . esc_html__('Request a room', 'community-calendar-study-rooms') . '</button>';
-        }
     }
     $output .= $link;
     return $output . '</nav>';
@@ -399,6 +393,10 @@ function calsys_front_room_form($standalone = false) {
         ? DateTimeImmutable::createFromFormat('!Y-m-d', current_time('Y-m-d'), wp_timezone())
             ->modify('+' . (int) $booking_rules['max_advance_days'] . ' days')->format('Y-m-d')
         : '';
+    $latest_month_date = !$staff_booking ? calsys_advance_booking_last_date($booking_rules['max_advance_months']) : '';
+    if ($latest_month_date !== '' && ($latest_booking_date === '' || $latest_month_date < $latest_booking_date)) {
+        $latest_booking_date = $latest_month_date;
+    }
     
     ob_start();
     ?>

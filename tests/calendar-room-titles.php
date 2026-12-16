@@ -40,8 +40,8 @@ $event_title = '';
 $start = new DateTimeImmutable('2026-11-01');
 $end = new DateTimeImmutable('2026-12-01');
 $entries = calsys_room_calendar_entries($start, $end, true);
-expect($entries[0]->title === 'Budget meeting' && $entries[0]->calendar_detail === 'Blue room',
-    'Staff room calendars must show the booking title and retain the room name');
+expect($entries[0]->title === 'Budget meeting' && $entries[0]->calendar_detail === '' && $entries[0]->room_name === 'Blue room',
+    'Staff room calendars must show the booking title and keep the room name in the details');
 expect(calsys_calendar_title_with_initials($entries[0]->title, $entries[0]->staff_initials) === 'Budget meeting * <AB>',
     'Staff room titles must include saved initials');
 expect(calsys_calendar_title_with_initials('Budget meeting', '') === 'Budget meeting', 'Missing initials must not leave a separator');

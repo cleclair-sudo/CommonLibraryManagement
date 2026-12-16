@@ -33,18 +33,24 @@ function calsys_room_duration_exceeds_limit($start, $end, $limit) {
         ((int) substr($start, 0, 2) * 60 + (int) substr($start, 3, 2)) > $limit;
 }
 
+function calsys_advance_booking_last_date($max_advance_months) {
+    if (!$max_advance_months) {
+        return '';
+    }
+    $current_month = substr(current_time('Y-m-d'), 0, 7) . '-01';
+    return DateTimeImmutable::createFromFormat('!Y-m-d', $current_month, wp_timezone())
+        ->add(DateInterval::createFromDateString($max_advance_months . ' months'))
+        ->sub(DateInterval::createFromDateString('1 day'))
+        ->format('Y-m-d');
+}
+
 /** The booking window runs from the first of this month through the last allowed month. */
 function calsys_booking_exceeds_advance_limit($booking_date, $max_advance_months) {
-    if (!$max_advance_months || !is_string($booking_date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
+    if (!is_string($booking_date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $booking_date)) {
         return false;
     }
-    $today = new DateTimeImmutable('now', wp_timezone());
-    $current_month = $today->format('Y-m-01');
-    $max_date = DateTimeImmutable::createFromFormat('!Y-m-d', $current_month, wp_timezone())
-        ->add(DateInterval::createFromDateString($max_advance_months . ' months'))
-        ->sub(DateInterval::createFromDateString('1 day'));
-    $booking_dt = DateTimeImmutable::createFromFormat('!Y-m-d', $booking_date, wp_timezone());
-    return $booking_dt > $max_date;
+    $last_date = calsys_advance_booking_last_date($max_advance_months);
+    return $last_date !== '' && $booking_date > $last_date;
 }
 
 /** Returns the booking details or an error code. */
@@ -91,6 +97,9 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
     }
     if (!$staff_booking) {
         $rules = calsys_get_settings()['booking_rules'];
+        if (calsys_booking_exceeds_advance_limit($date, $rules['max_advance_months'])) {
+            return 'advance_booking_limit';
+        }
         if (calsys_room_duration_exceeds_limit($start, $end, $rules['max_duration_minutes'])) {
             return 'duration_limit';
         }

@@ -274,6 +274,13 @@
                 privateInputs[j].required = !publicEvent;
             }
         }
+        var initialsLabel = form.querySelector('[data-calsys-room-initials]');
+        var bookingId = form.elements.namedItem('booking_id');
+        if (initialsLabel) {
+            var needsInitials = publicEvent || !bookingId || bookingId.value === '0';
+            initialsLabel.hidden = !needsInitials;
+            initialsLabel.querySelector('input').required = needsInitials;
+        }
         var roomSaveButton = form.querySelector('[data-calsys-save-room]');
         if (roomSaveButton) {
             roomSaveButton.textContent = publicEvent
@@ -439,7 +446,7 @@
         var editButton = dialog.querySelector('[data-calsys-edit-staff]');
         if (actions && editButton) {
             actions.hidden = button.dataset.editable !== '1';
-            ['entryId', 'staffInitials', 'title', 'notes', 'entryType', 'roomId', 'start', 'end', 'allDay'].forEach(function (key) {
+            ['entryId', 'recurrenceGroup', 'staffInitials', 'title', 'notes', 'entryType', 'roomId', 'start', 'end', 'allDay'].forEach(function (key) {
                 editButton.dataset[key] = button.dataset[key] || '';
             });
         }
@@ -581,6 +588,9 @@
         var deleteForm = widget.querySelector('[data-calsys-delete-event-form]');
         if (deleteForm) {
             deleteForm.reset();
+            deleteForm.querySelectorAll('.calsys-event-options').forEach(function (panel) {
+                panel.open = false;
+            });
             deleteForm.hidden = true;
             setValue(deleteForm, 'event_id', '0');
         }
@@ -710,6 +720,10 @@
         }
         form.reset();
         setValue(form, 'entry_id', '0');
+        var staffScope = form.querySelector('[data-calsys-staff-scope]');
+        if (staffScope) {
+            staffScope.hidden = true;
+        }
         form.querySelectorAll('[data-calsys-existing-time]').forEach(function (option) { option.remove(); });
         var savedInitials = form.querySelector('[data-calsys-saved-initials]');
         if (savedInitials) {
@@ -745,6 +759,11 @@
         var savedInitials = form.querySelector('[data-calsys-saved-initials]');
         if (savedInitials) {
             savedInitials.textContent = '';
+        }
+        var initialsLabel = form.querySelector('[data-calsys-room-initials]');
+        if (initialsLabel) {
+            initialsLabel.hidden = false;
+            initialsLabel.querySelector('input').required = true;
         }
         form._calsysAvailabilityRequest = (form._calsysAvailabilityRequest || 0) + 1;
         var availability = form.querySelector('[data-calsys-availability]');
@@ -802,35 +821,43 @@
                 return;
             }
             var eventDialog = chooseImageButton.closest('.calsys-modal');
-            if (eventDialog) {
-                closeDialog(eventDialog);
-            }
-            var imageFrame = window.wp.media({
-                title: labels.chooseEventImage || 'Choose event image',
-                button: { text: labels.useEventImage || 'Use this image' },
-                library: { type: 'image' },
-                multiple: false
-            });
-            imageFrame.on('close', function () {
+            try {
+                var imageFrame = window.wp.media({
+                    title: labels.chooseEventImage || 'Choose event image',
+                    button: { text: labels.useEventImage || 'Use this image' },
+                    library: { type: 'image' },
+                    multiple: false
+                });
+                imageFrame.on('close', function () {
+                    if (eventDialog) {
+                        openDialog(eventDialog);
+                    }
+                });
+                imageFrame.on('select', function () {
+                    var attachment = imageFrame.state().get('selection').first().toJSON();
+                    if (!attachment || !attachment.mime || attachment.mime.indexOf('image/') !== 0) {
+                        window.alert(labels.invalidEventImage || 'Please choose an image file.');
+                        return;
+                    }
+                    var imageSize = attachment.sizes && (attachment.sizes.thumbnail || attachment.sizes.medium);
+                    updateEventImage(
+                        imageForm,
+                        attachment.id,
+                        imageSize ? imageSize.url : attachment.url,
+                        attachment.alt || ''
+                    );
+                });
                 if (eventDialog) {
+                    closeDialog(eventDialog);
+                }
+                imageFrame.open();
+            } catch (error) {
+                if (eventDialog && !eventDialog.open) {
                     openDialog(eventDialog);
                 }
-            });
-            imageFrame.on('select', function () {
-                var attachment = imageFrame.state().get('selection').first().toJSON();
-                if (!attachment || !attachment.mime || attachment.mime.indexOf('image/') !== 0) {
-                    window.alert(labels.invalidEventImage || 'Please choose an image file.');
-                    return;
-                }
-                var imageSize = attachment.sizes && (attachment.sizes.thumbnail || attachment.sizes.medium);
-                updateEventImage(
-                    imageForm,
-                    attachment.id,
-                    imageSize ? imageSize.url : attachment.url,
-                    attachment.alt || ''
-                );
-            });
-            imageFrame.open();
+                console.error('Unable to open the WordPress Media Library.', error);
+                window.alert(labels.mediaLibraryUnavailable || 'The WordPress Media Library is not available on this page.');
+            }
             return;
         }
         var removeImageButton = event.target.closest('[data-calsys-remove-event-image]');
@@ -957,11 +984,15 @@
                 setValue(editRoomForm, 'booking_date', button.dataset.date);
                 setValue(editRoomForm, 'starts_at', button.dataset.start);
                 setValue(editRoomForm, 'ends_at', button.dataset.end);
-                setValue(editRoomForm, 'requester_name', button.dataset.name);
-                setValue(editRoomForm, 'requester_email', button.dataset.email);
+                setValue(editRoomForm, 'title', button.dataset.title);
+                var roomInitialsLabel = editRoomForm.querySelector('[data-calsys-room-initials]');
+                if (roomInitialsLabel) {
+                    roomInitialsLabel.hidden = true;
+                    roomInitialsLabel.querySelector('input').required = false;
+                }
                 var roomSavedInitials = editRoomForm.querySelector('[data-calsys-saved-initials]');
                 if (roomSavedInitials && button.dataset.staffInitials) {
-                    roomSavedInitials.textContent = (labels.lastSavedBy || 'Last saved by: %s').replace('%s', button.dataset.staffInitials);
+                    roomSavedInitials.textContent = (labels.roomBookedBy || 'Booked or approved by: %s').replace('%s', button.dataset.staffInitials);
                 }
                 setEquipment(editRoomForm, button.dataset.equipment);
                 updateRoomAvailability(editRoomForm);
@@ -979,7 +1010,7 @@
                     setValue(roomDeleteForm, 'booking_id', button.dataset.bookingId);
                     var cancellationMessage = roomDeleteForm.querySelector('[data-calsys-room-cancellation-message]');
                     if (cancellationMessage) {
-                        cancellationMessage.hidden = button.dataset.sourceType === 'staff';
+                        cancellationMessage.hidden = button.dataset.sourceType === 'staff' || !button.dataset.email;
                     }
                 }
                 openRoomDialog(widget);
@@ -1007,6 +1038,9 @@
                 var seriesScope = editEventForm.querySelector('[data-calsys-series-scope]');
                 if (seriesScope) {
                     seriesScope.hidden = !button.dataset.recurrenceGroup;
+                    if (button.dataset.recurrenceGroup) {
+                        setValue(editEventForm, 'event_scope', 'all');
+                    }
                 }
                 var eventDeleteForm = widget.querySelector('[data-calsys-delete-event-form]');
                 if (eventDeleteForm) {
@@ -1088,6 +1122,13 @@
             var editStaffForm = resetStaffForm(widget);
             if (editStaffForm) {
                 setValue(editStaffForm, 'entry_id', button.dataset.entryId);
+                var staffScope = editStaffForm.querySelector('[data-calsys-staff-scope]');
+                if (staffScope) {
+                    staffScope.hidden = !button.dataset.recurrenceGroup;
+                    if (button.dataset.recurrenceGroup) {
+                        setValue(editStaffForm, 'staff_scope', 'all');
+                    }
+                }
                 var staffDeleteForm = widget.querySelector('[data-calsys-delete-staff-form]');
                 if (staffDeleteForm) {
                     staffDeleteForm.hidden = false;

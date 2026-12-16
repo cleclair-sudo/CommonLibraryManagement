@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
 }
 
 define('CALSYS_VERSION', '1.0.0');
-define('CALSYS_DB_VERSION', '28');
+define('CALSYS_DB_VERSION', '30');
 define('CALSYS_PLUGIN_FILE', __FILE__);
 
 require_once __DIR__ . '/includes/core.php';

@@ -82,4 +82,65 @@ for (const mobile of [true, false]) {
         'Mobile dialogs must focus the close button while desktop dialogs keep focusing the first field');
     assert.strictEqual(dialog.scrollTop, 0, 'Dialogs must open at the top');
 }
+
+const imageStart = source.indexOf("    document.addEventListener('click', function (event) {", source.indexOf('// Adds and removes custom registration-field rows.'));
+const imageEnd = source.indexOf("        var removeImageButton =", imageStart);
+assert(imageStart >= 0 && imageEnd > imageStart, 'The image picker handler must be available');
+const imageHandler = source.slice(imageStart, imageEnd) + '    });';
+
+function imagePicker(media) {
+    const form = {};
+    const dialog = { open: true };
+    const alerts = [];
+    const errors = [];
+    const updates = [];
+    let click;
+    const button = new Element('BUTTON');
+    button.closest = function (selector) {
+        if (selector === '[data-calsys-select-event-image]') return button;
+        if (selector === 'form') return form;
+        if (selector === '.calsys-modal') return dialog;
+        return null;
+    };
+    vm.runInNewContext(imageHandler, {
+        Element,
+        labels: {},
+        window: { wp: { media }, alert(message) { alerts.push(message); } },
+        console: { error(...args) { errors.push(args); } },
+        document: { addEventListener(type, handler) { click = handler; } },
+        closeDialog(target) { target.open = false; },
+        openDialog(target) { target.open = true; },
+        updateEventImage(...args) { updates.push(args); }
+    });
+    click({ target: button });
+    return { form, dialog, alerts, errors, updates };
+}
+
+for (const media of [
+    () => { throw new Error('Media initialization failed'); },
+    () => ({ on() {}, open() { throw new Error('Media open failed'); } })
+]) {
+    const result = imagePicker(media);
+    assert.strictEqual(result.dialog.open, true, 'An image picker failure must leave the event editor open');
+    assert.strictEqual(result.alerts.length, 1, 'An image picker failure must be reported to the user');
+    assert.strictEqual(result.errors.length, 1, 'An image picker failure must be logged');
+}
+
+const frameHandlers = {};
+let mediaOpened = false;
+const result = imagePicker(() => ({
+    on(name, callback) { frameHandlers[name] = callback; },
+    open() { mediaOpened = true; },
+    state() {
+        return { get() { return { first() { return { toJSON() {
+            return { id: 12, mime: 'image/png', url: 'image.png', alt: 'Event image' };
+        } }; } }; } };
+    }
+}));
+assert.strictEqual(mediaOpened, true, 'The WordPress media picker must open');
+assert.strictEqual(result.dialog.open, false, 'The event editor must make way for the media picker');
+frameHandlers.select();
+assert.deepStrictEqual(result.updates[0], [result.form, 12, 'image.png', 'Event image']);
+frameHandlers.close();
+assert.strictEqual(result.dialog.open, true, 'Closing the media picker must restore the event editor');
 console.log('Event editor passed.');

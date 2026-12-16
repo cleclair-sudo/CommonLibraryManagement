@@ -266,9 +266,10 @@ function calsys_admin_room_approvals_page() {
                                     <input type="hidden" name="action" value="calsys_booking_decision">
                                     <input type="hidden" name="calsys_return_page" value="calsys-room-approvals">
                                     <input type="hidden" name="booking_id" value="<?php echo esc_attr($request->id); ?>">
+                                    <label><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?><br><input name="staff_initials" type="text" maxlength="10" required></label><br>
                                     <label><?php esc_html_e('Comment to requester (optional)', 'community-calendar-study-rooms'); ?><br><textarea name="decision_comment" rows="2" maxlength="4000"></textarea></label><br>
                                     <button class="button button-primary" type="submit" name="decision" value="approve"><?php esc_html_e('Approve', 'community-calendar-study-rooms'); ?></button>
-                                    <button class="button button-secondary" type="submit" name="decision" value="deny"><?php esc_html_e('Deny', 'community-calendar-study-rooms'); ?></button>
+                                    <button class="button button-secondary" type="submit" name="decision" value="deny" formnovalidate><?php esc_html_e('Deny', 'community-calendar-study-rooms'); ?></button>
                                 </form>
                             </div>
                         </div>
@@ -434,7 +435,7 @@ function calsys_admin_events_page() {
                     <select id="calsys-event-scope" name="event_scope">
                         <option value="one"><?php esc_html_e('This event only', 'community-calendar-study-rooms'); ?></option>
                         <option value="future"><?php esc_html_e('This and future recurring events', 'community-calendar-study-rooms'); ?></option>
-                        <option value="all"><?php esc_html_e('All recurring events', 'community-calendar-study-rooms'); ?></option>
+                        <option value="all" selected><?php esc_html_e('All recurring events', 'community-calendar-study-rooms'); ?></option>
                     </select>
                     <span class="description"><?php esc_html_e('All shown fields, including room and equipment, replace the values for selected events. Dates shift by the same amount; registrations stay with each event.', 'community-calendar-study-rooms'); ?></span></p>
             <?php endif; ?>
@@ -819,11 +820,12 @@ function calsys_admin_rooms_page() {
         </section>
 
         <section class="calsys-admin-card calsys-admin-booking-form-card">
-        <h2><?php esc_html_e('Create a patron booking', 'community-calendar-study-rooms'); ?></h2>
+        <h2><?php esc_html_e('Create a staff booking', 'community-calendar-study-rooms'); ?></h2>
         <p><?php esc_html_e('Staff bookings are confirmed immediately. Public room requests remain pending until approved.', 'community-calendar-study-rooms'); ?></p>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="calsys-admin-form calsys-admin-booking-form"<?php echo calsys_room_availability_attributes(true); ?>>
             <?php wp_nonce_field('calsys_staff_booking'); ?>
             <input type="hidden" name="action" value="calsys_staff_booking">
+            <p><label for="calsys-booking-title"><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-title" name="title" type="text" required maxlength="200"></p>
             <p><label for="calsys-booking-room"><?php esc_html_e('Room', 'community-calendar-study-rooms'); ?></label><br>
                 <select id="calsys-booking-room" name="room_id" required>
                     <option value=""><?php esc_html_e('Select a room', 'community-calendar-study-rooms'); ?></option>
@@ -831,8 +833,6 @@ function calsys_admin_rooms_page() {
                         <option value="<?php echo esc_attr($room->id); ?>"><?php echo esc_html($room->name); ?></option>
                     <?php endif; endforeach; ?>
                 </select></p>
-            <p><label for="calsys-booking-name"><?php esc_html_e('Patron name', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-name" name="requester_name" type="text" required maxlength="200"></p>
-            <p><label for="calsys-booking-email"><?php esc_html_e('Patron email', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-email" name="requester_email" type="email" required maxlength="200"></p>
             <p><label for="calsys-booking-initials"><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-initials" name="staff_initials" type="text" required maxlength="10"></p>
             <p><label for="calsys-booking-date"><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-date" name="booking_date" type="date" required></p>
             <p><label for="calsys-booking-start"><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-start" name="starts_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, 1); ?></select></p>
@@ -897,7 +897,7 @@ function calsys_admin_staff_calendar_page() {
     $grid_start = $month->modify('-' . (((int) $month->format('w') - calsys_week_start_day() + 7) % 7) . ' days');
     $grid_end = $grid_start->modify('+42 days');
     $calendar_entries = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes
+        "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes, recurrence_group
         FROM " . calsys_table('staff_calendar') . "
         WHERE starts_at < %s AND ends_at >= %s " . calsys_staff_type_sql() . "
         ORDER BY starts_at ASC",
@@ -1002,12 +1002,13 @@ function calsys_staff_entry_occurrences($starts_at, $ends_at, $entry_id) {
 function calsys_insert_staff_occurrences($data, $occurrences, $recurring) {
     global $wpdb;
     $data['created_at'] = current_time('mysql');
+    $data['recurrence_group'] = $recurring && count($occurrences) > 1 ? wp_generate_uuid4() : '';
     $skipped = 0;
     $double_booked = false;
     foreach ($occurrences as $occurrence) {
         $data['starts_at'] = $occurrence[0];
         $data['ends_at'] = $occurrence[1];
-        if (!$wpdb->insert(calsys_table('staff_calendar'), $data, array('%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s'))) {
+        if (!$wpdb->insert(calsys_table('staff_calendar'), $data, array('%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s'))) {
             error_log('CommonCalendar: unable to save staff entries: ' . $wpdb->last_error);
             return false;
         }
@@ -1025,6 +1026,75 @@ function calsys_insert_staff_occurrences($data, $occurrences, $recurring) {
         $double_booked = $double_booked || $conflict;
     }
     return array('skipped' => $skipped, 'double_booked' => $double_booked);
+}
+
+function calsys_update_staff_series($entry_id, $scope, $data) {
+    global $wpdb;
+    $table = calsys_table('staff_calendar');
+    $anchor = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %d FOR UPDATE", $entry_id));
+    if (!$anchor || empty($anchor->recurrence_group)) {
+        return false;
+    }
+    $sql = "SELECT * FROM $table WHERE recurrence_group = %s";
+    $args = array($anchor->recurrence_group);
+    if ($scope === 'future') {
+        $sql .= ' AND (starts_at > %s OR (starts_at = %s AND id >= %d))';
+        array_push($args, $anchor->starts_at, $anchor->starts_at, $entry_id);
+    }
+    $entries = $wpdb->get_results($wpdb->prepare($sql . ' ORDER BY id ASC FOR UPDATE', $args));
+    if ($wpdb->last_error || !is_array($entries) || !$entries) {
+        return false;
+    }
+    $utc = new DateTimeZone('UTC');
+    $old_start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $anchor->starts_at, $utc);
+    $old_end = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $anchor->ends_at, $utc);
+    $new_start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $data['starts_at'], $utc);
+    $new_end = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $data['ends_at'], $utc);
+    if (!$old_start || !$old_end || !$new_start || !$new_end) {
+        return false;
+    }
+    $start_shift = $new_start->getTimestamp() - $old_start->getTimestamp();
+    $end_shift = $new_end->getTimestamp() - $old_end->getTimestamp();
+    $schedules = array();
+    foreach ($entries as $entry) {
+        $start = calsys_shift_event_datetime($entry->starts_at, $start_shift);
+        $end = calsys_shift_event_datetime($entry->ends_at, $end_shift);
+        if (!$start || !$end || $end <= $start || !calsys_lock_linked_room_ids('staff', (int) $entry->id, $data['room_id'])) {
+            return false;
+        }
+        $schedules[(int) $entry->id] = array($start, $end);
+    }
+    foreach ($entries as $entry) {
+        if ($wpdb->delete(calsys_table('bookings'), array('source_type' => 'staff', 'source_id' => $entry->id)) === false) {
+            return false;
+        }
+    }
+    foreach ($entries as $entry) {
+        list($data['starts_at'], $data['ends_at']) = $schedules[(int) $entry->id];
+        if ($wpdb->update($table, $data, array('id' => $entry->id)) === false) {
+            return false;
+        }
+        $room_result = calsys_sync_linked_room_reservations(
+            'staff', (int) $entry->id, $data['room_id'], $data['starts_at'], $data['ends_at'], false, $data['staff_initials']
+        );
+        if ($room_result !== 0) {
+            return $room_result === 1 ? 'room_conflict' : false;
+        }
+    }
+    return true;
+}
+
+function calsys_staff_series_supports_transactions() {
+    global $wpdb;
+    foreach (array('staff_calendar', 'bookings', 'rooms') as $name) {
+        $table = calsys_table($name);
+        $status = $wpdb->get_row($wpdb->prepare('SHOW TABLE STATUS WHERE Name = %s', $table), ARRAY_A);
+        if (!is_array($status) || strcasecmp($status['Engine'] ?? '', 'InnoDB') !== 0) {
+            error_log('CommonCalendar: staff series edits require InnoDB for ' . $table . '.');
+            return false;
+        }
+    }
+    return true;
 }
 
 function calsys_save_staff_entry($frontend = false) {
@@ -1050,6 +1120,10 @@ function calsys_save_staff_entry($frontend = false) {
     $ends_at = calsys_parse_datetime($_POST['ends_at'] ?? array($_POST['ends_at_date'] ?? null, $_POST['ends_at_time'] ?? null));
     $all_day = isset($_POST['all_day']);
     $entry_id = absint($_POST['entry_id'] ?? 0);
+    $scope = isset($_POST['staff_scope']) && is_string($_POST['staff_scope']) ? wp_unslash($_POST['staff_scope']) : 'one';
+    if (!in_array($scope, array('one', 'future', 'all'), true) || (!$entry_id && $scope !== 'one')) {
+        calsys_action_redirect($frontend, 'calsys-staff-calendar', 'invalid');
+    }
     if (isset($_POST['equipment_present']) || isset($_POST['equipment'])) {
         calsys_action_redirect($frontend, 'calsys-staff-calendar', 'invalid');
     }
@@ -1090,6 +1164,9 @@ function calsys_save_staff_entry($frontend = false) {
         calsys_action_redirect($frontend, 'calsys-staff-calendar', 'invalid');
     }
     $recurring = !$entry_id && isset($_POST['recurring']);
+    if ($entry_id && $scope !== 'one' && !calsys_staff_series_supports_transactions()) {
+        calsys_action_redirect($frontend, 'calsys-staff-calendar', 'staff_series_transaction_required');
+    }
     $double_booked = false;
     $data = array(
         'title' => $title,
@@ -1106,7 +1183,14 @@ function calsys_save_staff_entry($frontend = false) {
         calsys_action_redirect($frontend, 'calsys-staff-calendar', 'invalid');
     }
     $staff_table = calsys_table('staff_calendar');
-    if ($entry_id) {
+    if ($entry_id && $scope !== 'one') {
+        $result = calsys_update_staff_series($entry_id, $scope, $data);
+        if ($result !== true) {
+            $wpdb->query('ROLLBACK');
+            calsys_action_redirect($frontend, 'calsys-staff-calendar', $result === 'room_conflict' ? 'room_conflict' : 'invalid');
+        }
+        $saved_room = 0;
+    } elseif ($entry_id) {
         $updated = $wpdb->update($staff_table, $data, array('id' => $entry_id), array('%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s'), array('%d'));
         if ($updated === false || !$wpdb->get_var($wpdb->prepare("SELECT id FROM $staff_table WHERE id = %d", $entry_id))) {
             $wpdb->query('ROLLBACK');

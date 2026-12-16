@@ -11,8 +11,9 @@ register_shutdown_function(function () use ($fixture) {
 });
 define('ABSPATH', $fixture . DIRECTORY_SEPARATOR);
 define('CALSYS_PLUGIN_FILE', __FILE__);
-define('CALSYS_DB_VERSION', '15');
+define('CALSYS_DB_VERSION', '29');
 define('DAY_IN_SECONDS', 86400);
+define('ARRAY_A', 'ARRAY_A');
 $notification_mode = $argv[1] ?? '';
 
 class InitialsRedirect extends Exception {
@@ -29,6 +30,9 @@ class InitialsDatabase {
     public $missing_column = '';
     public $missing_notes = false;
     public $last_args = array();
+    public $series_anchor = null;
+    public $series_entries = null;
+    public $series_query = '';
     public function get_charset_collate() { return ''; }
     public function esc_like($value) { return $value; }
     public function prepare($sql, ...$args) { $this->last_args = $args; return $sql; }
@@ -38,12 +42,21 @@ class InitialsDatabase {
         if ($this->missing_notes && strpos($sql, "LIKE 'notes'") !== false) { return null; }
         return 1;
     }
-    public function get_row($sql) { return (object) array('id' => 17, 'status' => 'pending'); }
+    public function get_row($sql, $output = null) {
+        if (strpos($sql, 'SHOW TABLE STATUS') !== false) { return array('Engine' => 'InnoDB'); }
+        if ($this->series_anchor && strpos($sql, 'wp_calsys_staff_calendar') !== false) { return $this->series_anchor; }
+        return (object) array('id' => 17, 'status' => 'pending');
+    }
     public function get_results($sql) {
+        if ($this->series_entries !== null && strpos($sql, 'wp_calsys_staff_calendar') !== false) {
+            $this->series_query = $sql;
+            return $this->series_entries;
+        }
         return strpos($sql, 'wp_calsys_rooms') !== false
             ? array((object) array('id' => 1, 'name' => 'Room', 'capacity' => 5)) : array();
     }
     public function query($sql) { $this->queries[] = $sql; return 1; }
+    public function delete() { return 1; }
     public function insert($table, $data, $formats = null) {
         if ($formats !== null) { expect(count($data) === count($formats), 'Insert formats must match fields'); }
         if ($this->insert_error_at === count($this->writes)) { return false; }
@@ -61,6 +74,10 @@ function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
 }
 function add_action() {}
+function apply_filters($name, $value) { return $value; }
+function add_filter() {}
+function remove_filter() {}
+function get_bloginfo($name) { return 'Library'; }
 function register_activation_hook() {}
 function register_deactivation_hook() {}
 function dbDelta($sql) { $GLOBALS['schemas'][] = $sql; }
@@ -87,6 +104,7 @@ function get_option($name, $default = false) {
 }
 function __($value) { return $value; }
 function wp_json_encode($value) { return json_encode($value); }
+function wp_generate_uuid4() { return '12345678-1234-4123-8123-123456789abc'; }
 function _n($single, $plural, $count) { return $count === 1 ? $single : $plural; }
 function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($value) { return esc_html($value); }
@@ -143,13 +161,14 @@ function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $
     $GLOBALS['linked_initials'] = $initials;
     $GLOBALS['staff_room_schedule'][] = array('id' => $id, 'room' => $room, 'start' => $start, 'end' => $end, 'allow' => $allow);
     $double_booked = !empty($GLOBALS['staff_double_booked']);
-    return 0;
+    return !empty($GLOBALS['staff_room_conflict']) ? 1 : 0;
 }
 function calsys_event_occurrences(...$args) {
     $GLOBALS['staff_recurrence_input'] = $args;
     return $GLOBALS['staff_occurrences'];
 }
 function calsys_sync_equipment() { return 'saved'; }
+function calsys_notify_equipment_changes() { return true; }
 function calsys_booking_conflict() { return false; }
 function calsys_has_confirmed_booking_conflict() { return false; }
 function calsys_room_is_within_hours() { return true; }
@@ -161,6 +180,7 @@ function calsys_save_event($frontend) { throw new InitialsRedirect('event'); }
 
 require __DIR__ . '/../includes/core.php';
 require __DIR__ . '/../includes/admin-management.php';
+require __DIR__ . '/../includes/event-series.php';
 require __DIR__ . '/../includes/room-actions.php';
 require __DIR__ . '/../includes/frontend-forms.php';
 
@@ -182,7 +202,7 @@ calsys_activate();
 expect(!isset($updated_options['calsys_db_version']), 'A missing notes column must prevent upgrade completion');
 $wpdb->missing_notes = false;
 calsys_activate();
-expect($updated_options['calsys_db_version'] === '15', 'A successful upgrade must record database version 15');
+expect($updated_options['calsys_db_version'] === '29', 'A successful upgrade must record the current database version');
 foreach (array('bookings', 'staff_calendar') as $table) {
     $matches = array_filter($schemas, function ($sql) use ($table) {
         return strpos($sql, 'CREATE TABLE wp_calsys_' . $table . ' ') !== false &&
@@ -229,16 +249,16 @@ foreach (array(null, '', '  ', array('AB'), str_repeat('x', 41)) as $invalid) {
         expect($result->notice === 'invalid_room_request' && count($wpdb->writes) === 2, 'Invalid room initials must not write');
     }
 }
-$_POST = array('staff_initials' => ' <b>EF</b> ');
+$_POST = array('staff_initials' => ' <b>EF</b> ', 'title' => 'Team meeting');
 try { calsys_save_booking(true); expect(false, 'Expected staff booking redirect'); } catch (InitialsRedirect $result) {
     expect($result->notice === 'booking_saved', 'Staff booking creation failed');
 }
 expect($wpdb->writes[2][1]['staff_initials'] === 'EF', 'Staff room creation must save sanitized initials');
-$_POST = array('staff_initials' => 'GH', 'booking_id' => '17');
+$_POST = array('staff_initials' => 'GH', 'booking_id' => '17', 'title' => 'Team meeting');
 try { calsys_save_booking(true, true); expect(false, 'Expected booking edit redirect'); } catch (InitialsRedirect $result) {
     expect($result->notice === 'room_booking_saved', 'Staff booking edit failed');
 }
-expect($wpdb->writes[3][1]['staff_initials'] === 'GH' && !isset($wpdb->writes[3][1]['source_type']), 'Editing must save initials without changing the booking source');
+expect(!isset($wpdb->writes[3][1]['staff_initials']) && !isset($wpdb->writes[3][1]['source_type']), 'Editing must preserve creator or approver initials and the booking source');
 $_POST = array();
 try { calsys_save_booking(false); expect(false, 'Expected public booking redirect'); } catch (InitialsRedirect $result) {
     expect($result->notice === 'room_request_sent', 'Public room requests must not require initials');
@@ -285,6 +305,9 @@ expect(substr_count($room_form, 'name="staff_initials"') === 1 &&
     strpos($room_form, 'name="staff_initials" type="text" maxlength="10" required') !== false &&
     strpos($room_form, 'name="staff_initials"') < strpos($room_form, 'data-calsys-public-event-fields'),
     'The staff room form must have one required initials input outside the conditional public event fields');
+expect(strpos($room_form, 'name="title"') !== false && strpos($room_form, 'name="title"') < strpos($room_form, 'name="staff_initials"') &&
+    strpos($room_form, 'name="requester_name"') === false && strpos($room_form, 'name="requester_email"') === false,
+    'The staff room form must ask for a title first and omit contact fields');
 expect(strpos($staff_form, 'name="staff_initials" type="text" maxlength="10" required') !== false, 'The staff entry form must require initials');
 expect(strpos($staff_form, 'name="notes" rows="3" maxlength="4000"') !== false, 'The staff entry form must offer optional notes');
 expect(strpos($staff_form, 'name="starts_at_date"') !== false && strpos($staff_form, 'name="starts_at_time"') !== false &&
@@ -328,6 +351,8 @@ foreach ($staff_occurrences as $i => $occurrence) {
         $saved['notes'] === "Agenda\nDetails" && $saved['staff_initials'] === 'AB' &&
         $room['start'] === $occurrence[0] && $room['end'] === $occurrence[1] && $room['room'] === 1 && $room['allow'],
         'Each occurrence must keep the entry details and book its room even when overlapping');
+    expect($saved['recurrence_group'] === '12345678-1234-4123-8123-123456789abc',
+        'New recurring staff entries must share a recurrence group');
 }
 $_POST = $repeat_post;
 $_POST['recurrence_count'] = '-3';
@@ -347,6 +372,38 @@ $before = count($wpdb->writes);
 try { calsys_save_staff_entry(true); expect(false, 'Expected single occurrence edit redirect'); } catch (InitialsRedirect $result) {
     expect($result->notice === 'staff_event_saved' && count($wpdb->writes) === $before + 1, 'Editing a repeated entry must update only that entry');
 }
+$wpdb->series_anchor = (object) array(
+    'id' => 10, 'starts_at' => '2026-12-02 14:00:00', 'ends_at' => '2026-12-02 15:00:00',
+    'recurrence_group' => '12345678-1234-4123-8123-123456789abc',
+);
+$wpdb->series_entries = array(
+    $wpdb->series_anchor,
+    (object) array('id' => 11, 'starts_at' => '2026-12-09 14:00:00', 'ends_at' => '2026-12-09 15:00:00'),
+);
+$_POST = $staff_post;
+$_POST['entry_id'] = '10';
+$_POST['staff_scope'] = 'future';
+$_POST['starts_at'] = '2026-12-02T15:00';
+$_POST['ends_at'] = '2026-12-02T16:00';
+$before = count($wpdb->writes);
+$staff_room_schedule = array();
+try { calsys_save_staff_entry(true); expect(false, 'Expected recurring staff edit redirect'); } catch (InitialsRedirect $result) {
+    expect($result->notice === 'staff_event_saved' && end($wpdb->queries) === 'COMMIT',
+        'A valid staff series edit must commit');
+}
+expect(strpos($wpdb->series_query, 'starts_at > %s') !== false &&
+    count($wpdb->writes) === $before + 2 && count($staff_room_schedule) === 2 &&
+    $wpdb->writes[$before + 1][1]['starts_at'] === '2026-12-09 15:00:00' &&
+    $staff_room_schedule[1]['end'] === '2026-12-09 16:00:00',
+    'Future staff edits must shift each occurrence and its room reservation');
+$staff_room_conflict = true;
+try { calsys_save_staff_entry(true); expect(false, 'Conflicting staff series edit accepted'); } catch (InitialsRedirect $result) {
+    expect($result->notice === 'room_conflict' && end($wpdb->queries) === 'ROLLBACK',
+        'A room conflict must roll back a staff series edit');
+}
+$staff_room_conflict = false;
+$wpdb->series_anchor = null;
+$wpdb->series_entries = null;
 $staff = false;
 expect(strpos(calsys_front_room_form(), 'name="staff_initials"') === false, 'The public room request form must not ask for staff initials');
 if ($notification_mode === '') {

@@ -51,14 +51,25 @@ add_action('admin_post_calsys_save_room', 'calsys_save_room');
 function calsys_save_booking($staff_booking = false, $frontend = false) {
     global $wpdb;
 
+    $booking_id = $frontend && $staff_booking ? absint($_POST['booking_id'] ?? 0) : 0;
     if ($staff_booking) {
         calsys_require_staff();
         check_admin_referer(
             $frontend ? 'calsys_front_staff_booking' : 'calsys_staff_booking',
             $frontend ? '_wpnonce_booking' : '_wpnonce'
         );
-        $staff_initials = calsys_validate_staff_initials($_POST['staff_initials'] ?? null);
-        if ($staff_initials === false) {
+        if (!$booking_id) {
+            $staff_initials = calsys_validate_staff_initials($_POST['staff_initials'] ?? null);
+            if ($staff_initials === false) {
+                calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+            }
+        }
+        $raw_title = wp_unslash($_POST['title'] ?? '');
+        if (!is_string($raw_title)) {
+            calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+        }
+        $title = sanitize_text_field($raw_title);
+        if ($title === '' || strlen($title) > 200) {
             calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
         }
     } else {
@@ -75,7 +86,6 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
             calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
         }
     }
-    $booking_id = $frontend && $staff_booking ? absint($_POST['booking_id'] ?? 0) : 0;
     $equipment = calsys_posted_room_equipment();
     if ($equipment === false) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
@@ -85,8 +95,8 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     }
     $booking = calsys_valid_booking_input(
         $_POST['room_id'] ?? 0,
-        $_POST['requester_name'] ?? '',
-        $_POST['requester_email'] ?? '',
+        $staff_booking ? '' : ($_POST['requester_name'] ?? ''),
+        $staff_booking ? '' : ($_POST['requester_email'] ?? ''),
         $_POST['booking_date'] ?? '',
         $_POST['starts_at'] ?? '',
         $_POST['ends_at'] ?? '',
@@ -140,6 +150,9 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         'ends_at' => $booking['end'],
     );
     if ($staff_booking) {
+        $booking_data['title'] = $title;
+    }
+    if ($staff_booking && !$booking_id) {
         $booking_data['staff_initials'] = $staff_initials;
     }
     if ($staff_booking && !$booking_id) {
@@ -147,6 +160,7 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         $booking_data['source_id'] = 0;
     }
     if ($booking_id) {
+        unset($booking_data['requester_name'], $booking_data['requester_email']);
         $existing = $wpdb->get_row($wpdb->prepare(
             "SELECT id, status FROM " . calsys_table('bookings') . " WHERE id = %d FOR UPDATE",
             $booking_id
@@ -211,10 +225,10 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         $wpdb->query('ROLLBACK');
         calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
     }
-    $equipment_email_failed = !calsys_notify_equipment_changes(
-        sprintf(__("Room: %1\$s\nRequester: %2\$s\nStatus: %3\$s", 'community-calendar-study-rooms'), $booking['room_name'], $booking['name'], $booking_status),
-        $equipment_changes
-    );
+    $equipment_context = $staff_booking
+        ? sprintf(__("Room: %1\$s\nTitle: %2\$s\nStatus: %3\$s", 'community-calendar-study-rooms'), $booking['room_name'], $title, $booking_status)
+        : sprintf(__("Room: %1\$s\nRequester: %2\$s\nStatus: %3\$s", 'community-calendar-study-rooms'), $booking['room_name'], $booking['name'], $booking_status);
+    $equipment_email_failed = !calsys_notify_equipment_changes($equipment_context, $equipment_changes);
     if (!$staff_booking) {
         $settings = calsys_get_settings();
         $booking_status = $booking_data['status'] ?? '';
@@ -328,6 +342,9 @@ function calsys_notify_room_status($booking, $status, $comment = '') {
     if ($source_type !== '' && !($status === 'cancelled' && $source_type === 'private')) {
         return true;
     }
+    if ($source_type === 'private' && empty($booking->requester_email)) {
+        return true;
+    }
     if (!is_email($booking->requester_email ?? '')) {
         error_log('CommonCalendar: a room notification recipient has no valid email address.');
         return false;
@@ -368,8 +385,14 @@ function calsys_notify_room_status($booking, $status, $comment = '') {
 }
 
 /** Applies an authorized decision, including conflict checks and requester notification. */
-function calsys_apply_booking_decision($booking_id, $decision, $comment) {
+function calsys_apply_booking_decision($booking_id, $decision, $comment, $initials = '') {
     global $wpdb;
+    if ($decision === 'approve') {
+        $initials = calsys_validate_staff_initials($initials);
+        if ($initials === false) {
+            return 'invalid';
+        }
+    }
     $table = calsys_table('bookings');
     if ($wpdb->query('START TRANSACTION') === false) {
         error_log('CommonCalendar: unable to start a room decision transaction: ' . $wpdb->last_error);
@@ -402,7 +425,11 @@ function calsys_apply_booking_decision($booking_id, $decision, $comment) {
         }
     }
     $status = $decision === 'approve' ? 'approved' : 'denied';
-    $updated = $wpdb->update($table, array('status' => $status), array('id' => $booking_id, 'status' => 'pending'), array('%s'), array('%d', '%s'));
+    $changes = array('status' => $status);
+    if ($decision === 'approve') {
+        $changes['staff_initials'] = $initials;
+    }
+    $updated = $wpdb->update($table, $changes, array('id' => $booking_id, 'status' => 'pending'));
     $equipment_updated = $wpdb->update(calsys_table('equipment_reservations'), array('status' => $status), array('source_type' => 'room', 'source_id' => $booking_id));
     if ($updated !== 1 || $equipment_updated === false || $wpdb->query('COMMIT') === false) {
         error_log('CommonCalendar: unable to save a room decision: ' . $wpdb->last_error);
@@ -434,7 +461,11 @@ function calsys_booking_decision() {
     if (strlen($comment) > 16000) {
         calsys_action_redirect($frontend, $admin_page, 'invalid');
     }
-    calsys_action_redirect($frontend, $admin_page, calsys_apply_booking_decision($booking_id, $decision, $comment));
+    $initials = $decision === 'approve' ? ($_POST['staff_initials'] ?? null) : '';
+    if ($decision === 'approve' && calsys_validate_staff_initials($initials) === false) {
+        calsys_action_redirect($frontend, $admin_page, 'invalid');
+    }
+    calsys_action_redirect($frontend, $admin_page, calsys_apply_booking_decision($booking_id, $decision, $comment, $initials));
 }
 add_action('admin_post_calsys_booking_decision', 'calsys_booking_decision');
 
@@ -583,7 +614,11 @@ function calsys_room_email_review() {
         if (strlen($comment) > 16000) {
             wp_die(esc_html__('The comment is too long.', 'community-calendar-study-rooms'), '', array('response' => 400));
         }
-        $result = calsys_apply_booking_decision($review['booking_id'], $decision, $comment);
+        $initials = $decision === 'approve' ? ($input['staff_initials'] ?? null) : '';
+        if ($decision === 'approve' && calsys_validate_staff_initials($initials) === false) {
+            wp_die(esc_html__('Enter your initials to approve this request.', 'community-calendar-study-rooms'), '', array('response' => 400));
+        }
+        $result = calsys_apply_booking_decision($review['booking_id'], $decision, $comment, $initials);
         if (in_array($result, array('approved', 'denied', 'room_status_email_failed'), true)) {
             delete_option($option);
         }
@@ -613,6 +648,7 @@ function calsys_room_email_review() {
         . '<input type="hidden" name="token" value="' . esc_attr($token) . '">'
         . ($link_booking_id !== null ? '<input type="hidden" name="booking_id" value="' . esc_attr($link_booking_id) . '">' : '')
         . '<input type="hidden" name="decision" value="' . esc_attr($decision) . '">'
+        . ($decision === 'approve' ? '<p><label for="calsys-review-initials">' . esc_html__('Your initials', 'community-calendar-study-rooms') . '</label><br><input id="calsys-review-initials" name="staff_initials" type="text" maxlength="10" required></p>' : '')
         . '<p><label for="calsys-review-comment">' . esc_html__('Comment to requester (optional)', 'community-calendar-study-rooms') . '</label><br>'
         . '<textarea id="calsys-review-comment" name="decision_comment" rows="3" maxlength="4000" style="width:100%;box-sizing:border-box;"></textarea></p>'
         . '<p><button class="button button-large" type="submit">' . esc_html($decision === 'approve' ? __('Confirm approval', 'community-calendar-study-rooms') : __('Confirm denial', 'community-calendar-study-rooms')) . '</button></p></form>';

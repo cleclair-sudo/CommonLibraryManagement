@@ -8,8 +8,10 @@ function sanitize_text_field($value) { return trim($value); }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function __($value) { return $value; }
 function sanitize_email($value) { return $value; }
+function absint($value) { return abs((int) $value); }
+function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
 function get_option($name) { return 'admin@example.org'; }
-function current_time($format) { return '2026-11-11 12:00:00'; }
+function current_time($format) { return $format === 'Y-m-d' ? '2026-11-11' : '2026-11-11 12:00:00'; }
 function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
 }
@@ -62,6 +64,7 @@ class LinkedInitialsDatabase {
     public function delete() { return 1; }
     public function prepare($sql, ...$args) { return $sql; }
     public function get_var($sql) { return $this->conflicts; }
+    public function get_row($sql) { return (object) array('id' => 1, 'active' => 1, 'name' => 'Room'); }
     public function insert($table, $data, $formats) {
         expect(count($data) === count($formats), 'Linked booking formats must match fields');
         $this->inserted[] = $data;
@@ -69,6 +72,11 @@ class LinkedInitialsDatabase {
     }
 }
 $wpdb = new LinkedInitialsDatabase();
+expect(is_array(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00', true)),
+    'Staff bookings must not require contact details');
+expect(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00') === 'invalid_name' &&
+    calsys_valid_booking_input(1, 'Patron', '', '2026-12-01', '10:00', '11:00') === 'invalid_email',
+    'Public requests must continue requiring a contact name and email');
 foreach (array('staff', 'event') as $source) {
     $result = calsys_sync_linked_room_reservations($source, 1, 2, '2026-12-01 23:00:00', '2026-12-02 01:00:00', false, 'XY');
     expect($result === 0, 'Linked room reservations should save');

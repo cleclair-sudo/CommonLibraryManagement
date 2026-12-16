@@ -97,6 +97,7 @@ function calsys_activate() {
     dbDelta("CREATE TABLE " . calsys_table('bookings') . " (
         id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
         room_id bigint(20) unsigned NOT NULL,
+        title varchar(200) NOT NULL DEFAULT '',
         requester_name varchar(200) NOT NULL,
         requester_email varchar(200) NOT NULL,
         request_reason text NOT NULL,
@@ -123,9 +124,11 @@ function calsys_activate() {
         room_id bigint(20) unsigned NOT NULL DEFAULT 0,
         staff_initials varchar(40) NOT NULL DEFAULT '',
         notes text NOT NULL,
+        recurrence_group varchar(36) NOT NULL DEFAULT '',
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
-        KEY starts_at_ends_at (starts_at, ends_at)
+        KEY starts_at_ends_at (starts_at, ends_at),
+        KEY recurrence_group (recurrence_group)
     ) $collate;");
 
     dbDelta("CREATE TABLE " . calsys_table('personal_calendars') . " (
@@ -308,6 +311,14 @@ function calsys_activate() {
     }
     if ($previous_db_version < 28 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('rooms') . " LIKE 'color_mode'")) {
         error_log('CommonCalendar: unable to add room color mode: ' . $wpdb->last_error);
+        return;
+    }
+    if ($previous_db_version < 29 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('bookings') . " LIKE 'title'")) {
+        error_log('CommonCalendar: unable to add room booking titles: ' . $wpdb->last_error);
+        return;
+    }
+    if ($previous_db_version < 30 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('staff_calendar') . " LIKE 'recurrence_group'")) {
+        error_log('CommonCalendar: unable to add staff recurrence groups: ' . $wpdb->last_error);
         return;
     }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {
@@ -494,6 +505,7 @@ function calsys_enqueue_public_script() {
         'saveStaffEntry' => __('Save staff entry', 'community-calendar-study-rooms'),
         'saveChanges' => __('Save changes', 'community-calendar-study-rooms'),
         'lastSavedBy' => __('Last saved by: %s', 'community-calendar-study-rooms'),
+        'roomBookedBy' => __('Booked or approved by: %s', 'community-calendar-study-rooms'),
         'confirmDeleteEvent' => __('Delete this event and its registrations and linked room reservation? This cannot be undone.', 'community-calendar-study-rooms'),
         'confirmDeleteStaffEntry' => __('Delete this staff entry and its linked room reservation?', 'community-calendar-study-rooms'),
         'confirmDeleteRoomBooking' => __('Delete this room booking?', 'community-calendar-study-rooms'),
@@ -507,6 +519,7 @@ function calsys_enqueue_public_script() {
         'useEventImage' => __('Use this image', 'community-calendar-study-rooms'),
         'removeEventImage' => __('Remove image', 'community-calendar-study-rooms'),
         'invalidEventImage' => __('Please choose an image file.', 'community-calendar-study-rooms'),
+        'mediaLibraryUnavailable' => __('The WordPress Media Library is not available on this page.', 'community-calendar-study-rooms'),
         'printUnavailable' => __('The printable view could not be loaded.', 'community-calendar-study-rooms'),
         'printBlocked' => __('Please allow pop-ups to print the calendar.', 'community-calendar-study-rooms'),
     ));

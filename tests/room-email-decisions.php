@@ -28,6 +28,7 @@ class ReviewDatabase {
         if ($table === 'wp_calsys_bookings') {
             if ($this->booking_update_result !== 1) { return $this->booking_update_result; }
             $this->booking->status = $data['status'];
+            if (isset($data['staff_initials'])) { $this->booking->staff_initials = $data['staff_initials']; }
             $this->updates++;
         }
         return 1;
@@ -48,6 +49,11 @@ function esc_attr($value) { return esc_html($value); }
 function esc_url($value) { return esc_html($value); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function wp_unslash($value) { return $value; }
+function calsys_validate_staff_initials($value) {
+    if (!is_string($value)) { return false; }
+    $value = trim(strip_tags($value));
+    return $value !== '' && strlen($value) <= 40 ? $value : false;
+}
 function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function calsys_get_settings() { return array('notifications' => array('room_email_review_enabled' => $GLOBALS['review_enabled'], 'room_email_review_days' => $GLOBALS['review_days'])); }
@@ -87,6 +93,7 @@ function review($method, $input) {
 }
 function link_input($url) {
     parse_str(parse_url($url, PHP_URL_QUERY), $input);
+    if ($input['decision'] === 'approve') { $input['staff_initials'] = 'AB'; }
     return $input;
 }
 function new_booking() {
@@ -109,6 +116,11 @@ $schedule_succeeds = true;
 $mail_succeeds = true;
 $review_enabled = true;
 $review_days = 7;
+$private = new_booking();
+$private->source_type = 'private';
+$private->requester_email = '';
+expect(calsys_notify_room_status($private, 'cancelled') && !$mail,
+    'Staff bookings without a contact must not try to send a cancellation email');
 expect(isset($hooks['admin_post_calsys_room_email_review'], $hooks['admin_post_nopriv_calsys_room_email_review']),
     'Email review must work for logged-in and logged-out users');
 expect($hook_args['calsys_expire_room_email_review'] === 2, 'Cleanup must receive the token hash from WordPress cron');
@@ -127,6 +139,7 @@ expect($approve['token'] === $deny['token'] && preg_match('/^[a-f0-9]{64}$/D', $
 $page = review('GET', $approve);
 expect($page->status === 200 && strpos($page->body, 'Confirm approval') !== false &&
     strpos($page->body, '&lt;Blue room&gt;') !== false && strpos($page->body, '<Blue room>') === false &&
+    strpos($page->body, 'name="staff_initials"') !== false &&
     strpos($page->body, 'name="decision_comment"') !== false && strpos($page->body, 'name="booking_id" value="17"') !== false &&
     $wpdb->updates === 0,
     'Opening the approve link must show an escaped confirmation without changing the booking');
@@ -158,11 +171,14 @@ expect(review('GET', $approve)->status === 403, 'Review links must require HTTPS
 $secure_request = true;
 
 $invalid = $approve;
+$invalid['staff_initials'] = '';
+expect(review('POST', $invalid)->status === 400 && $wpdb->updates === 0 && isset($options[$option]), 'Approvals must require initials without consuming the link');
+$invalid = $approve;
 $invalid['booking_id'] = '999';
 expect(review('POST', $invalid)->status === 403 && $wpdb->updates === 0, 'A link must not authorize a different booking');
 $approve['decision_comment'] = 'Please bring <b>ID</b>';
 $result = review('POST', $approve);
-expect($result->status === 200 && $wpdb->booking->status === 'approved' && $wpdb->updates === 1 &&
+expect($result->status === 200 && $wpdb->booking->status === 'approved' && $wpdb->booking->staff_initials === 'AB' && $wpdb->updates === 1 &&
     count($mail) === 1 && strpos($mail[0]['message'], 'Please bring ID') !== false && !isset($options[$option]) &&
     in_array(array(17), $wpdb->prepared, true) && !in_array(array(999), $wpdb->prepared, true),
     'Confirmed approvals must update the booking, notify the requester, and invalidate the link');

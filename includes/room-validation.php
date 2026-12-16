@@ -64,10 +64,10 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
     if (!$room_record || !$room_record->active) {
         return 'invalid_room';
     }
-    if ($name === '' || strlen($name) > 200) {
+    if ((!$staff_booking && $name === '') || strlen($name) > 200) {
         return 'invalid_name';
     }
-    if (!is_email($email) || strlen($email) > 200) {
+    if ((!$staff_booking && !is_email($email)) || ($email !== '' && !is_email($email)) || strlen($email) > 200) {
         return 'invalid_email';
     }
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end) || $start >= $end) {

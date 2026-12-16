@@ -1457,6 +1457,10 @@
     padding-top: 0.75rem;
 }
 
+.calsys-delete-form .calsys-event-options {
+    margin: 0 0 1rem;
+}
+
 .calsys-delete-form label {
     display: block;
     font-weight: 600;

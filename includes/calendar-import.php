@@ -263,6 +263,76 @@ function calsys_import_review($source, $row, $reason) {
     );
 }
 
+function calsys_import_image_exists($id) {
+    $path = get_attached_file($id);
+    return wp_attachment_is_image($id) && is_string($path) && is_file($path);
+}
+
+function calsys_import_event_image($url) {
+    static $cache = array();
+    $uploads = wp_upload_dir();
+    $base = isset($uploads['baseurl']) ? trailingslashit($uploads['baseurl']) : '';
+    $parts = wp_parse_url($url);
+    if (!empty($uploads['error']) || !$base || esc_url_raw($url, array('https')) !== $url ||
+        strpos($url, $base) !== 0 || !$parts || isset($parts['query']) || isset($parts['fragment']) ||
+        preg_match('~(?:^|/)\.{1,2}(?:/|$)~', rawurldecode($parts['path'] ?? ''))) {
+        return new WP_Error('calsys_import_review', __('The event image reference is invalid.', 'community-calendar-study-rooms'));
+    }
+    if (isset($cache[$url])) {
+        return $cache[$url];
+    }
+    $id = attachment_url_to_postid($url);
+    if ($id && calsys_import_image_exists($id)) {
+        $cache[$url] = (int) $id;
+        return $cache[$url];
+    }
+    global $wpdb;
+    $existing = get_posts(array(
+        'post_type' => 'attachment',
+        'post_status' => 'inherit',
+        'fields' => 'ids',
+        'posts_per_page' => 1,
+        'meta_key' => '_calsys_import_image_url',
+        'meta_value' => $url,
+    ));
+    if ($wpdb->last_error) {
+        return calsys_import_error(__('Could not check imported event images.', 'community-calendar-study-rooms'));
+    }
+    if ($existing && calsys_import_image_exists($existing[0])) {
+        $cache[$url] = (int) $existing[0];
+        return $cache[$url];
+    }
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    $temp = download_url($url, 30);
+    if (is_wp_error($temp)) {
+        error_log('CommonCalendar: event image download failed: ' . $temp->get_error_message());
+        return new WP_Error('calsys_import_review', __('Could not download the event image. Check the site error log.', 'community-calendar-study-rooms'));
+    }
+    $name = wp_basename($parts['path']);
+    $type = wp_check_filetype_and_ext($temp, $name);
+    if (filesize($temp) > 33554432 || empty($type['type']) ||
+        !in_array($type['type'], array('image/jpeg', 'image/png', 'image/gif', 'image/webp'), true)) {
+        unlink($temp);
+        return new WP_Error('calsys_import_review', __('The event image is invalid or damaged.', 'community-calendar-study-rooms'));
+    }
+    $id = media_handle_sideload(array('name' => $name, 'tmp_name' => $temp), 0);
+    if (is_wp_error($id)) {
+        if (file_exists($temp)) {
+            unlink($temp);
+        }
+        error_log('CommonCalendar: event image import failed: ' . $id->get_error_message());
+        return new WP_Error('calsys_import_review', __('Could not add the event image to the media library. Check the site error log.', 'community-calendar-study-rooms'));
+    }
+    update_post_meta($id, '_calsys_import_image_url', $url);
+    if (get_post_meta($id, '_calsys_import_image_url', true) !== $url) {
+        return calsys_import_error(__('Could not save the imported image mapping. Check the media library before retrying.', 'community-calendar-study-rooms'));
+    }
+    $cache[$url] = (int) $id;
+    return $cache[$url];
+}
+
 function calsys_import_upsert($source, $key, $table_name, $data, $match, $update, $transactional) {
     global $wpdb;
     if ($transactional && $wpdb->query('START TRANSACTION') === false) {
@@ -569,12 +639,21 @@ function calsys_import_public_row($row, $transactional, $categories = null) {
         !preg_match('/^\d{4}-\d{2}-\d{2}/', $row['schema_end'])) {
         return new WP_Error('calsys_import_review', __('The public event is missing its source start or end date.', 'community-calendar-study-rooms'));
     }
-    if (substr($row['schema_start'], 0, 10) !== substr($row['schema_end'], 0, 10)) {
+    if (!array_key_exists('displayed_end_date', $row) && substr($row['schema_start'], 0, 10) !== substr($row['schema_end'], 0, 10)) {
         return new WP_Error('calsys_import_review', __('The public event may span multiple days.', 'community-calendar-study-rooms'));
+    }
+    $end_date = $date;
+    if (array_key_exists('displayed_end_date', $row)) {
+        $end_date = DateTimeImmutable::createFromFormat('!Y-m-d', $row['displayed_end_date'], wp_timezone());
+        $end_errors = DateTimeImmutable::getLastErrors();
+        if (!$end_date || ($end_errors && ($end_errors['warning_count'] || $end_errors['error_count'])) ||
+            $end_date->format('Y-m-d') !== $row['displayed_end_date'] || $end_date < $date) {
+            return new WP_Error('calsys_import_review', __('The public event end date is invalid.', 'community-calendar-study-rooms'));
+        }
     }
     if ($row['displayed_time'] === 'All Day') {
         $start = $date->setTime(0, 0);
-        $end = $date->setTime(23, 59, 59);
+        $end = $end_date->setTime(23, 59, 59);
     } elseif (preg_match('/^(\d{1,2}:\d{2} [ap]m) - (\d{1,2}:\d{2} [ap]m)$/i', $row['displayed_time'], $matches)) {
         $start_time = DateTimeImmutable::createFromFormat('!g:i a', strtolower($matches[1]), wp_timezone());
         $end_time = DateTimeImmutable::createFromFormat('!g:i a', strtolower($matches[2]), wp_timezone());
@@ -584,7 +663,7 @@ function calsys_import_public_row($row, $transactional, $categories = null) {
             return new WP_Error('calsys_import_review', __('The public event time could not be read.', 'community-calendar-study-rooms'));
         }
         $start = $date->setTime((int) $start_time->format('H'), (int) $start_time->format('i'));
-        $end = $date->setTime((int) $end_time->format('H'), (int) $end_time->format('i'));
+        $end = $end_date->setTime((int) $end_time->format('H'), (int) $end_time->format('i'));
     } else {
         return new WP_Error('calsys_import_review', __('The public event time is ambiguous.', 'community-calendar-study-rooms'));
     }
@@ -627,11 +706,29 @@ function calsys_import_public_row($row, $transactional, $categories = null) {
         'registration_enabled' => 0,
         'status' => 'published',
     );
+    if (array_key_exists('recurrence_group', $row)) {
+        if ($row['recurrence_group'] !== '' && !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/', $row['recurrence_group'])) {
+            return new WP_Error('calsys_import_review', __('The recurrence group is invalid.', 'community-calendar-study-rooms'));
+        }
+        $data['recurrence_group'] = $row['recurrence_group'];
+    }
+    if (!empty($row['image'])) {
+        $image = calsys_import_event_image($row['image']);
+        if (is_wp_error($image)) {
+            return $image;
+        }
+        $data['image_id'] = $image;
+    }
     $key = hash('sha256', $row['url']);
     $match = array_intersect_key($data, array_flip(array('title', 'starts_at', 'ends_at')));
     $update = array_intersect_key($data, array_flip(array('title', 'description', 'starts_at', 'ends_at')));
     if (array_key_exists('category', $row)) {
         $update['category'] = $category_key;
+    }
+    foreach (array('recurrence_group', 'image_id') as $field) {
+        if (array_key_exists($field, $data)) {
+            $update[$field] = $data[$field];
+        }
     }
     return calsys_import_upsert('public', $key, 'events', $data, $match, $update, $transactional);
 }
@@ -643,7 +740,7 @@ function calsys_import_batch($zip, $manifest, $phase, $offset, $transactional) {
         if (!is_array($rows) || ($rows && array_keys($rows) !== range(0, count($rows) - 1))) {
             return calsys_import_error(__('The public event source is invalid.', 'community-calendar-study-rooms'));
         }
-        $slice = array_slice($rows, $offset, 100);
+        $slice = array_slice($rows, $offset, 20);
         $categories = calsys_import_event_categories($slice);
         if (is_wp_error($categories)) {
             return $categories;

@@ -1641,6 +1641,7 @@ function calsys_admin_notice() {
         'invalid_room_request' => __('Please check the room request details and try again.', 'community-calendar-study-rooms'),
         'staff_event_saved' => __('Staff calendar entry saved.', 'community-calendar-study-rooms'),
         'staff_entries_saved' => __('Staff calendar entries saved.', 'community-calendar-study-rooms'),
+        'staff_series_transaction_required' => __('Editing multiple staff entries requires InnoDB database tables. Contact the site administrator.', 'community-calendar-study-rooms'),
         'staff_recurring_double_bookings' => __('Double bookings were found, please review the calendar', 'community-calendar-study-rooms'),
         'staff_event_saved_room_conflicts' => __('Staff time saved, but one or more room reservation periods overlapped existing bookings.', 'community-calendar-study-rooms'),
         'saved_room_conflicts' => '',

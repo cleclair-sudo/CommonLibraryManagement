@@ -21,6 +21,8 @@ function calsys_require_staff() { if (!$GLOBALS['staff_authorized']) { throw new
 function check_admin_referer() {}
 function absint($value) { return abs((int) $value); }
 function wp_unslash($value) { return $value; }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function __($value) { return $value; }
 function calsys_validate_staff_initials($value) {
     if (!is_string($value)) { return false; }
     $value = trim(strip_tags($value));
@@ -29,14 +31,15 @@ function calsys_validate_staff_initials($value) {
 function sanitize_textarea_field($value) { return $value; }
 function current_time($format) { return '2026-11-11 12:00:00'; }
 function calsys_posted_room_equipment() { return $GLOBALS['posted_equipment']; }
-function calsys_valid_booking_input() {
-    return array('room_id' => 1, 'room_name' => 'Room', 'name' => 'Patron', 'email' => 'test@example.invalid',
+function calsys_valid_booking_input($room, $name, $email) {
+    return array('room_id' => 1, 'room_name' => 'Room', 'name' => $name, 'email' => $email,
         'date' => '2026-12-01', 'start' => '10:00:00', 'end' => '11:00:00');
 }
 function calsys_table($name) { return $name; }
 function calsys_booking_conflict() { return $GLOBALS['conflict']; }
-function calsys_get_settings() { return array('room_approval_required' => 1); }
+function calsys_get_settings() { return array('room_approval_required' => 1, 'notifications' => array('notify_equipment' => 0)); }
 function calsys_sync_equipment() { return 'saved'; }
+function calsys_notify_equipment_changes() { return true; }
 function calsys_room_is_within_hours() { return true; }
 function calsys_action_redirect($frontend, $page, $notice) { throw new BookingRedirect($notice); }
 function expect($condition, $message) {
@@ -48,7 +51,7 @@ $wpdb = new BookingDatabase();
 $staff_authorized = true;
 $posted_equipment = array();
 $conflict = true;
-$_POST = array('room_id' => '1', 'staff_initials' => 'AB');
+$_POST = array('room_id' => '1', 'staff_initials' => 'AB', 'title' => 'Staff meeting');
 foreach (array(array(false, 'invalid_room_request'), array('disabled', 'equipment_disabled')) as $case) {
     list($posted_equipment, $notice) = $case;
     foreach (array(false, true) as $staff_booking) {
@@ -68,10 +71,15 @@ try { calsys_save_booking(false); expect(false, 'Expected public conflict redire
 try { calsys_save_booking(true); expect(false, 'Expected staff success redirect'); } catch (BookingRedirect $result) {
     expect($result->notice === 'booking_saved' && count($wpdb->inserted) === 1, 'Acknowledged staff double booking was not saved');
 }
+expect($wpdb->inserted[0]['title'] === 'Staff meeting' && $wpdb->inserted[0]['staff_initials'] === 'AB' &&
+    $wpdb->inserted[0]['requester_name'] === '' && $wpdb->inserted[0]['requester_email'] === '',
+    'Staff bookings must save a title and creator initials without contact information');
 $conflict = false;
-$_POST = array('booking_id' => '17', 'room_id' => '1', 'staff_initials' => 'CD');
+$_POST = array('booking_id' => '17', 'room_id' => '1', 'title' => 'Updated meeting');
 try { calsys_save_booking(true, true); expect(false, 'Expected edit success redirect'); } catch (BookingRedirect $result) {
-    expect($result->notice === 'room_booking_saved' && !array_key_exists('source_type', $wpdb->updated), 'Editing a public pending request must preserve its source for decision emails');
+    expect($result->notice === 'room_booking_saved' && $wpdb->updated['title'] === 'Updated meeting' &&
+        !array_intersect(array('source_type', 'requester_name', 'requester_email', 'staff_initials'), array_keys($wpdb->updated)),
+        'Editing must preserve contact details and creator or approver initials');
 }
 $staff_authorized = false;
 try { calsys_save_booking(true); expect(false, 'Unauthorized staff booking'); } catch (RuntimeException $error) {}

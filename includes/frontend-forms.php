@@ -246,7 +246,10 @@ function calsys_front_event_form() {
                 <?php wp_nonce_field('calsys_front_delete_event'); ?>
                 <input type="hidden" name="action" value="calsys_front_delete_event">
                 <input type="hidden" name="event_id" value="0">
-                <label><?php esc_html_e('Message to registered and waitlisted attendees (optional)', 'community-calendar-study-rooms'); ?><textarea name="cancellation_comment" rows="3" maxlength="4000"></textarea></label>
+                <details class="calsys-event-options">
+                    <summary><?php esc_html_e('Message to attendees (optional)', 'community-calendar-study-rooms'); ?></summary>
+                    <label><?php esc_html_e('Message to registered and waitlisted attendees (optional)', 'community-calendar-study-rooms'); ?><textarea name="cancellation_comment" rows="3" maxlength="4000"></textarea></label>
+                </details>
                 <button class="calsys-delete-button" type="submit"><?php esc_html_e('Delete event', 'community-calendar-study-rooms'); ?></button>
                 <p><?php esc_html_e('Deleting this event also deletes its registrations and linked room reservation. Attendees are emailed if the event has not ended.', 'community-calendar-study-rooms'); ?></p>
             </form>
@@ -285,11 +288,18 @@ function calsys_front_staff_form() {
                     <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', 15); ?>
                     <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', 15); ?>
                     <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="all_day" type="checkbox" value="1"> <?php esc_html_e('All day (uses the start and end dates)', 'community-calendar-study-rooms'); ?></label></p>
+                    <p class="calsys-form-wide" data-calsys-staff-scope hidden><label><?php esc_html_e('Apply changes to', 'community-calendar-study-rooms'); ?>
+                        <select name="staff_scope">
+                            <option value="one"><?php esc_html_e('This entry only', 'community-calendar-study-rooms'); ?></option>
+                            <option value="future"><?php esc_html_e('This and future entries', 'community-calendar-study-rooms'); ?></option>
+                            <option value="all"><?php esc_html_e('All recurring entries', 'community-calendar-study-rooms'); ?></option>
+                        </select></label>
+                        <span class="description"><?php esc_html_e('All shown fields apply to the selected entries. Dates shift by the same amount; room conflicts prevent the group edit.', 'community-calendar-study-rooms'); ?></span></p>
                     <p class="calsys-form-wide"><label><?php esc_html_e('Additional notes (optional)', 'community-calendar-study-rooms'); ?><textarea name="notes" rows="3" maxlength="4000"></textarea></label></p>
                     <div class="calsys-form-wide" data-calsys-staff-repeat>
                         <p><label class="calsys-checkbox-label"><input name="recurring" type="checkbox" value="1" data-calsys-toggle-recurrence> <?php esc_html_e('Recurring entry', 'community-calendar-study-rooms'); ?></label></p>
                         <?php echo calsys_recurrence_fields('weekly'); ?>
-                        <p class="description" data-calsys-recurrence-field hidden><?php esc_html_e('Each entry can be edited separately. Repeats keep the same local time, up to 100 entries or an end date within two years. Selected rooms are booked for every entry, even if there are double bookings.', 'community-calendar-study-rooms'); ?></p>
+                        <p class="description" data-calsys-recurrence-field hidden><?php esc_html_e('Repeats keep the same local time, up to 100 entries or an end date within two years. Selected rooms are booked for every entry, even if there are double bookings.', 'community-calendar-study-rooms'); ?></p>
                     </div>
                     <p class="calsys-form-wide"><label><?php esc_html_e('Room (optional)', 'community-calendar-study-rooms'); ?>
                         <select name="room_id" data-calsys-room-select>
@@ -427,8 +437,9 @@ function calsys_front_room_form($standalone = false) {
                 <h3><?php esc_html_e('Room and time', 'community-calendar-study-rooms'); ?></h3>
                 <div class="calsys-form-grid">
                 <?php if ($staff_booking) : ?>
+                    <p class="calsys-form-wide"><label><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?><input name="title" type="text" maxlength="200" required></label></p>
                     <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="public_event" type="checkbox" value="1" data-calsys-toggle-public-event> <?php esc_html_e('Public event (visible on the public calendar)', 'community-calendar-study-rooms'); ?></label></p>
-                    <p><label><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?><input name="staff_initials" type="text" maxlength="10" required></label><span data-calsys-saved-initials></span></p>
+                    <p><label data-calsys-room-initials><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?><input name="staff_initials" type="text" maxlength="10" required></label><span data-calsys-saved-initials></span></p>
                 <?php endif; ?>
                 <p class="calsys-form-wide">
                     <label>
@@ -454,22 +465,21 @@ function calsys_front_room_form($standalone = false) {
                 <div class="calsys-form-wide"><?php echo calsys_room_equipment_fields(); ?></div>
                 </div>
             </section>
-            <section class="calsys-form-section" <?php if ($staff_booking) : ?>data-calsys-private-booking-field<?php endif; ?>>
+            <?php if (!$staff_booking) : ?>
+            <section class="calsys-form-section">
                 <h3><?php esc_html_e('Contact information', 'community-calendar-study-rooms'); ?></h3>
                 <div class="calsys-form-grid">
-                <p><label><?php echo $staff_booking ? esc_html__('Contact name', 'community-calendar-study-rooms') : esc_html__('Your name', 'community-calendar-study-rooms'); ?><input name="requester_name" type="text" autocomplete="name" maxlength="200" required></label></p>
-                <p><label><?php echo $staff_booking ? esc_html__('Contact email', 'community-calendar-study-rooms') : esc_html__('Email address', 'community-calendar-study-rooms'); ?><input name="requester_email" type="email" autocomplete="email" maxlength="200" required></label></p>
-                <?php if (!$staff_booking) : ?>
-                    <p class="calsys-form-wide"><label><?php esc_html_e('Reason for requesting room', 'community-calendar-study-rooms'); ?><textarea name="request_reason" rows="3" maxlength="1000"></textarea></label></p>
-                <?php endif; ?>
+                <p><label><?php esc_html_e('Your name', 'community-calendar-study-rooms'); ?><input name="requester_name" type="text" autocomplete="name" maxlength="200" required></label></p>
+                <p><label><?php esc_html_e('Email address', 'community-calendar-study-rooms'); ?><input name="requester_email" type="email" autocomplete="email" maxlength="200" required></label></p>
+                <p class="calsys-form-wide"><label><?php esc_html_e('Reason for requesting room', 'community-calendar-study-rooms'); ?><textarea name="request_reason" rows="3" maxlength="1000"></textarea></label></p>
                 </div>
             </section>
+            <?php endif; ?>
                 <?php if ($staff_booking) : ?>
                     <div data-calsys-public-event-fields hidden>
                         <section class="calsys-form-section">
                         <h3><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></h3>
                         <div class="calsys-form-grid">
-                            <p class="calsys-form-wide"><label><?php esc_html_e('Event title', 'community-calendar-study-rooms'); ?><input name="title" type="text" maxlength="200" required></label></p>
                             <p><label><?php esc_html_e('Category', 'community-calendar-study-rooms'); ?><select name="category"><?php foreach (calsys_event_categories() as $key => $category_data) : 
                                 $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                                 ?><option value="<?php echo esc_attr($key); ?>" <?php selected($key, 'adult'); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></p>

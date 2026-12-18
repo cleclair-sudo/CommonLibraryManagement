@@ -62,9 +62,20 @@ expect(!calsys_room_duration_exceeds_limit('09:00', '17:00', 0), 'Zero must leav
 class LinkedInitialsDatabase {
     public $inserted = array();
     public $conflicts = 0;
+    public $busy = null;
+    public $params = array();
     public function delete() { return 1; }
-    public function prepare($sql, ...$args) { return $sql; }
-    public function get_var($sql) { return $this->conflicts; }
+    public function prepare($sql, ...$args) {
+        $this->params = count($args) === 1 && is_array($args[0]) ? $args[0] : $args;
+        return $sql;
+    }
+    public function get_var($sql) {
+        if ($this->busy) {
+            return (int) ($this->params[1] === $this->busy['date'] &&
+                $this->params[3] < $this->busy['end'] && $this->params[2] > $this->busy['start']);
+        }
+        return $this->conflicts;
+    }
     public function get_row($sql) { return (object) array('id' => 1, 'active' => 1, 'name' => 'Room'); }
     public function insert($table, $data, $formats) {
         expect(count($data) === count($formats), 'Linked booking formats must match fields');
@@ -113,10 +124,27 @@ foreach ($wpdb->inserted as $booking) {
 $wpdb->inserted = array();
 $wpdb->conflicts = 1;
 $double_booked = false;
-$result = calsys_sync_linked_room_reservations('staff', 5, 2, '2026-12-01 23:00:00', '2026-12-02 01:00:00', true, 'XY', $double_booked);
+$result = calsys_sync_linked_room_reservations('staff', 5, 2, '2026-12-01 23:00:00', '2026-12-02 01:00:00', true, 'XY', 0, $double_booked);
 expect($result === 0 && $double_booked && count($wpdb->inserted) === 2,
     'Allowed staff overlaps must still create every room segment and report double bookings');
 $wpdb->inserted = array();
 $result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 23:00:00', '2026-12-02 01:00:00', false, 'XY');
 expect($result === 1 && !$wpdb->inserted, 'Callers that disallow room overlaps must keep their existing skip behavior');
+$wpdb->conflicts = 0;
+$result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 00:15:00', '2026-12-01 23:45:00', false, 'XY', 30);
+expect($result === 0 && count($wpdb->inserted) === 3 &&
+    $wpdb->inserted[0]['booking_date'] === '2026-11-30' && $wpdb->inserted[0]['starts_at'] === '23:45:00' &&
+    $wpdb->inserted[2]['booking_date'] === '2026-12-02' && $wpdb->inserted[2]['ends_at'] === '00:15:00',
+    'Setup and cleanup must block the adjacent dates when the buffer crosses midnight');
+$wpdb->inserted = array();
+$result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 10:00:00', '2026-12-01 11:00:00', false, 'XY', 60);
+expect($result === 0 && $wpdb->inserted[0]['starts_at'] === '09:00:00' && $wpdb->inserted[0]['ends_at'] === '12:00:00',
+    'The one-hour option must reserve an hour at both ends');
+$wpdb->inserted = array();
+$wpdb->busy = array('date' => '2026-12-01', 'start' => '09:15:00', 'end' => '09:45:00');
+$result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 10:00:00', '2026-12-01 11:00:00', false, 'XY');
+expect($result === 0, 'An event without setup time must not conflict with an earlier booking');
+$wpdb->inserted = array();
+$result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 10:00:00', '2026-12-01 11:00:00', false, 'XY', 30);
+expect($result === 1 && !$wpdb->inserted, 'A conflict during setup alone must reject the buffered room reservation');
 echo "Room opening hours passed.\n";

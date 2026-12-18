@@ -31,6 +31,7 @@ function calsys_parse_datetime($value) {
     if (is_array($value)) { $value = implode('T', $value); }
     return str_replace('T', ' ', $value) . ':00';
 }
+function calsys_parse_room_buffer($value) { return in_array($value, array('0', '30', '60'), true) ? (int) $value : false; }
 function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return $value; }
 function calsys_event_categories() { return array('adult' => 'Adult'); }

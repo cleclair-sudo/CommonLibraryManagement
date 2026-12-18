@@ -151,6 +151,21 @@ function calsys_recurrence_fields($frequency = 'daily') {
     return ob_get_clean();
 }
 
+function calsys_event_room_buffer_field($minutes = 0) {
+    ob_start();
+    ?>
+    <p class="calsys-form-wide"><label>
+        <?php esc_html_e('Setup / cleanup time', 'community-calendar-study-rooms'); ?>
+        <select name="room_buffer_minutes">
+            <option value="0" <?php selected((int) $minutes, 0); ?>><?php esc_html_e('No additional time', 'community-calendar-study-rooms'); ?></option>
+            <option value="30" <?php selected((int) $minutes, 30); ?>><?php esc_html_e('Add 30 minutes before and after', 'community-calendar-study-rooms'); ?></option>
+            <option value="60" <?php selected((int) $minutes, 60); ?>><?php esc_html_e('Add 1 hour before and after', 'community-calendar-study-rooms'); ?></option>
+        </select>
+    </label><span class="description"><?php esc_html_e('Reserves extra room time for setup and cleanup without changing the displayed event start and end times. Applies only when a room is selected.', 'community-calendar-study-rooms'); ?></span></p>
+    <?php
+    return ob_get_clean();
+}
+
 function calsys_front_event_form() {
     if (!current_user_can('manage_calendar_system')) {
         return '';
@@ -219,6 +234,7 @@ function calsys_front_event_form() {
                         </select>
                     </label></p>
                     <?php if (!$rooms) : ?><p class="calsys-form-wide description"><?php esc_html_e('Add a room in Settings before reserving one for an event.', 'community-calendar-study-rooms'); ?></p><?php endif; ?>
+                    <?php echo calsys_event_room_buffer_field(); ?>
                     <div class="calsys-form-wide"><?php echo calsys_equipment_fields(); ?></div>
                     </div>
                 </details>
@@ -517,6 +533,7 @@ function calsys_front_room_form($standalone = false) {
                         <section class="calsys-form-section">
                         <h3><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></h3>
                         <div class="calsys-form-grid">
+                            <?php echo calsys_event_room_buffer_field(); ?>
                             <p><label><?php esc_html_e('Category', 'community-calendar-study-rooms'); ?><select name="category"><?php foreach (calsys_event_categories() as $key => $category_data) : 
                                 $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                                 ?><option value="<?php echo esc_attr($key); ?>" <?php selected($key, 'adult'); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></p>

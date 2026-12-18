@@ -23,6 +23,10 @@ function calsys_parse_datetime($value) {
     return $date->format('Y-m-d H:i:s');
 }
 
+function calsys_parse_room_buffer($value) {
+    return in_array($value, array('0', '30', '60'), true) ? (int) $value : false;
+}
+
 function calsys_room_duration_exceeds_limit($start, $end, $limit) {
     if (!$limit || !is_string($start) || !is_string($end) ||
         !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start) ||
@@ -209,7 +213,8 @@ function calsys_check_calendar_room_conflict() {
         }
     }
 
-    $segments = calsys_schedule_segments($starts_at, $ends_at);
+    $buffer = $source_type === 'event' ? calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0') : 0;
+    $segments = $buffer === false ? false : calsys_schedule_segments($starts_at, $ends_at, $buffer);
     if ($segments === false) {
         wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
     }
@@ -284,7 +289,8 @@ function calsys_check_room_availability() {
         $ends_date = $overnight && $end <= $start
             ? DateTimeImmutable::createFromFormat('!Y-m-d', $date, wp_timezone())->modify('+1 day')->format('Y-m-d')
             : $date;
-        $segments = calsys_schedule_segments($date . ' ' . $start . ':00', $ends_date . ' ' . $end . ':00');
+        $buffer = $overnight ? calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0') : 0;
+        $segments = $buffer === false ? false : calsys_schedule_segments($date . ' ' . $start . ':00', $ends_date . ' ' . $end . ':00', $buffer);
         if ($segments === false) {
             wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
         }
@@ -310,11 +316,16 @@ add_action('wp_ajax_calsys_room_availability', 'calsys_check_room_availability')
 add_action('wp_ajax_nopriv_calsys_room_availability', 'calsys_check_room_availability');
 
 /** Splits a datetime range into daily intervals suitable for room reservations. */
-function calsys_schedule_segments($starts_at, $ends_at) {
+function calsys_schedule_segments($starts_at, $ends_at, $buffer_minutes = 0) {
     $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $starts_at, wp_timezone());
     $end = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $ends_at, wp_timezone());
-    if (!$start || !$end || $end <= $start) {
+    if (!$start || !$end || $end <= $start || !in_array($buffer_minutes, array(0, 30, 60), true)) {
         return false;
+    }
+    if ($buffer_minutes) {
+        $buffer = new DateInterval('PT' . $buffer_minutes . 'M');
+        $start = $start->sub($buffer);
+        $end = $end->add($buffer);
     }
     if ($end->format('H:i:s') === '00:00:00') {
         $end = $end->modify('-1 second');
@@ -373,7 +384,7 @@ function calsys_lock_linked_room_ids($source_type, $source_id, $new_room_id = 0)
 }
 
 /** Reconciles linked room reservations with the current source schedule. */
-function calsys_sync_linked_room_reservations($source_type, $source_id, $room_id, $starts_at, $ends_at, $allow_conflict, $staff_initials, &$double_booked = null) {
+function calsys_sync_linked_room_reservations($source_type, $source_id, $room_id, $starts_at, $ends_at, $allow_conflict, $staff_initials, $buffer_minutes = 0, &$double_booked = null) {
     global $wpdb;
     $double_booked = false;
     $bookings_table = calsys_table('bookings');
@@ -383,7 +394,7 @@ function calsys_sync_linked_room_reservations($source_type, $source_id, $room_id
     if (!$room_id) {
         return 0;
     }
-    $segments = calsys_schedule_segments($starts_at, $ends_at);
+    $segments = calsys_schedule_segments($starts_at, $ends_at, $source_type === 'event' ? $buffer_minutes : 0);
     if ($segments === false) {
         return false;
     }

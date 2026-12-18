@@ -488,6 +488,7 @@ function calsys_admin_events_page() {
                         <?php endforeach; ?>
                     </select>
                     <?php if (!$rooms) : ?><span class="description"><?php esc_html_e('Add a room in Settings before reserving one for an event.', 'community-calendar-study-rooms'); ?></span><?php endif; ?></p>
+                <?php echo calsys_event_room_buffer_field($editing->room_buffer_minutes ?? 0); ?>
                 <?php
                 $editing_equipment = $editing ? calsys_equipment_for_source('event', $editing->id) : array();
                 if ($editing_equipment === false) {
@@ -1017,7 +1018,7 @@ function calsys_insert_staff_occurrences($data, $occurrences, $recurring) {
         $conflict = false;
         $saved_room = calsys_sync_linked_room_reservations(
             'staff', $entry_id, $data['room_id'], $occurrence[0], $occurrence[1],
-            $recurring, $data['staff_initials'], $conflict
+            $recurring, $data['staff_initials'], 0, $conflict
         );
         if ($saved_room === false) {
             error_log('CommonCalendar: unable to save staff room reservations: ' . $wpdb->last_error);

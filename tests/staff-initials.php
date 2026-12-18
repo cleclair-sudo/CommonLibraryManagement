@@ -158,7 +158,7 @@ function calsys_parse_datetime($value) {
     return str_replace('T', ' ', $value) . ':00';
 }
 function calsys_lock_linked_room_ids() { return true; }
-function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials, &$double_booked = null) {
+function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials, $buffer = 0, &$double_booked = null) {
     $GLOBALS['linked_initials'] = $initials;
     $GLOBALS['staff_room_schedule'][] = array('id' => $id, 'room' => $room, 'start' => $start, 'end' => $end, 'allow' => $allow);
     $double_booked = !empty($GLOBALS['staff_double_booked']);

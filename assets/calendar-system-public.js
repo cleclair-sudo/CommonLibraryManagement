@@ -175,6 +175,10 @@
             params.set('end', end.value);
             if (overnight) {
                 params.set('overnight', '1');
+                var roomBuffer = form.elements.namedItem('room_buffer_minutes');
+                if (roomBuffer) {
+                    params.set('room_buffer_minutes', roomBuffer.value);
+                }
             }
             var bookingId = form.elements.namedItem('booking_id');
             if (bookingId && bookingId.value) {
@@ -1144,6 +1148,7 @@
                     eventRoomToggle.checked = !!button.dataset.roomId && button.dataset.roomId !== '0';
                 }
                 setValue(editEventForm, 'room_id', button.dataset.roomId);
+                setValue(editEventForm, 'room_buffer_minutes', button.dataset.roomBufferMinutes || '0');
                 initializeFormControls(editEventForm.parentNode);
                 var recurrenceRow = widget.querySelector('[data-calsys-recurrence-toggle-row]');
                 if (recurrenceRow) {
@@ -1247,7 +1252,7 @@
         if (event.target instanceof Element && event.target.closest('.calsys-action-form, .calsys-admin-form')) {
             updateFormControls(event.target.closest('.calsys-action-form, .calsys-admin-form'));
         }
-        if (event.target instanceof Element && event.target.matches('[name="booking_date"], [name="room_id"], [name="starts_at"], [name="ends_at"], [name="public_event"], [name="recurring"], [name="room_scope"]')) {
+        if (event.target instanceof Element && event.target.matches('[name="booking_date"], [name="room_id"], [name="starts_at"], [name="ends_at"], [name="public_event"], [name="recurring"], [name="room_scope"], [name="room_buffer_minutes"]')) {
             var roomForm = event.target.closest('[data-calsys-room-availability]');
             if (roomForm) {
                 updateRoomAvailability(roomForm);
@@ -1298,6 +1303,10 @@
             source_type: sourceType,
             source_id: sourceId
         });
+        var roomBuffer = form.elements.namedItem('room_buffer_minutes');
+        if (sourceType === 'event' && roomBuffer) {
+            params.set('room_buffer_minutes', roomBuffer.value);
+        }
         return fetch(form.dataset.ajaxUrl, {
             method: 'POST',
             credentials: 'same-origin',

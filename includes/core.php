@@ -32,6 +32,7 @@ function calsys_activate() {
         description text NOT NULL,
         image_id bigint(20) unsigned NOT NULL DEFAULT 0,
         flyer_image_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        room_buffer_minutes smallint(5) unsigned NOT NULL DEFAULT 0,
         facebook_days_before smallint(5) unsigned NULL DEFAULT NULL,
         facebook_post_status varchar(20) NOT NULL DEFAULT '',
         facebook_post_message text NULL,
@@ -342,6 +343,10 @@ function calsys_activate() {
                 return;
             }
         }
+    }
+    if ($previous_db_version < 34 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'room_buffer_minutes'")) {
+        error_log('CommonCalendar: unable to add event setup and cleanup time: ' . $wpdb->last_error);
+        return;
     }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {
         error_log('CommonCalendar: unable to add event staff initials: ' . $wpdb->last_error);

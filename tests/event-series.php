@@ -5,8 +5,9 @@ function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function calsys_lock_linked_room_ids() { return true; }
 function calsys_sync_equipment() { return 'saved'; }
-function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials) {
+function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials, $buffer = 0) {
     $GLOBALS['linked_initials'][] = $initials;
+    $GLOBALS['linked_buffers'][] = $buffer;
     return 0;
 }
 function expect($condition, $message) {
@@ -22,10 +23,10 @@ class SeriesInitialsDatabase {
     public $updated = array();
     public function prepare($sql, ...$args) { return $sql; }
     public function get_row($sql) {
-        return (object) array('id' => 1, 'recurrence_group' => 'group', 'starts_at' => '2026-12-01 10:00:00', 'ends_at' => '2026-12-01 11:00:00');
+        return (object) array('id' => 1, 'recurrence_group' => 'group', 'starts_at' => '2026-12-01 10:00:00', 'ends_at' => '2026-12-01 11:00:00', 'room_buffer_minutes' => 30);
     }
     public function get_results($sql) {
-        return array($this->get_row($sql), (object) array('id' => 2, 'starts_at' => '2026-12-08 10:00:00', 'ends_at' => '2026-12-08 11:00:00'));
+        return array($this->get_row($sql), (object) array('id' => 2, 'starts_at' => '2026-12-08 10:00:00', 'ends_at' => '2026-12-08 11:00:00', 'room_buffer_minutes' => 60));
     }
     public function delete() { return 1; }
     public function update($table, $data, $where) { $this->updated[] = $data; return 1; }
@@ -36,4 +37,11 @@ $ids = calsys_update_event_series(1, 'all', array('starts_at' => '2026-12-01 10:
     'ends_at' => '2026-12-01 11:00:00', 'staff_initials' => 'AB'), 2, array());
 expect($ids === array(1, 2) && $linked_initials === array('AB', 'AB'), 'Recurring edits must pass the editor initials to each linked room');
 expect($wpdb->updated[0]['staff_initials'] === 'AB' && $wpdb->updated[1]['staff_initials'] === 'AB', 'Recurring edits must save initials on every updated event');
+expect($GLOBALS['linked_buffers'] === array(30, 60), 'Omitted buffer controls must preserve each occurrence setup and cleanup time');
+$GLOBALS['linked_buffers'] = array();
+$ids = calsys_update_event_series(1, 'all', array('starts_at' => '2026-12-01 10:00:00',
+    'ends_at' => '2026-12-01 11:00:00', 'staff_initials' => 'AB', 'room_buffer_minutes' => 0), 2, array());
+expect($ids === array(1, 2) && $GLOBALS['linked_buffers'] === array(0, 0) &&
+    $wpdb->updated[2]['starts_at'] === '2026-12-01 10:00:00' && $wpdb->updated[3]['ends_at'] === '2026-12-08 11:00:00',
+    'Removing setup and cleanup must update every room reservation without changing event times');
 echo "Event series tests passed.\n";

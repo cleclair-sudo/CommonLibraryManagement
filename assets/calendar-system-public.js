@@ -1149,6 +1149,14 @@
                 }
                 setValue(editEventForm, 'room_id', button.dataset.roomId);
                 setValue(editEventForm, 'room_buffer_minutes', button.dataset.roomBufferMinutes || '0');
+                var addToStaff = editEventForm.elements.namedItem('add_to_staff_calendar');
+                if (addToStaff) {
+                    addToStaff.checked = false;
+                }
+                var createRoom = editEventForm.elements.namedItem('create_room_booking');
+                if (createRoom) {
+                    createRoom.checked = false;
+                }
                 initializeFormControls(editEventForm.parentNode);
                 var recurrenceRow = widget.querySelector('[data-calsys-recurrence-toggle-row]');
                 if (recurrenceRow) {
@@ -1277,7 +1285,8 @@
 
     function checkCalendarRoomConflict(form) {
         var room = form.elements.namedItem('room_id');
-        if (!room || !room.value) {
+        var createRoom = form.elements.namedItem('create_room_booking');
+        if (!room || !room.value || (createRoom && !createRoom.checked)) {
             return Promise.resolve(false);
         }
         var startDate = form.elements.namedItem('starts_at_date');
@@ -1381,7 +1390,7 @@
             }
         }
         if (form.matches('[data-calsys-delete-event-form]')) {
-            if (!window.confirm(labels.confirmDeleteEvent || 'Delete this event and its registrations and linked room reservation? This cannot be undone.')) {
+            if (!window.confirm(labels.confirmDeleteEvent || 'Delete this event and its registrations? Separate room bookings and staff entries will remain. This cannot be undone.')) {
                 event.preventDefault();
             }
         } else if (form.matches('[data-calsys-delete-staff-form]')) {

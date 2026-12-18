@@ -69,11 +69,58 @@ function calsys_event_occurrences($starts_at, $ends_at, $frequency, $end_type, $
     return $occurrences;
 }
 
-/** Validates and saves an event series and synchronizes its room reservations. */
+function calsys_copy_event_to_staff($event_id) {
+    global $wpdb;
+    $event = $wpdb->get_row($wpdb->prepare(
+        "SELECT e.title, e.starts_at, e.ends_at, e.staff_initials, e.description, e.recurrence_group, r.name AS room_name
+        FROM " . calsys_table('events') . " e
+        LEFT JOIN " . calsys_table('rooms') . " r ON r.id = e.room_id WHERE e.id = %d",
+        $event_id
+    ));
+    if (!$event || $wpdb->last_error) {
+        error_log('CommonCalendar: unable to load event for staff copy: ' . $wpdb->last_error);
+        return false;
+    }
+    $types = calsys_staff_types();
+    if (!$types) {
+        error_log('CommonCalendar: no staff calendar types are available for the event copy.');
+        return false;
+    }
+    $notes = wp_strip_all_tags($event->description);
+    if (!empty($event->room_name)) {
+        $notes .= "\n\n" . sprintf(__('Room: %s', 'community-calendar-study-rooms'), $event->room_name);
+    }
+    $result = $wpdb->insert(calsys_table('staff_calendar'), array(
+        'title' => $event->title,
+        'starts_at' => $event->starts_at,
+        'ends_at' => $event->ends_at,
+        'staff_initials' => $event->staff_initials,
+        'room_id' => 0,
+        'notes' => trim($notes),
+        'entry_type' => isset($types['other']) ? 'other' : array_key_first($types),
+        'recurrence_group' => $event->recurrence_group,
+        'created_at' => current_time('mysql'),
+    ));
+    if ($result === false) {
+        error_log('CommonCalendar: unable to create independent staff entry: ' . $wpdb->last_error);
+        return false;
+    }
+    return true;
+}
+
+/** Validates and saves events and any requested independent calendar copies. */
 function calsys_save_event($frontend = false) {
     calsys_require_staff();
     check_admin_referer($frontend ? 'calsys_front_save_event' : 'calsys_save_event');
     global $wpdb;
+    $add_to_staff = false;
+    if (isset($_POST['add_to_staff_calendar_present'])) {
+        if ($_POST['add_to_staff_calendar_present'] !== '1' ||
+            (isset($_POST['add_to_staff_calendar']) && $_POST['add_to_staff_calendar'] !== '1')) {
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+        }
+        $add_to_staff = isset($_POST['add_to_staff_calendar']);
+    }
 
     $title = sanitize_text_field(wp_unslash($_POST['title'] ?? ''));
     $description = wp_kses_post(wp_unslash($_POST['description'] ?? ''));
@@ -94,6 +141,14 @@ function calsys_save_event($frontend = false) {
     $category = sanitize_key(wp_unslash($_POST['category'] ?? 'adult'));
     $categories = calsys_event_categories();
     $event_id = absint($_POST['event_id'] ?? 0);
+    if (isset($_POST['create_room_booking']) && $_POST['create_room_booking'] !== '1') {
+        calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+    }
+    $create_room = isset($_POST['create_room_booking_present'])
+        ? isset($_POST['create_room_booking']) : !$event_id;
+    if (isset($_POST['create_room_booking_present']) && $_POST['create_room_booking_present'] !== '1') {
+        calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+    }
     $room_buffer = calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0');
     if ($room_buffer === false) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
@@ -213,10 +268,10 @@ function calsys_save_event($frontend = false) {
             $room_id
         ));
         $existing_room_id = $event_id ? (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT room_id FROM " . calsys_table('bookings') . " WHERE source_type = 'event' AND source_id = %d ORDER BY id ASC LIMIT 1",
+            "SELECT room_id FROM " . calsys_table('events') . " WHERE id = %d",
             $event_id
         )) : 0;
-        if (!$active_room && $existing_room_id !== $room_id) {
+        if (!$active_room && ($create_room || $existing_room_id !== $room_id)) {
             calsys_action_redirect($frontend, 'calsys-events', 'invalid');
         }
     }
@@ -249,6 +304,8 @@ function calsys_save_event($frontend = false) {
         'staff_initials' => $staff_initials,
     );
     $formats = array('%s', '%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s');
+    $data['room_id'] = $room_id;
+    $formats[] = '%d';
     if (isset($_POST['room_buffer_minutes']) || !$event_id) {
         $data['room_buffer_minutes'] = $room_buffer;
         $formats[] = '%d';
@@ -321,7 +378,7 @@ function calsys_save_event($frontend = false) {
     $equipment_before = calsys_get_settings()['notifications']['notify_equipment'] ? array() : null;
     $equipment_ids = array();
     if ($event_id && $edit_scope !== 'one') {
-        $updated_ids = calsys_update_event_series($event_id, $edit_scope, $data, $room_id, $equipment, $equipment_before);
+        $updated_ids = calsys_update_event_series($event_id, $edit_scope, $data, $room_id, $equipment, $equipment_before, $create_room);
         if (!is_array($updated_ids)) {
             $wpdb->query('ROLLBACK');
             calsys_action_redirect($frontend, 'calsys-events', is_string($updated_ids) ? $updated_ids : 'invalid');
@@ -342,7 +399,9 @@ function calsys_save_event($frontend = false) {
             $wpdb->query('ROLLBACK');
             calsys_action_redirect($frontend, 'calsys-events', 'invalid');
         }
-        $saved_room = calsys_sync_linked_room_reservations('event', $event_id, $room_id, $starts_at, $ends_at, false, $staff_initials, $room_buffer);
+        $saved_room = $create_room
+            ? calsys_sync_linked_room_reservations('event', $event_id, $room_id, $starts_at, $ends_at, false, $staff_initials, $room_buffer)
+            : 0;
         if ($saved_room === false) {
             $wpdb->query('ROLLBACK');
             calsys_action_redirect($frontend, 'calsys-events', 'invalid');
@@ -366,7 +425,9 @@ function calsys_save_event($frontend = false) {
             }
             $new_event_id = (int) $wpdb->insert_id;
             $equipment_ids[] = $new_event_id;
-            $saved_room = calsys_sync_linked_room_reservations('event', $new_event_id, $room_id, $occurrence[0], $occurrence[1], $index === 0 && $allow_first_conflict, $staff_initials, $room_buffer);
+            $saved_room = $create_room
+                ? calsys_sync_linked_room_reservations('event', $new_event_id, $room_id, $occurrence[0], $occurrence[1], $index === 0 && $allow_first_conflict, $staff_initials, $room_buffer)
+                : 0;
             if ($saved_room === false) {
                 $wpdb->query('ROLLBACK');
                 calsys_action_redirect($frontend, 'calsys-events', 'invalid');
@@ -381,6 +442,12 @@ function calsys_save_event($frontend = false) {
                 $wpdb->query('ROLLBACK');
                 calsys_action_redirect($frontend, 'calsys-events', $equipment_result === 'conflict' ? 'equipment_conflict' : 'invalid');
             }
+        }
+    }
+    foreach ($equipment_ids as $id) {
+        if ($add_to_staff && !calsys_copy_event_to_staff($id)) {
+            $wpdb->query('ROLLBACK');
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
         }
     }
     $equipment_changes = array();
@@ -400,6 +467,19 @@ function calsys_save_event($frontend = false) {
                 }
                 $equipment_changes[$id] = array('before' => $before, 'after' => $after, 'room' => $room);
             }
+        }
+    }
+    foreach ($equipment_ids as $id) {
+        if ($wpdb->query($wpdb->prepare(
+            "UPDATE " . calsys_table('bookings') . " b
+            INNER JOIN " . calsys_table('events') . " e ON e.id = b.source_id
+            SET b.title = e.title, b.staff_initials = e.staff_initials, b.recurrence_group = e.recurrence_group,
+            b.source_type = 'private', b.source_id = 0 WHERE b.source_type = 'event' AND e.id = %d",
+            $id
+        )) === false) {
+            error_log('CommonCalendar: unable to make event room bookings independent: ' . $wpdb->last_error);
+            $wpdb->query('ROLLBACK');
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
         }
     }
     if ($wpdb->query('COMMIT') === false) {
@@ -433,7 +513,7 @@ function calsys_front_save_event() {
 add_action('admin_post_calsys_save_event', 'calsys_save_event');
 add_action('admin_post_calsys_front_save_event', 'calsys_front_save_event');
 
-/** Deletes an event, its registrations, and its linked room reservations. */
+/** Deletes an event without removing its independent calendar copies. */
 function calsys_delete_event($frontend = false) {
     calsys_require_staff();
     check_admin_referer($frontend ? 'calsys_front_delete_event' : 'calsys_delete_event');

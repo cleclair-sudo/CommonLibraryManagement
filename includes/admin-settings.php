@@ -1679,7 +1679,7 @@ function calsys_admin_notice() {
         'event_deleted' => __('Event deleted.', 'community-calendar-study-rooms'),
         'event_deleted_email_failed' => __('The event was deleted, but one or more cancellation emails failed. Check the site error log.', 'community-calendar-study-rooms'),
         'room_deleted' => __('Room deleted.', 'community-calendar-study-rooms'),
-        'room_in_use' => __('This room cannot be deleted because it is used by existing bookings or staff calendar entries. Mark it unavailable instead.', 'community-calendar-study-rooms'),
+        'room_in_use' => __('This room cannot be deleted because it is used by existing events, bookings, or staff calendar entries. Mark it unavailable instead.', 'community-calendar-study-rooms'),
         'equipment_conflict' => __('An equipment item is no longer accepting new requests. Remove that item or contact staff.', 'community-calendar-study-rooms'),
         'equipment_disabled' => __('Equipment requests are disabled for room bookings. Please reload the form and try again.', 'community-calendar-study-rooms'),
         'settings_saved' => __('Calendar settings saved.', 'community-calendar-study-rooms'),

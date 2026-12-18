@@ -16,7 +16,7 @@ function calsys_shift_event_datetime($value, $seconds) {
 }
 
 /** Updates a series within the caller's transaction, rolling back on any conflict. */
-function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipment, &$equipment_before = null) {
+function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipment, &$equipment_before = null, $create_room = false) {
     global $wpdb;
     $events_table = calsys_table('events');
     $anchor = $wpdb->get_row($wpdb->prepare("SELECT * FROM $events_table WHERE id = %d FOR UPDATE", $event_id));
@@ -74,8 +74,7 @@ function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipme
             }
             $equipment_before[(int) $event->id] = $snapshot;
         }
-        if ($wpdb->delete(calsys_table('bookings'), array('source_type' => 'event', 'source_id' => $event->id)) === false ||
-            $wpdb->delete(calsys_table('equipment_reservations'), array('source_type' => 'event', 'source_id' => $event->id)) === false) {
+        if ($wpdb->delete(calsys_table('equipment_reservations'), array('source_type' => 'event', 'source_id' => $event->id)) === false) {
             return false;
         }
     }
@@ -87,7 +86,9 @@ function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipme
             return false;
         }
         $room_buffer = (int) ($data['room_buffer_minutes'] ?? $event->room_buffer_minutes ?? 0);
-        $room_result = calsys_sync_linked_room_reservations('event', (int) $event->id, $room_id, $data['starts_at'], $data['ends_at'], false, $data['staff_initials'], $room_buffer);
+        $room_result = $create_room
+            ? calsys_sync_linked_room_reservations('event', (int) $event->id, $room_id, $data['starts_at'], $data['ends_at'], false, $data['staff_initials'], $room_buffer)
+            : 0;
         if ($room_result !== 0) {
             return $room_result === 1 ? 'room_conflict' : false;
         }

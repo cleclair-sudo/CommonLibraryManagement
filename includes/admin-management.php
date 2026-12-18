@@ -393,10 +393,7 @@ function calsys_admin_events_page() {
             absint($_GET['edit_event'])
         ));
     }
-    $editing_room_id = $editing ? (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT room_id FROM " . calsys_table('bookings') . " WHERE source_type = 'event' AND source_id = %d ORDER BY id ASC LIMIT 1",
-        $editing->id
-    )) : 0;
+    $editing_room_id = (int) ($editing->room_id ?? 0);
     $saved_fields = $editing ? calsys_decode_registration_fields($editing->registration_fields ?? '') : array();
     $saved_recipients = $editing ? calsys_decode_registration_recipients($editing->registration_recipients ?? '') : array();
     $registration_defaults = calsys_get_settings()['event_registration'];
@@ -479,16 +476,18 @@ function calsys_admin_events_page() {
                 ); ?>
             </details>
             <details class="calsys-event-options">
-                <summary><?php esc_html_e('Room and equipment', 'community-calendar-study-rooms'); ?></summary>
+                <summary><?php esc_html_e('Room, Staff & Equipment', 'community-calendar-study-rooms'); ?></summary>
+                <?php echo calsys_event_staff_field(); ?>
                 <p><label for="calsys-event-room"><?php esc_html_e('Room (optional)', 'community-calendar-study-rooms'); ?></label><br>
                     <select id="calsys-event-room" name="room_id">
-                        <option value=""><?php esc_html_e('No room reservation', 'community-calendar-study-rooms'); ?></option>
+                        <option value=""><?php esc_html_e('No room selected', 'community-calendar-study-rooms'); ?></option>
                         <?php foreach ($rooms as $room) : ?>
                             <option value="<?php echo esc_attr($room->id); ?>" <?php selected($editing_room_id, (int) $room->id); ?>><?php echo esc_html(calsys_room_option_label($room)); ?></option>
                         <?php endforeach; ?>
                     </select>
                     <?php if (!$rooms) : ?><span class="description"><?php esc_html_e('Add a room in Settings before reserving one for an event.', 'community-calendar-study-rooms'); ?></span><?php endif; ?></p>
                 <?php echo calsys_event_room_buffer_field($editing->room_buffer_minutes ?? 0); ?>
+                <?php echo calsys_event_room_booking_field(!$editing); ?>
                 <?php
                 $editing_equipment = $editing ? calsys_equipment_for_source('event', $editing->id) : array();
                 if ($editing_equipment === false) {
@@ -535,7 +534,7 @@ function calsys_admin_events_page() {
                     <td>
                         <a href="<?php echo esc_url(add_query_arg(array('page' => 'calsys-events', 'edit_event' => $event->id), admin_url('admin.php'))); ?>"><?php esc_html_e('Edit', 'community-calendar-study-rooms'); ?></a>
                         <details><summary><?php esc_html_e('Cancel / delete', 'community-calendar-study-rooms'); ?></summary>
-                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_js(__('Delete this event and all of its registrations and linked room reservation? This cannot be undone.', 'community-calendar-study-rooms')); ?>');">
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_js(__('Delete this event and its registrations? Separate room bookings and staff entries will remain. This cannot be undone.', 'community-calendar-study-rooms')); ?>');">
                             <?php wp_nonce_field('calsys_delete_event'); ?>
                             <input type="hidden" name="action" value="calsys_delete_event">
                             <input type="hidden" name="event_id" value="<?php echo esc_attr($event->id); ?>">
@@ -733,7 +732,16 @@ function calsys_delete_room() {
         "SELECT id FROM " . calsys_table('staff_calendar') . " WHERE room_id = %d LIMIT 1",
         $room_id
     ));
-    if ($has_bookings || $has_staff_entries) {
+    $has_events = $wpdb->get_var($wpdb->prepare(
+        "SELECT id FROM " . calsys_table('events') . " WHERE room_id = %d LIMIT 1",
+        $room_id
+    ));
+    if ($wpdb->last_error) {
+        error_log('CommonCalendar: unable to check event room locations before deleting a room: ' . $wpdb->last_error);
+        $wpdb->query('ROLLBACK');
+        calsys_admin_redirect('calsys-settings', 'invalid');
+    }
+    if ($has_bookings || $has_staff_entries || $has_events) {
         $wpdb->query('ROLLBACK');
         calsys_admin_redirect('calsys-settings', 'room_in_use');
     }

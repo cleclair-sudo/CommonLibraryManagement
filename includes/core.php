@@ -33,6 +33,7 @@ function calsys_activate() {
         image_id bigint(20) unsigned NOT NULL DEFAULT 0,
         flyer_image_id bigint(20) unsigned NOT NULL DEFAULT 0,
         room_buffer_minutes smallint(5) unsigned NOT NULL DEFAULT 0,
+        room_id bigint(20) unsigned NOT NULL DEFAULT 0,
         facebook_days_before smallint(5) unsigned NULL DEFAULT NULL,
         facebook_post_status varchar(20) NOT NULL DEFAULT '',
         facebook_post_message text NULL,
@@ -348,6 +349,10 @@ function calsys_activate() {
         error_log('CommonCalendar: unable to add event setup and cleanup time: ' . $wpdb->last_error);
         return;
     }
+    if ($previous_db_version < 35 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'room_id'")) {
+        error_log('CommonCalendar: unable to add event room locations: ' . $wpdb->last_error);
+        return;
+    }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {
         error_log('CommonCalendar: unable to add event staff initials: ' . $wpdb->last_error);
         return;
@@ -380,6 +385,27 @@ function calsys_activate() {
     if ($previous_db_version < 22 && $wpdb->delete(calsys_table('equipment_reservations'), array('source_type' => 'staff'), array('%s')) === false) {
         error_log('CommonCalendar: unable to release staff entry equipment reservations: ' . $wpdb->last_error);
         return;
+    }
+
+    if ($previous_db_version < 35) {
+        $events = calsys_table('events');
+        $bookings = calsys_table('bookings');
+        if ($wpdb->query('START TRANSACTION') === false ||
+            $wpdb->query("UPDATE $events e SET e.room_id = COALESCE(
+                (SELECT b.room_id FROM $bookings b WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1), e.room_id)") === false ||
+            $wpdb->query($wpdb->prepare(
+                "UPDATE $bookings b LEFT JOIN $events e ON e.id = b.source_id
+                SET b.title = COALESCE(e.title, NULLIF(b.title, ''), %s),
+                b.staff_initials = COALESCE(NULLIF(b.staff_initials, ''), e.staff_initials, ''),
+                b.recurrence_group = COALESCE(NULLIF(b.recurrence_group, ''), e.recurrence_group, ''),
+                b.source_type = 'private', b.source_id = 0 WHERE b.source_type = 'event'",
+                __('Event room booking', 'community-calendar-study-rooms')
+            )) === false || $wpdb->query('COMMIT') === false) {
+            $error = $wpdb->last_error;
+            $wpdb->query('ROLLBACK');
+            error_log('CommonCalendar: unable to make existing event room bookings independent: ' . $error);
+            return;
+        }
     }
 
     calsys_grant_role_capabilities();
@@ -534,7 +560,7 @@ function calsys_enqueue_public_script() {
         'saveChanges' => __('Save changes', 'community-calendar-study-rooms'),
         'lastSavedBy' => __('Last saved by: %s', 'community-calendar-study-rooms'),
         'roomBookedBy' => __('Booked or approved by: %s', 'community-calendar-study-rooms'),
-        'confirmDeleteEvent' => __('Delete this event and its registrations and linked room reservation? This cannot be undone.', 'community-calendar-study-rooms'),
+        'confirmDeleteEvent' => __('Delete this event and its registrations? Separate room bookings and staff entries will remain. This cannot be undone.', 'community-calendar-study-rooms'),
         'confirmDeleteStaffEntry' => __('Delete this staff entry and its linked room reservation?', 'community-calendar-study-rooms'),
         'confirmDeleteRoomBooking' => __('Delete this room booking?', 'community-calendar-study-rooms'),
         'registrationFieldTypes' => calsys_registration_field_types(),

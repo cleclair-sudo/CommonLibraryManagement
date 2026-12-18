@@ -166,6 +166,30 @@ function calsys_event_room_buffer_field($minutes = 0) {
     return ob_get_clean();
 }
 
+function calsys_event_staff_field() {
+    ob_start();
+    ?>
+    <p class="calsys-form-wide">
+        <input type="hidden" name="add_to_staff_calendar_present" value="1">
+        <label class="calsys-checkbox-label"><input type="checkbox" name="add_to_staff_calendar" value="1"> <?php esc_html_e('Add to staff calendar', 'community-calendar-study-rooms'); ?></label>
+        <span class="description"><?php esc_html_e('Creates a separate staff entry with the event title, times, description, and initials. Room information is added to its notes without reserving the room twice. Later changes are independent; selecting this again creates another copy.', 'community-calendar-study-rooms'); ?></span>
+    </p>
+    <?php
+    return ob_get_clean();
+}
+
+function calsys_event_room_booking_field($create = true) {
+    ob_start();
+    ?>
+    <p class="calsys-form-wide">
+        <input type="hidden" name="create_room_booking_present" value="1">
+        <label class="calsys-checkbox-label"><input type="checkbox" name="create_room_booking" value="1" <?php checked($create); ?>> <?php esc_html_e('Create a separate room booking', 'community-calendar-study-rooms'); ?></label>
+        <span class="description"><?php esc_html_e('The selected room remains the event location. This option also creates a room booking with the event initials and any setup/cleanup time. Room bookings are edited or cancelled separately; selecting this again creates new bookings.', 'community-calendar-study-rooms'); ?></span>
+    </p>
+    <?php
+    return ob_get_clean();
+}
+
 function calsys_front_event_form() {
     if (!current_user_can('manage_calendar_system')) {
         return '';
@@ -225,15 +249,17 @@ function calsys_front_event_form() {
                     </div>
                 </details>
                 <details class="calsys-form-section calsys-event-options">
-                    <summary><?php esc_html_e('Room and equipment', 'community-calendar-study-rooms'); ?></summary>
+                    <summary><?php esc_html_e('Room, Staff & Equipment', 'community-calendar-study-rooms'); ?></summary>
                     <div class="calsys-form-grid">
+                    <?php echo calsys_event_staff_field(); ?>
                     <p class="calsys-form-wide"><label><?php esc_html_e('Room (optional)', 'community-calendar-study-rooms'); ?>
                         <select name="room_id" data-calsys-room-select>
-                            <option value=""><?php esc_html_e('No room reservation', 'community-calendar-study-rooms'); ?></option>
+                            <option value=""><?php esc_html_e('No room selected', 'community-calendar-study-rooms'); ?></option>
                             <?php foreach ($rooms as $room) : ?><option value="<?php echo esc_attr($room->id); ?>"><?php echo esc_html(calsys_room_option_label($room)); ?></option><?php endforeach; ?>
                         </select>
                     </label></p>
                     <?php if (!$rooms) : ?><p class="calsys-form-wide description"><?php esc_html_e('Add a room in Settings before reserving one for an event.', 'community-calendar-study-rooms'); ?></p><?php endif; ?>
+                    <?php echo calsys_event_room_booking_field(); ?>
                     <?php echo calsys_event_room_buffer_field(); ?>
                     <div class="calsys-form-wide"><?php echo calsys_equipment_fields(); ?></div>
                     </div>
@@ -277,7 +303,7 @@ function calsys_front_event_form() {
                     <label><?php esc_html_e('Message to registered and waitlisted attendees (optional)', 'community-calendar-study-rooms'); ?><textarea name="cancellation_comment" rows="3" maxlength="4000"></textarea></label>
                 </details>
                 <button class="calsys-delete-button" type="submit"><?php esc_html_e('Delete event', 'community-calendar-study-rooms'); ?></button>
-                <p><?php esc_html_e('Deleting this event also deletes its registrations and linked room reservation. Attendees are emailed if the event has not ended.', 'community-calendar-study-rooms'); ?></p>
+                <p><?php esc_html_e('Deleting this event deletes its registrations. Separate room bookings and staff entries remain and must be cancelled separately. Attendees are emailed if the event has not ended.', 'community-calendar-study-rooms'); ?></p>
             </form>
         </section>
     </dialog>
@@ -533,6 +559,7 @@ function calsys_front_room_form($standalone = false) {
                         <section class="calsys-form-section">
                         <h3><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></h3>
                         <div class="calsys-form-grid">
+                            <?php echo calsys_event_staff_field(); ?>
                             <?php echo calsys_event_room_buffer_field(); ?>
                             <p><label><?php esc_html_e('Category', 'community-calendar-study-rooms'); ?><select name="category"><?php foreach (calsys_event_categories() as $key => $category_data) : 
                                 $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;

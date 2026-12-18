@@ -337,7 +337,12 @@ foreach (array('rooms', 'combined') as $calendar_type) {
 }
 $staff = true;
 $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'day', $selected, true);
-expect((bool) preg_match('/<button\b[^>]*data-calsys-add-room\b[^>]*data-date="2026-11-11"[^>]*>Add<\/button>/', $html), 'Staff must still be able to book on closed days');
+expect((bool) preg_match('/<button\b[^>]*class="calsys-calendar-date-link"[^>]*data-calsys-add-room\b[^>]*data-date="2026-11-11"/', $html), 'Staff must still be able to book on closed days by selecting the date');
+foreach (array('month', 'week', 'day') as $view) {
+    $html = calsys_render_calendar('Staff', array(), $month, 'staff', $view, $selected, true);
+    expect((bool) preg_match('/<button\b[^>]*class="calsys-calendar-date-link"[^>]*data-calsys-add-staff\b[^>]*data-date="2026-11-11"/', $html),
+        "$view: selecting a staff calendar date must open the staff entry form");
+}
 $pending = (object) array(
     'id' => 17, 'title' => 'Room', 'calendar_type' => 'room', 'status' => 'pending',
     'starts_at' => '2026-11-11 10:00:00', 'ends_at' => '2026-11-11 11:00:00', 'all_day' => 0, 'source_type' => 'private',

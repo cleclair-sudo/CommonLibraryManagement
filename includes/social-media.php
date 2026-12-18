@@ -393,10 +393,8 @@ function calsys_smm_due_posts() {
             continue;
         }
         $event->room_name = $wpdb->get_var($wpdb->prepare(
-            "SELECT r.name FROM " . calsys_table('bookings') . " b
-            INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
-            WHERE b.source_type = 'event' AND b.source_id = %d ORDER BY b.id ASC LIMIT 1",
-            $event->id
+            "SELECT r.name FROM " . calsys_table('rooms') . " r WHERE r.id = %d",
+            $event->room_id
         ));
         $result = $wpdb->last_error
             ? new WP_Error('room', __('The event room could not be loaded.', 'community-calendar-study-rooms'))
@@ -429,9 +427,7 @@ function calsys_smm_publish() {
         wp_send_json_error(array('message' => __('Invalid event or platform.', 'community-calendar-study-rooms')), 400);
     }
     $event = $wpdb->get_row($wpdb->prepare(
-        "SELECT e.*, (SELECT r.name FROM " . calsys_table('bookings') . " b
-        INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
-        WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1) AS room_name
+        "SELECT e.*, (SELECT r.name FROM " . calsys_table('rooms') . " r WHERE r.id = e.room_id) AS room_name
         FROM " . calsys_table('events') . " e WHERE e.id = %d AND e.status = %s AND e.ends_at > %s",
         $id,
         'published',

@@ -84,9 +84,9 @@ function calsys_equipment_snapshot_text($snapshot) {
 function calsys_equipment_event_rooms($event_id) {
     global $wpdb;
     $rooms = $wpdb->get_col($wpdb->prepare(
-        "SELECT DISTINCT r.name FROM " . calsys_table('bookings') . " b
-        INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
-        WHERE b.source_type = 'event' AND b.source_id = %d AND b.status = 'approved'
+        "SELECT r.name FROM " . calsys_table('events') . " e
+        INNER JOIN " . calsys_table('rooms') . " r ON r.id = e.room_id
+        WHERE e.id = %d
         ORDER BY r.name ASC",
         $event_id
     ));

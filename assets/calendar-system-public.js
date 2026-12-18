@@ -46,6 +46,9 @@
             table.querySelectorAll('.calsys-day-action, .calsys-entry-action').forEach(function (control) {
                 control.remove();
             });
+            table.querySelectorAll('.calsys-calendar-date-link').forEach(function (control) {
+                control.replaceWith.apply(control, Array.from(control.childNodes));
+            });
             table.querySelectorAll('button.calsys-calendar-entry-title').forEach(function (control) {
                 var text = printDocument.createElement('span');
                 text.className = 'calsys-calendar-entry-title';
@@ -233,10 +236,13 @@
         });
     }
 
-    function updateEventImage(form, imageId, imageUrl, imageAlt) {
-        var imageField = form.querySelector('[data-calsys-event-image-id]');
-        var preview = form.querySelector('[data-calsys-event-image-preview]');
-        var removeButton = form.querySelector('[data-calsys-remove-event-image]');
+    function updateEventImage(field, imageId, imageUrl, imageAlt) {
+        if (!field) {
+            return;
+        }
+        var imageField = field.querySelector('[data-calsys-event-image-id]');
+        var preview = field.querySelector('[data-calsys-event-image-preview]');
+        var removeButton = field.querySelector('[data-calsys-remove-event-image]');
         if (!imageField || !preview) {
             return;
         }
@@ -593,6 +599,10 @@
         form.querySelectorAll('.calsys-event-options').forEach(function (panel) {
             panel.open = false;
         });
+        var facebookStatus = form.querySelector('[data-calsys-facebook-status]');
+        if (facebookStatus) {
+            facebookStatus.textContent = '';
+        }
         delete form.dataset.calsysEditingRecurrence;
         var savedInitials = form.querySelector('[data-calsys-saved-initials]');
         if (savedInitials) {
@@ -602,7 +612,9 @@
         if (seriesScope) {
             seriesScope.hidden = true;
         }
-        updateEventImage(form, 0, '', '');
+        form.querySelectorAll('[data-calsys-event-image-field]').forEach(function (field) {
+            updateEventImage(field, 0, '', '');
+        });
         setValue(form, 'event_id', '0');
         var deleteForm = widget.querySelector('[data-calsys-delete-event-form]');
         if (deleteForm) {
@@ -771,6 +783,9 @@
             return null;
         }
         form.reset();
+        form.querySelectorAll('[data-calsys-event-image-field]').forEach(function (field) {
+            updateEventImage(field, 0, '', '');
+        });
         var equipment = form.querySelector('.calsys-room-equipment');
         if (equipment) {
             equipment.open = false;
@@ -838,8 +853,8 @@
         }
         var chooseImageButton = event.target.closest('[data-calsys-select-event-image]');
         if (chooseImageButton) {
-            var imageForm = chooseImageButton.closest('form');
-            if (!imageForm || !window.wp || !window.wp.media) {
+            var imageField = chooseImageButton.closest('[data-calsys-event-image-field]');
+            if (!imageField || !window.wp || !window.wp.media) {
                 window.alert(labels.mediaLibraryUnavailable || 'The WordPress Media Library is not available on this page.');
                 return;
             }
@@ -864,7 +879,7 @@
                     }
                     var imageSize = attachment.sizes && (attachment.sizes.thumbnail || attachment.sizes.medium);
                     updateEventImage(
-                        imageForm,
+                        imageField,
                         attachment.id,
                         imageSize ? imageSize.url : attachment.url,
                         attachment.alt || ''
@@ -885,10 +900,7 @@
         }
         var removeImageButton = event.target.closest('[data-calsys-remove-event-image]');
         if (removeImageButton) {
-            var removeImageForm = removeImageButton.closest('form');
-            if (removeImageForm) {
-                updateEventImage(removeImageForm, 0, '', '');
-            }
+            updateEventImage(removeImageButton.closest('[data-calsys-event-image-field]'), 0, '', '');
             return;
         }
         var addFieldButton = event.target.closest('[data-calsys-add-registration-field]');
@@ -1052,6 +1064,12 @@
             var editEventForm = resetEventForm(widget);
             if (editEventForm) {
                 setValue(editEventForm, 'event_id', button.dataset.eventId);
+                var facebookSchedule = editEventForm.querySelector('[name="facebook_schedule"]');
+                if (facebookSchedule) {
+                    facebookSchedule.checked = button.dataset.facebookDays !== undefined && button.dataset.facebookDays !== '';
+                    setValue(editEventForm, 'facebook_days_before', facebookSchedule.checked ? button.dataset.facebookDays : '7');
+                    editEventForm.querySelector('[data-calsys-facebook-status]').textContent = button.dataset.facebookStatus || '';
+                }
                 if (button.dataset.recurrenceGroup) {
                     editEventForm.dataset.calsysEditingRecurrence = '1';
                 }
@@ -1083,7 +1101,8 @@
                 }
                 setEquipment(editEventForm, button.dataset.equipment);
                 setValue(editEventForm, 'description', button.dataset.description);
-                updateEventImage(editEventForm, button.dataset.imageId, button.dataset.imageUrl, button.dataset.imageAlt);
+                updateEventImage(editEventForm.querySelector('[data-calsys-event-image-field="cover"]'), button.dataset.imageId, button.dataset.imageUrl, button.dataset.imageAlt);
+                updateEventImage(editEventForm.querySelector('[data-calsys-event-image-field="flyer"]'), button.dataset.flyerId, button.dataset.flyerUrl, button.dataset.flyerAlt);
                 setValue(editEventForm, 'starts_at', button.dataset.start);
                 setValue(editEventForm, 'ends_at', button.dataset.end);
                 setValue(editEventForm, 'capacity', button.dataset.capacity);

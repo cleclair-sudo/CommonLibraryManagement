@@ -451,10 +451,10 @@ function calsys_admin_events_page() {
                     <?php endforeach; ?>
                 </select></p>
             <details class="calsys-event-options">
-                <summary><?php esc_html_e('Description and image', 'community-calendar-study-rooms'); ?></summary>
+                <summary><?php esc_html_e('Description and images', 'community-calendar-study-rooms'); ?></summary>
                 <p><label for="calsys-event-description"><?php esc_html_e('Description', 'community-calendar-study-rooms'); ?></label><br>
                     <textarea id="calsys-event-description" name="description" rows="5" class="large-text"><?php echo esc_textarea($editing ? $editing->description : ''); ?></textarea></p>
-                <?php echo calsys_event_image_field($editing->image_id ?? 0); ?>
+                <?php echo calsys_event_image_field($editing->image_id ?? 0, $editing->flyer_image_id ?? 0); ?>
             </details>
             <details class="calsys-event-options">
                 <summary><?php esc_html_e('Repeat and series', 'community-calendar-study-rooms'); ?></summary>
@@ -750,8 +750,8 @@ function calsys_admin_event_calendar_page() {
     ?>
     <div class="wrap calsys-admin-page calsys-admin-event-calendar">
         <h1><?php esc_html_e('Event calendar', 'community-calendar-study-rooms'); ?></h1>
-        <p class="calsys-admin-intro"><?php esc_html_e('View published events here. Create or edit an event to reserve a room at the same time.', 'community-calendar-study-rooms'); ?></p>
-        <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=calsys-events')); ?>"><?php esc_html_e('Create or manage events', 'community-calendar-study-rooms'); ?></a></p>
+        <p class="calsys-admin-intro"><?php esc_html_e('Select a date to create an event. You can also reserve a room while creating or editing an event.', 'community-calendar-study-rooms'); ?></p>
+        <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=calsys-events')); ?>"><?php esc_html_e('Manage events', 'community-calendar-study-rooms'); ?></a></p>
         <?php echo calsys_event_calendar_view(array(), 'events'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
     <?php

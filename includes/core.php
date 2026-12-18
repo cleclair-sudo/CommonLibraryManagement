@@ -31,6 +31,10 @@ function calsys_activate() {
         title varchar(200) NOT NULL,
         description text NOT NULL,
         image_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        flyer_image_id bigint(20) unsigned NOT NULL DEFAULT 0,
+        facebook_days_before smallint(5) unsigned NULL DEFAULT NULL,
+        facebook_post_status varchar(20) NOT NULL DEFAULT '',
+        facebook_post_message text NULL,
         starts_at datetime NOT NULL,
         ends_at datetime NOT NULL,
         capacity int(10) unsigned NOT NULL DEFAULT 0,
@@ -327,6 +331,18 @@ function calsys_activate() {
         error_log('CommonCalendar: unable to add room recurrence groups: ' . $wpdb->last_error);
         return;
     }
+    if ($previous_db_version < 32 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'flyer_image_id'")) {
+        error_log('CommonCalendar: unable to add event flyer images: ' . $wpdb->last_error);
+        return;
+    }
+    if ($previous_db_version < 33) {
+        foreach (array('facebook_days_before', 'facebook_post_status', 'facebook_post_message') as $column) {
+            if (!$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE '$column'")) {
+                error_log('CommonCalendar: unable to add Facebook scheduling fields: ' . $wpdb->last_error);
+                return;
+            }
+        }
+    }
     if ($previous_db_version < 12 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('events') . " LIKE 'staff_initials'")) {
         error_log('CommonCalendar: unable to add event staff initials: ' . $wpdb->last_error);
         return;
@@ -379,6 +395,7 @@ add_action('plugins_loaded', 'calsys_maybe_upgrade');
 
 /** Clears scheduled reminders and removes plugin capabilities on deactivation. */
 function calsys_deactivate() {
+    wp_clear_scheduled_hook('calsys_smm_due_posts');
     wp_clear_scheduled_hook('calsys_send_due_event_reminders');
     wp_clear_scheduled_hook('calsys_privacy_cleanup');
     wp_clear_scheduled_hook('calsys_push_reminders');
@@ -534,25 +551,43 @@ add_action('wp_enqueue_scripts', 'calsys_enqueue_public_script');
 add_action('init', 'calsys_schedule_reminder_cron');
 
 /** Renders the image selector and preview used in event editing forms. */
-function calsys_event_image_field($image_id = 0) {
-    $image_id = absint($image_id);
-    $image = $image_id ? wp_get_attachment_image(
-        $image_id,
-        'medium',
-        false,
-        array('class' => 'calsys-event-image-preview-img', 'loading' => 'lazy')
-    ) : '';
+function calsys_event_image_field($image_id = 0, $flyer_image_id = 0) {
+    $fields = array(
+        'cover' => array(
+            'name' => 'image_id',
+            'id' => $image_id,
+            'label' => __('Cover photo', 'community-calendar-study-rooms'),
+            'help' => __('Shown with the event on the website, including upcoming event cards.', 'community-calendar-study-rooms'),
+        ),
+    );
+    if (calsys_smm_settings()['flyer_enabled']) {
+        $fields['flyer'] = array(
+            'name' => 'flyer_image_id',
+            'id' => $flyer_image_id,
+            'label' => __('Flyer', 'community-calendar-study-rooms'),
+            'help' => __('Used for social media posts instead of the cover photo when provided.', 'community-calendar-study-rooms'),
+        );
+    }
     ob_start();
+    foreach ($fields as $kind => $field) :
+        $id = absint($field['id']);
+        $image = $id ? wp_get_attachment_image(
+            $id,
+            'medium',
+            false,
+            array('class' => 'calsys-event-image-preview-img', 'loading' => 'lazy')
+        ) : '';
     ?>
-    <fieldset class="calsys-event-image-field">
-        <legend><?php esc_html_e('Event image', 'community-calendar-study-rooms'); ?></legend>
-        <input type="hidden" name="image_id" value="<?php echo esc_attr($image_id); ?>" data-calsys-event-image-id>
+    <fieldset class="calsys-event-image-field" data-calsys-event-image-field="<?php echo esc_attr($kind); ?>">
+        <legend><?php echo esc_html($field['label']); ?></legend>
+        <input type="hidden" name="<?php echo esc_attr($field['name']); ?>" value="<?php echo esc_attr($id); ?>" data-calsys-event-image-id>
         <div class="calsys-event-image-preview" data-calsys-event-image-preview><?php echo $image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
         <button class="button" type="button" data-calsys-select-event-image><?php esc_html_e('Choose image', 'community-calendar-study-rooms'); ?></button>
         <button class="button" type="button" data-calsys-remove-event-image <?php if (!$image) : ?>hidden<?php endif; ?>><?php esc_html_e('Remove image', 'community-calendar-study-rooms'); ?></button>
-        <p class="description"><?php esc_html_e('Choose an image from the WordPress Media Library. It appears with this event on the website.', 'community-calendar-study-rooms'); ?></p>
+        <p class="description"><?php echo esc_html($field['help']); ?></p>
     </fieldset>
     <?php
+    endforeach;
     return ob_get_clean();
 }
 

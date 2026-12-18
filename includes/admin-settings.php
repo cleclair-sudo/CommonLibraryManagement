@@ -13,6 +13,9 @@ function calsys_admin_enqueue($hook_suffix) {
             file_exists($style_path) ? (string) filemtime($style_path) : CALSYS_VERSION
         );
     }
+    if (strpos($hook_suffix, 'calsys-smm') !== false) {
+        calsys_smm_enqueue();
+    }
     if (strpos($hook_suffix, 'calsys-settings') !== false) {
         $script_path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-system-admin.js';
         wp_enqueue_style('wp-color-picker');
@@ -190,6 +193,14 @@ function calsys_admin_menu() {
     );
     add_submenu_page(
         'calsys-home',
+        __('Social media management', 'community-calendar-study-rooms'),
+        __('SMM', 'community-calendar-study-rooms'),
+        'manage_calendar_system',
+        'calsys-smm',
+        'calsys_smm_page'
+    );
+    add_submenu_page(
+        'calsys-home',
         __('Staff calendar', 'community-calendar-study-rooms'),
         __('Staff calendar', 'community-calendar-study-rooms'),
         'manage_calendar_system',
@@ -287,6 +298,7 @@ function calsys_dashboard_menu_items() {
         'calsys-room-approvals' => __('Room Approvals', 'community-calendar-study-rooms'),
         'calsys-event-registrations' => __('Event Registrations', 'community-calendar-study-rooms'),
         'calsys-reports' => __('Reports', 'community-calendar-study-rooms'),
+        'calsys-smm' => __('SMM', 'community-calendar-study-rooms'),
         'calsys-desk' => __('Desk schedule', 'community-calendar-study-rooms'),
         'calsys-personal' => __('Personal calendars', 'community-calendar-study-rooms'),
         'calsys-tasks' => __('My tasks', 'community-calendar-study-rooms'),
@@ -308,6 +320,7 @@ function calsys_dashboard_menu_preferences() {
         'calsys-room-approvals',
         'calsys-event-registrations',
         'calsys-reports',
+        'calsys-smm',
         'calsys-staff-calendar',
         'edit.php?post_type=calsys_career',
         'calsys-about',
@@ -628,6 +641,7 @@ function calsys_admin_settings_page() {
             <a href="#calsys-settings-my-tasks"><?php esc_html_e('My tasks', 'community-calendar-study-rooms'); ?></a>
             <?php if (current_user_can('manage_options')) : ?>
                 <a href="#calsys-settings-dashboard-menu"><?php esc_html_e('Dashboard menu', 'community-calendar-study-rooms'); ?></a>
+                <a href="#calsys-settings-smm"><?php esc_html_e('Social media', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-communication"><?php esc_html_e('Communication', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-wiki"><?php esc_html_e('Wiki', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-careers"><?php esc_html_e('Careers', 'community-calendar-study-rooms'); ?></a>
@@ -649,6 +663,7 @@ function calsys_admin_settings_page() {
         </nav>
         <?php calsys_task_settings_panel(); ?>
         <?php calsys_dashboard_menu_settings_panel(); ?>
+        <?php calsys_smm_settings_panel(); ?>
         <?php calsys_communication_settings_panel(); ?>
         <?php calsys_wiki_settings_panel(); ?>
         <?php calsys_careers_settings_panel(); ?>

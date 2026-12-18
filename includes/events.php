@@ -84,6 +84,9 @@ function calsys_save_event($frontend = false) {
     if (isset($_POST['image_id']) && !is_scalar($_POST['image_id'])) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
+    if (isset($_POST['flyer_image_id']) && (!is_scalar($_POST['flyer_image_id']) || !calsys_smm_settings()['flyer_enabled'])) {
+        calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+    }
     $starts_at = calsys_parse_datetime($_POST['starts_at'] ?? array($_POST['starts_at_date'] ?? null, $_POST['starts_at_time'] ?? null));
     $ends_at = calsys_parse_datetime($_POST['ends_at'] ?? array($_POST['ends_at_date'] ?? null, $_POST['ends_at_time'] ?? null));
     $capacity = absint($_POST['capacity'] ?? 0);
@@ -110,6 +113,10 @@ function calsys_save_event($frontend = false) {
         }
         $image_id = absint($saved_image_id);
     } elseif ($image_id && !wp_attachment_is_image($image_id)) {
+        calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+    }
+    $flyer_image_id = isset($_POST['flyer_image_id']) ? absint(wp_unslash($_POST['flyer_image_id'])) : null;
+    if ($flyer_image_id && !wp_attachment_is_image($flyer_image_id)) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
     if (isset($_POST['registration_enabled']) && !is_scalar($_POST['registration_enabled'])) {
@@ -228,6 +235,23 @@ function calsys_save_event($frontend = false) {
         'staff_initials' => $staff_initials,
     );
     $formats = array('%s', '%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s');
+    if ($flyer_image_id !== null) {
+        $data['flyer_image_id'] = $flyer_image_id;
+        $formats[] = '%d';
+    }
+    if (isset($_POST['facebook_schedule_present'])) {
+        if (!$frontend || !calsys_smm_facebook_ready() || $_POST['facebook_schedule_present'] !== '1' ||
+            (isset($_POST['facebook_schedule']) && $_POST['facebook_schedule'] !== '1')) {
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+        }
+        $days = $_POST['facebook_days_before'] ?? null;
+        if (isset($_POST['facebook_schedule']) &&
+            (!is_string($days) || !preg_match('/^(?:0|[1-9][0-9]{0,2})$/D', $days) || (int) $days > 365)) {
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+        }
+        $data['facebook_days_before'] = isset($_POST['facebook_schedule']) ? (int) $days : null;
+        $formats[] = '%d';
+    }
     if (isset($_POST['show_registration_counts_present'])) {
         if ($_POST['show_registration_counts_present'] !== '1' ||
             (isset($_POST['show_registration_counts']) && $_POST['show_registration_counts'] !== '1')) {

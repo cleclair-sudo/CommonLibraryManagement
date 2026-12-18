@@ -714,7 +714,15 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                         ?>
                         <td role="cell" class="<?php echo esc_attr(implode(' ', $classes)); ?>"<?php if ($span_lanes) : ?> aria-label="<?php echo esc_attr(wp_date(get_option('date_format'), $date->getTimestamp(), $timezone)); ?>"<?php endif; ?>>
                             <?php if (!$span_lanes) : ?>
-                            <time class="calsys-calendar-date" datetime="<?php echo esc_attr($date_key); ?>"><span class="calsys-date-compact"><?php echo esc_html($date->format('j')); ?></span><span class="calsys-date-mobile"><?php echo esc_html(wp_date('l, M j', $date->getTimestamp(), $timezone)); ?></span></time>
+                            <time class="calsys-calendar-date" datetime="<?php echo esc_attr($date_key); ?>">
+                                <?php if ($calendar_type === 'events' && $staff_access) : ?>
+                                    <button type="button" class="calsys-calendar-date-link" data-calsys-add-event data-date="<?php echo esc_attr($date_key); ?>" aria-label="<?php echo esc_attr(sprintf(__('Create an event on %s', 'community-calendar-study-rooms'), wp_date(get_option('date_format'), $date->getTimestamp(), $timezone))); ?>">
+                                <?php endif; ?>
+                                <span class="calsys-date-compact"><?php echo esc_html($date->format('j')); ?></span><span class="calsys-date-mobile"><?php echo esc_html(wp_date('l, M j', $date->getTimestamp(), $timezone)); ?></span>
+                                <?php if ($calendar_type === 'events' && $staff_access) : ?>
+                                    </button>
+                                <?php endif; ?>
+                            </time>
                             <?php if ($show_room_action) : ?>
                                 <button class="calsys-day-action" type="button" data-calsys-add-room data-date="<?php echo esc_attr($date_key); ?>" data-staff-booking="<?php echo esc_attr($staff_access ? '1' : '0'); ?>" data-max-advance-date="<?php echo esc_attr($latest_month_date); ?>" data-advance-booking-message="<?php echo esc_attr($room_requests_settings['advance_booking_message'] ?? ''); ?>"><?php echo esc_html($staff_access ? __('Add', 'community-calendar-study-rooms') : __('Request', 'community-calendar-study-rooms')); ?></button>
                             <?php endif; ?>
@@ -796,6 +804,11 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                                 data-equipment="<?php echo esc_attr(wp_json_encode($equipment_by_entry['event:' . $event->id])); ?>"
                                                 data-image-url="<?php echo esc_url($event->image_id ? wp_get_attachment_image_url($event->image_id, 'thumbnail') : ''); ?>"
                                                 data-image-alt="<?php echo esc_attr($event->image_id ? get_post_meta($event->image_id, '_wp_attachment_image_alt', true) : ''); ?>"
+                                                data-flyer-id="<?php echo esc_attr($event->flyer_image_id ?? 0); ?>"
+                                                data-flyer-url="<?php echo esc_url(!empty($event->flyer_image_id) ? wp_get_attachment_image_url($event->flyer_image_id, 'thumbnail') : ''); ?>"
+                                                data-flyer-alt="<?php echo esc_attr(!empty($event->flyer_image_id) ? get_post_meta($event->flyer_image_id, '_wp_attachment_image_alt', true) : ''); ?>"
+                                                data-facebook-days="<?php echo esc_attr($event->facebook_days_before ?? ''); ?>"
+                                                data-facebook-status="<?php echo esc_attr(calsys_smm_event_status($event)); ?>"
                                                 data-start="<?php echo esc_attr(str_replace(' ', 'T', substr($event->starts_at, 0, 16))); ?>"
                                                 data-end="<?php echo esc_attr(str_replace(' ', 'T', substr($event->ends_at, 0, 16))); ?>"
                                                 data-capacity="<?php echo esc_attr($event->capacity ?? 0); ?>"
@@ -1113,7 +1126,7 @@ function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = '
         $category_sql = calsys_event_category_sql() . calsys_event_group_filter_sql();
         $events = $wpdb->get_results($wpdb->prepare(
             "SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.capacity, e.status, e.category, e.registration_fields,
-            e.registration_enabled, e.registration_recipients, e.image_id, e.show_registration_counts, e.recurrence_group, e.staff_initials, e.series_id, e.register_all_recurrences,
+            e.registration_enabled, e.registration_recipients, e.image_id, e.flyer_image_id, e.facebook_days_before, e.facebook_post_status, e.facebook_post_message, e.show_registration_counts, e.recurrence_group, e.staff_initials, e.series_id, e.register_all_recurrences,
             (SELECT b.room_id FROM " . calsys_table('bookings') . " b WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1) AS room_id,
             (SELECT r.color FROM " . calsys_table('rooms') . " r INNER JOIN " . calsys_table('bookings') . " b ON r.id = b.room_id WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1) AS room_color,
             (SELECT r.color_mode FROM " . calsys_table('rooms') . " r INNER JOIN " . calsys_table('bookings') . " b ON r.id = b.room_id WHERE b.source_type = 'event' AND b.source_id = e.id ORDER BY b.id ASC LIMIT 1) AS room_color_mode,

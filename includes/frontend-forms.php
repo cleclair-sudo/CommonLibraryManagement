@@ -191,8 +191,10 @@ function calsys_front_event_form() {
                         <span class="description"><?php esc_html_e('All shown fields, including room and equipment, replace the values for selected events. Dates shift by the same amount; registrations stay with each event.', 'community-calendar-study-rooms'); ?></span></p>
                     </div>
                 </section>
+                <h3><?php esc_html_e('Optional settings', 'community-calendar-study-rooms'); ?></h3>
+                <p><?php esc_html_e('The sections below are optional. Open only what you need.', 'community-calendar-study-rooms'); ?></p>
                 <details class="calsys-form-section calsys-event-options">
-                    <summary><?php esc_html_e('Description and image', 'community-calendar-study-rooms'); ?></summary>
+                    <summary><?php esc_html_e('Description and images', 'community-calendar-study-rooms'); ?></summary>
                     <div class="calsys-form-grid">
                         <p class="calsys-form-wide"><label><?php esc_html_e('Description', 'community-calendar-study-rooms'); ?><textarea name="description" rows="3"></textarea></label></p>
                         <div class="calsys-form-wide"><?php echo calsys_event_image_field(); ?></div>
@@ -231,6 +233,20 @@ function calsys_front_event_form() {
                     ); ?></div>
                     </div>
                 </details>
+                <?php if (calsys_smm_facebook_ready()) : ?>
+                    <details class="calsys-form-section calsys-event-options">
+                        <summary><?php esc_html_e('Publish to Facebook', 'community-calendar-study-rooms'); ?></summary>
+                        <input type="hidden" name="facebook_schedule_present" value="1">
+                        <p><label class="calsys-checkbox-label"><input type="checkbox" name="facebook_schedule" value="1"> <?php esc_html_e('Post to Facebook before each event', 'community-calendar-study-rooms'); ?></label></p>
+                        <p><label><?php esc_html_e('Days before the event', 'community-calendar-study-rooms'); ?>
+                            <input type="number" name="facebook_days_before" min="0" max="365" step="1" value="7">
+                        </label></p>
+                        <p><?php echo esc_html(sprintf(__('Posts are scheduled at %s in the site timezone when you save. Recurring events schedule one post per occurrence; a single event schedules one post. Only published events post. Overdue posts are sent on the next WordPress check, before the event starts.', 'community-calendar-study-rooms'), calsys_smm_settings()['post_time'])); ?></p>
+                        <p><?php esc_html_e('These are Page posts, not Facebook Events. Uncheck to cancel pending posts. Editing never reposts an occurrence already attempted; review results in SMM before posting manually.', 'community-calendar-study-rooms'); ?></p>
+                        <p data-calsys-facebook-status role="status"></p>
+                        <button type="submit"><?php esc_html_e('Save event and Facebook settings', 'community-calendar-study-rooms'); ?></button>
+                    </details>
+                <?php endif; ?>
                 <div class="calsys-action-buttons">
                     <button type="submit" data-calsys-save-event><?php esc_html_e('Save event', 'community-calendar-study-rooms'); ?></button>
                     <button class="calsys-button-secondary" data-calsys-reset-event type="button"><?php esc_html_e('Clear form', 'community-calendar-study-rooms'); ?></button>

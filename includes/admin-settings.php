@@ -1135,7 +1135,6 @@ function calsys_admin_settings_page() {
             </tr>
         </script>
         <template id="calsys-holiday-template"><?php calsys_holiday_hours_row('INDEX', array('date' => '', 'annual' => 0, 'mode' => 'closed', 'open' => '', 'close' => '')); ?></template>
-        <?php calsys_brand_logo_markup(); ?>
     </div>
     <?php
 }

@@ -174,16 +174,13 @@ function calsys_admin_about_page() {
         <p>
             <a class="button button-primary" href="<?php echo esc_url('https://www.paypal.com/ncp/payment/6SQHYLYECYKSE'); ?>"><?php esc_html_e('Donate', 'community-calendar-study-rooms'); ?></a>
         </p>
-        <?php calsys_brand_logo_markup(); ?>
-    </div>
-    <?php
-}
-
-function calsys_brand_logo_markup() {
-    ?>
-    <div class="calsys-brand-logo">
-        <img src="<?php echo esc_url(add_query_arg('ver', CALSYS_VERSION, plugins_url('assets/commonlibrary-web-logo.svg', CALSYS_PLUGIN_FILE))); ?>" alt="<?php esc_attr_e('CommonLibrary: Web', 'community-calendar-study-rooms'); ?>">
-        <p>AN SMTI PRODUCT</p>
+        <div class="calsys-about-logos">
+            <div class="calsys-brand-logo">
+                <img src="<?php echo esc_url(add_query_arg('ver', CALSYS_VERSION, plugins_url('assets/commonlibrary-web-logo.svg', CALSYS_PLUGIN_FILE))); ?>" alt="<?php esc_attr_e('CommonLibrary: Web', 'community-calendar-study-rooms'); ?>">
+                <p>AN SMTI PRODUCT</p>
+            </div>
+            <img class="calsys-smti-logo" src="<?php echo esc_url(plugins_url('assets/smti-logo.png', CALSYS_PLUGIN_FILE)); ?>" alt="<?php esc_attr_e('Southern Maine Technology Initiative', 'community-calendar-study-rooms'); ?>">
+        </div>
     </div>
     <?php
 }
@@ -234,7 +231,6 @@ function calsys_admin_home_page() {
             <a class="button" href="<?php echo esc_url($calendar_url . 'calsys-event-registrations'); ?>"><?php esc_html_e('Event registrations', 'community-calendar-study-rooms'); ?></a>
             <a class="button" href="<?php echo esc_url($calendar_url . 'calsys-staff-calendar'); ?>"><?php esc_html_e('Add staff time', 'community-calendar-study-rooms'); ?></a>
         </section>
-        <?php calsys_brand_logo_markup(); ?>
     </div>
     <?php
 }

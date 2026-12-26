@@ -8,17 +8,32 @@
     max-width: 1440px;
 }
 
-.calsys-brand-logo {
+.calsys-about-logos {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
     margin: 24px 0 16px;
+}
+
+.calsys-brand-logo {
     max-width: 100%;
     text-align: center;
     width: 220px;
 }
 
-.calsys-brand-logo img {
+.calsys-about-logos img {
     display: block;
-    width: 100%;
     height: auto;
+    max-width: 100%;
+}
+
+.calsys-brand-logo img {
+    width: 100%;
+}
+
+.calsys-smti-logo {
+    width: 150px;
 }
 
 .calsys-admin-page .calsys-brand-logo p {

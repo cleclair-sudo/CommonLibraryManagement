@@ -131,7 +131,6 @@ function calsys_pwa_serve() {
                 <p class="calsys-app-warning" role="alert"><?php esc_html_e('The app requires a dedicated page with a trailing-slash permalink. Change the WordPress permalink settings before installing it.', 'community-calendar-study-rooms'); ?></p>
             <?php endif; ?>
             <?php echo calsys_pwa_content($url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-            <?php calsys_brand_logo_markup(); ?>
         </main>
         <?php wp_footer(); ?>
     </body>

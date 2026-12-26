@@ -35,15 +35,29 @@ body.calsys-app {
 .calsys-app-header h1 {
     color: #0f4f9a;
     font-size: 1.35rem;
-    margin: 0;
+    margin: 0 0 1rem;
 }
 
-.calsys-app-header p {
+.calsys-app .calsys-brand-logo {
+    margin: 24px 0 16px;
+    max-width: 100%;
+    text-align: center;
+    width: 220px;
+}
+
+.calsys-app .calsys-brand-logo img {
+    display: block;
+    height: auto;
+    width: 100%;
+}
+
+.calsys-app .calsys-brand-logo p {
     color: #179bd7;
-    font-size: .72rem;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: .18em;
-    margin: .15rem 0 1rem;
+    letter-spacing: .14em;
+    line-height: 1.3;
+    margin: 2px 0 0;
 }
 
 .calsys-app-tabs {

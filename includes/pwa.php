@@ -122,8 +122,7 @@ function calsys_pwa_serve() {
         <?php wp_body_open(); ?>
         <main class="calsys-app-main">
             <header class="calsys-app-header">
-                <h1>[CommonLibrary: Web]</h1>
-                <p>AN SMTI PRODUCT</p>
+                <h1><?php esc_html_e('Staff app', 'community-calendar-study-rooms'); ?></h1>
             </header>
             <p class="calsys-app-warning" data-calsys-app-status
                 data-insecure="<?php esc_attr_e('Installing the app requires HTTPS. Contact your website administrator.', 'community-calendar-study-rooms'); ?>"
@@ -132,6 +131,7 @@ function calsys_pwa_serve() {
                 <p class="calsys-app-warning" role="alert"><?php esc_html_e('The app requires a dedicated page with a trailing-slash permalink. Change the WordPress permalink settings before installing it.', 'community-calendar-study-rooms'); ?></p>
             <?php endif; ?>
             <?php echo calsys_pwa_content($url); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <?php calsys_brand_logo_markup(); ?>
         </main>
         <?php wp_footer(); ?>
     </body>
@@ -145,7 +145,8 @@ function calsys_pwa_enqueue() {
     if (!calsys_pwa_page_url()) {
         return;
     }
-    wp_enqueue_style('calsys-app', plugins_url('assets/calendar-app.css', CALSYS_PLUGIN_FILE), array('calsys-public'), CALSYS_VERSION);
+    $style_path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-app.css';
+    wp_enqueue_style('calsys-app', plugins_url('assets/calendar-app.css', CALSYS_PLUGIN_FILE), array('calsys-public'), file_exists($style_path) ? (string) filemtime($style_path) : CALSYS_VERSION);
     wp_enqueue_script('calsys-app', plugins_url('assets/calendar-app.js', CALSYS_PLUGIN_FILE), array(), CALSYS_VERSION, true);
     if (current_user_can('manage_calendar_system')) {
         calsys_push_enqueue(true);

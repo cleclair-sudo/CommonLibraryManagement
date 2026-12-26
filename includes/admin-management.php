@@ -169,12 +169,12 @@ function calsys_admin_about_page() {
     calsys_require_staff();
     ?>
     <div class="wrap calsys-admin-page">
-        <?php calsys_brand_logo_markup(); ?>
-        <h2><?php esc_html_e('About', 'community-calendar-study-rooms'); ?></h2>
+        <h1><?php esc_html_e('About', 'community-calendar-study-rooms'); ?></h1>
         <p><?php esc_html_e('CommonLibrarySoftware - CommonLibrary: Web (CLS) is built for librarians by librarians. Developed by the Southern Maine Technology Initiative (a nonprofit) in partnership with the McArthur Library. Reach out to cleclair@southernmainetech.org with questions, issues or feature requests.', 'community-calendar-study-rooms'); ?></p>
         <p>
             <a class="button button-primary" href="<?php echo esc_url('https://www.paypal.com/ncp/payment/6SQHYLYECYKSE'); ?>"><?php esc_html_e('Donate', 'community-calendar-study-rooms'); ?></a>
         </p>
+        <?php calsys_brand_logo_markup(); ?>
     </div>
     <?php
 }
@@ -182,7 +182,7 @@ function calsys_admin_about_page() {
 function calsys_brand_logo_markup() {
     ?>
     <div class="calsys-brand-logo">
-        <img src="<?php echo esc_url(plugins_url('assets/commonlibrary-web-logo.svg', CALSYS_PLUGIN_FILE)); ?>" alt="<?php esc_attr_e('CommonLibrary: Web', 'community-calendar-study-rooms'); ?>">
+        <img src="<?php echo esc_url(add_query_arg('ver', CALSYS_VERSION, plugins_url('assets/commonlibrary-web-logo.svg', CALSYS_PLUGIN_FILE))); ?>" alt="<?php esc_attr_e('CommonLibrary: Web', 'community-calendar-study-rooms'); ?>">
         <p>AN SMTI PRODUCT</p>
     </div>
     <?php
@@ -203,7 +203,7 @@ function calsys_admin_home_page() {
     $calendar_url = admin_url('admin.php?page=');
     ?>
     <div class="wrap calsys-admin-page calsys-admin-home">
-        <?php calsys_brand_logo_markup(); ?>
+        <h1><?php esc_html_e('CLS', 'community-calendar-study-rooms'); ?></h1>
         <p class="calsys-admin-intro"><?php esc_html_e('A quick overview of upcoming calendar activity and room requests.', 'community-calendar-study-rooms'); ?></p>
 
         <div class="calsys-admin-stats" aria-label="<?php esc_attr_e('Calendar overview', 'community-calendar-study-rooms'); ?>">
@@ -234,6 +234,7 @@ function calsys_admin_home_page() {
             <a class="button" href="<?php echo esc_url($calendar_url . 'calsys-event-registrations'); ?>"><?php esc_html_e('Event registrations', 'community-calendar-study-rooms'); ?></a>
             <a class="button" href="<?php echo esc_url($calendar_url . 'calsys-staff-calendar'); ?>"><?php esc_html_e('Add staff time', 'community-calendar-study-rooms'); ?></a>
         </section>
+        <?php calsys_brand_logo_markup(); ?>
     </div>
     <?php
 }

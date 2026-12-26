@@ -635,7 +635,7 @@ function calsys_admin_settings_page() {
     $settings = calsys_get_settings();
     ?>
     <div class="wrap calsys-admin-page calsys-admin-settings">
-        <?php calsys_brand_logo_markup(); ?>
+        <h1><?php esc_html_e('Settings', 'community-calendar-study-rooms'); ?></h1>
         <p class="calsys-admin-intro"><?php esc_html_e('Expand a category below or use a section link to find its settings. Changes take effect when you save.', 'community-calendar-study-rooms'); ?></p>
         <nav class="calsys-settings-nav" aria-label="<?php esc_attr_e('Settings sections', 'community-calendar-study-rooms'); ?>">
             <a href="#calsys-settings-my-tasks"><?php esc_html_e('My tasks', 'community-calendar-study-rooms'); ?></a>
@@ -1135,6 +1135,7 @@ function calsys_admin_settings_page() {
             </tr>
         </script>
         <template id="calsys-holiday-template"><?php calsys_holiday_hours_row('INDEX', array('date' => '', 'annual' => 0, 'mode' => 'closed', 'open' => '', 'close' => '')); ?></template>
+        <?php calsys_brand_logo_markup(); ?>
     </div>
     <?php
 }

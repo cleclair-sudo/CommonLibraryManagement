@@ -72,7 +72,7 @@ function calsys_check_update_package($source, $remote_source, $upgrader, $hook_e
     $updates = get_site_transient('update_plugins');
     $expected = $updates->response[plugin_basename(CALSYS_PLUGIN_FILE)]->new_version ?? '';
     $data = $upgrader->new_plugin_data;
-    if (!is_array($data) || !in_array($data['Name'] ?? '', array('CLM', 'CommonCalendar'), true) ||
+    if (!is_array($data) || !in_array($data['Name'] ?? '', array('CLM', 'CommonCalendar', 'CommonLibrary: Web'), true) ||
         ($data['Version'] ?? '') !== $expected ||
         ($data['UpdateURI'] ?? '') !== 'https://github.com/cleclair-sudo/CommonLibraryManagement') {
         return new WP_Error('calsys_invalid_update', __('The CLM update ZIP does not match the advertised release.', 'community-calendar-study-rooms'));

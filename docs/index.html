@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.">
+  <meta name="description" content="A guide to CommonLibrary: Web, the CommonLibrarySoftware plugin for library events, rooms, and staff.">
   <meta name="theme-color" content="#1b5e44">
-  <title>CLM Guide | Common Library Management</title>
+  <title>CLS Guide | CommonLibrary: Web</title>
   <link rel="stylesheet" href="style.css">
   <script src="search.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="CLM Guide home">
+    <a class="brand" href="#top" aria-label="CLS Guide home">
       <img class="brand-logo" src="smti-logo.png" alt="" width="300" height="132">
-      <span class="brand-title">CLM <small>DOCUMENTATION</small></span>
+      <span class="brand-title">CLS <small>DOCUMENTATION</small></span>
     </a>
     <a class="github-link" href="https://github.com/cleclair-sudo/CommonLibraryManagement">View on GitHub <span aria-hidden="true">↗</span></a>
   </header>
@@ -56,9 +56,9 @@
       <div class="content">
         <section class="hero">
           <div class="hero-copy">
-            <div class="eyebrow"><span></span> THE CLM GUIDE</div>
+            <div class="eyebrow"><span></span> THE CLS GUIDE</div>
             <h1>A little more room<br>for <em>community.</em></h1>
-            <p>A guide to Common Library Management, the WordPress plugin for library events, rooms, and staff.</p>
+            <p>A guide to CommonLibrary: Web, the CommonLibrarySoftware plugin for library events, rooms, and staff.</p>
             <div class="hero-actions">
               <a class="button hero-primary" href="#start">Get started <span aria-hidden="true">→</span></a>
               <a class="button hero-secondary" href="#settings">Explore settings</a>
@@ -87,18 +87,18 @@
           <section class="guide-section" id="start">
             <p class="section-number">01 / THE BASICS</p>
             <h2>Getting started</h2>
-            <p class="lead">CLM is a WordPress plugin for library events, room reservations, and staff scheduling. Use the modules together or only the ones your library needs.</p>
-            <h3>Install CLM</h3>
+            <p class="lead">CLS is the web project in CommonLibrarySoftware for library events, room reservations, and staff scheduling. Use the modules together or only the ones your library needs.</p>
+            <h3>Install CommonLibrary: Web</h3>
             <ol>
               <li>Use WordPress 6.0 or later and PHP 7.4 or later. Newsletter and desk-schedule PDFs also need PHP DOM, mbstring, GD, and the bundled Composer dependencies.</li>
-              <li>Download the versioned <code>CLM-{version}.zip</code> from the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement/releases/latest">latest release</a>. In WordPress, choose <strong>Plugins → Add New → Upload Plugin</strong>, upload it, and activate CLM. Do not use GitHub's automatic source archive; it lacks the bundled dependencies.</li>
-              <li>Under <strong>CLM → Settings</strong>, add rooms, opening hours, booking rules, and notification addresses. Set the WordPress site time zone before accepting requests.</li>
+              <li>Download the versioned <code>CLM-{version}.zip</code> from the <a href="https://github.com/cleclair-sudo/CommonLibraryManagement/releases/latest">latest release</a>. In WordPress, choose <strong>Plugins → Add New → Upload Plugin</strong>, upload it, and activate CommonLibrary: Web. Do not use GitHub's automatic source archive; it lacks the bundled dependencies.</li>
+              <li>Under <strong>CLS → Settings</strong>, add rooms, opening hours, booking rules, and notification addresses. Set the WordPress site time zone before accepting requests.</li>
               <li>Give staff individual WordPress accounts. Administrators and Editors receive <code>manage_calendar_system</code> on activation; other roles need that capability granted separately.</li>
               <li>Publish a page containing <code>[calendar_events]</code> for events only, or <code>[calendar_event_calendar]</code> for events and public room bookings. Review requests under <strong>Room Approvals</strong> and sign-ups under <strong>Event Registrations</strong>.</li>
             </ol>
-            <div class="callout"><strong>Before opening to the public</strong><p>Review your privacy and retention choices, email delivery, room limits, and WordPress scheduled tasks. CLM creates its tables on activation; deactivation does not delete events, registrations, rooms, or bookings.</p></div>
+            <div class="callout"><strong>Before opening to the public</strong><p>Review your privacy and retention choices, email delivery, room limits, and WordPress scheduled tasks. CommonLibrary: Web creates its tables on activation; deactivation does not delete events, registrations, rooms, or bookings.</p></div>
             <h3>Find your way around</h3>
-            <p>The CLM Home dashboard summarizes events and staff entries scheduled in the next seven days, along with pending requests. Separate <strong>Event calendar</strong>, <strong>Room calendar</strong>, and <strong>Staff calendar</strong> menus show each view. Authorized staff can select a date to open the corresponding entry popup. Room bookings created from events are independent and edited on the room calendar. Administrators can show, hide, or reorder dashboard links in <strong>Settings → Dashboard menu</strong>; hiding a link does not disable a feature or delete data. Settings remains available.</p>
+            <p>The CLS Home dashboard summarizes events and staff entries scheduled in the next seven days, along with pending requests. Separate <strong>Event calendar</strong>, <strong>Room calendar</strong>, and <strong>Staff calendar</strong> menus show each view. Authorized staff can select a date to open the corresponding entry popup. Room bookings created from events are independent and edited on the room calendar. Administrators can show, hide, or reorder dashboard links in <strong>Settings → Dashboard menu</strong>; hiding a link does not disable a feature or delete data. Settings remains available.</p>
           </section>
 
           <section class="guide-section" id="calendars">
@@ -493,7 +493,7 @@
           </section>
         </div>
         <footer>
-          <div><strong>CLM <span>THE GUIDE</span></strong><p>Developed by the Southern Maine Technology Initiative<br>in partnership with the McArthur Library.</p></div>
+          <div><strong>CLS <span>THE GUIDE</span></strong><p>Developed by the Southern Maine Technology Initiative<br>in partnership with the McArthur Library.</p></div>
           <div><a href="#top">Back to top ↑</a><a href="https://southernmainetech.org/">Southern Maine Tech ↗</a><a href="https://github.com/cleclair-sudo/CommonLibraryManagement">GitHub ↗</a></div>
         </footer>
       </div>

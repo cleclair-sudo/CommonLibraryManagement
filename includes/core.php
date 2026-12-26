@@ -1446,7 +1446,7 @@ function calsys_send_email($recipient, $subject, $message, $type = '', $context 
         . '</td></tr></table></td></tr></table></body></html>';
     $headers[] = 'Content-Type: text/html; charset=UTF-8';
     $site_name = sanitize_text_field(get_bloginfo('name'));
-    $from_name = $site_name !== '' ? $site_name : 'CLM';
+    $from_name = $site_name !== '' ? $site_name : 'CLS';
     $sender_name = function () use ($from_name) { return $from_name; };
     add_filter('wp_mail_from_name', $sender_name, 999);
     try {

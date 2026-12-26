@@ -128,8 +128,8 @@ add_action('admin_enqueue_scripts', 'calsys_admin_enqueue');
 
 function calsys_admin_menu() {
     add_menu_page(
-        __('CLM', 'community-calendar-study-rooms'),
-        __('CLM', 'community-calendar-study-rooms'),
+        __('CLS', 'community-calendar-study-rooms'),
+        __('CLS', 'community-calendar-study-rooms'),
         'manage_calendar_system',
         'calsys-home',
         'calsys_admin_home_page',
@@ -447,7 +447,7 @@ function calsys_dashboard_menu_settings_panel() {
     ?>
     <section class="calsys-settings-card" id="calsys-settings-dashboard-menu">
         <h2><?php esc_html_e('Dashboard menu', 'community-calendar-study-rooms'); ?></h2>
-        <p><?php esc_html_e('Choose which CLM links appear in the dashboard menu and arrange their order. Settings always stays available. Hiding a link does not disable its module.', 'community-calendar-study-rooms'); ?></p>
+        <p><?php esc_html_e('Choose which CLS links appear in the dashboard menu and arrange their order. Settings always stays available. Hiding a link does not disable its module.', 'community-calendar-study-rooms'); ?></p>
         <?php if ($notice === 'saved') : ?>
             <p role="status"><?php esc_html_e('Dashboard menu settings saved.', 'community-calendar-study-rooms'); ?></p>
         <?php elseif ($notice === 'error') : ?>
@@ -635,7 +635,7 @@ function calsys_admin_settings_page() {
     $settings = calsys_get_settings();
     ?>
     <div class="wrap calsys-admin-page calsys-admin-settings">
-        <h1><?php esc_html_e('Common Library Management', 'community-calendar-study-rooms'); ?></h1>
+        <?php calsys_brand_logo_markup(); ?>
         <p class="calsys-admin-intro"><?php esc_html_e('Expand a category below or use a section link to find its settings. Changes take effect when you save.', 'community-calendar-study-rooms'); ?></p>
         <nav class="calsys-settings-nav" aria-label="<?php esc_attr_e('Settings sections', 'community-calendar-study-rooms'); ?>">
             <a href="#calsys-settings-my-tasks"><?php esc_html_e('My tasks', 'community-calendar-study-rooms'); ?></a>
@@ -1022,7 +1022,7 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card" id="calsys-settings-email-templates">
             <h2><?php esc_html_e('Email templates and sender', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('CLM emails show the WordPress site title as the sender name (or CLM if the title is empty). Leave the address blank to use the WordPress default address. Your mail service must allow the chosen sender address.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('CLS emails show the WordPress site title as the sender name (or CLS if the title is empty). Leave the address blank to use the WordPress default address. Your mail service must allow the chosen sender address.', 'community-calendar-study-rooms'); ?></p>
             <table class="form-table" role="presentation"><tbody>
                 <tr><th scope="row"><label for="calsys-from-email"><?php esc_html_e('From email address', 'community-calendar-study-rooms'); ?></label></th>
                     <td><input id="calsys-from-email" class="regular-text" type="email" name="email_settings[from_email]" value="<?php echo esc_attr($settings['email_settings']['from_email']); ?>"></td></tr>
@@ -1623,8 +1623,8 @@ function calsys_test_email() {
     check_admin_referer('calsys_test_email');
     $sent = calsys_send_email(
         calsys_get_settings()['notifications']['staff_email'],
-        __('CLM test email', 'community-calendar-study-rooms'),
-        __('This is a test of your CLM email settings.', 'community-calendar-study-rooms')
+        __('CLS test email', 'community-calendar-study-rooms'),
+        __('This is a test of your CLS email settings.', 'community-calendar-study-rooms')
     );
     calsys_admin_redirect('calsys-settings', $sent ? 'test_email_sent' : 'test_email_failed');
 }

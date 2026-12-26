@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="180" viewBox="0 0 860 180" role="img" aria-labelledby="title">
+  <title id="title">CommonLibrary: Web</title>
+  <g fill="none" stroke="#0f4f9a" stroke-width="10">
+    <path d="M34 35H15V145H34"/>
+    <path d="M826 35H845V145H826"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <text x="58" y="112" fill="#0f4f9a" font-size="82">Common</text>
+    <text x="388" y="112" fill="#2e7d52" font-size="82">Library:</text>
+    <text x="602" y="112" fill="#179bd7" font-size="82">Web</text>
+  </g>
+</svg>

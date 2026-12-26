@@ -171,8 +171,8 @@ if ($defaults_only) {
         empty($filters['wp_mail_from_name'][999]), 'Default messages must use HTML and the site sender name without changing other mail');
     $site_name = '';
     calsys_send_email('person@example.org', 'Fallback', 'Message');
-    expect($mail[1]['sender_name'] === 'CLM' && empty($filters['wp_mail_from_name'][999]),
-        'An empty site title must use CLM only for plugin mail');
+    expect($mail[1]['sender_name'] === 'CLS' && empty($filters['wp_mail_from_name'][999]),
+        'An empty site title must use CLS only for plugin mail');
     expect(strpos($mail[0]['body'], 'Original<br>') !== false &&
         strpos($mail[0]['body'], '<strong style="color:#334b5f;">Room:</strong> &lt;Blue &amp; green&gt;') !== false &&
         strpos($mail[0]['body'], '<Blue & green>') === false &&

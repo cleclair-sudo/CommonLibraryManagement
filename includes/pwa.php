@@ -54,8 +54,8 @@ function calsys_pwa_manifest($url) {
         }
     }
     return array(
-        'name' => __('CLM Staff', 'community-calendar-study-rooms'),
-        'short_name' => __('CLM', 'community-calendar-study-rooms'),
+        'name' => __('CommonLibrary: Web', 'community-calendar-study-rooms'),
+        'short_name' => __('CLS', 'community-calendar-study-rooms'),
         'id' => $url,
         'start_url' => $url,
         'scope' => $url,
@@ -100,7 +100,7 @@ function calsys_pwa_serve() {
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
         <meta name="theme-color" content="#175c66">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <title><?php esc_html_e('CLM Staff', 'community-calendar-study-rooms'); ?></title>
+        <title><?php esc_html_e('CommonLibrary: Web Staff', 'community-calendar-study-rooms'); ?></title>
         <?php if (calsys_pwa_has_scoped_url($url)) : ?>
             <link rel="manifest" href="<?php echo esc_url(add_query_arg('calsys_app_resource', 'manifest', $url)); ?>">
             <link rel="apple-touch-icon" href="<?php echo esc_url($app_icon); ?>">
@@ -121,7 +121,10 @@ function calsys_pwa_serve() {
     <body class="calsys-app">
         <?php wp_body_open(); ?>
         <main class="calsys-app-main">
-            <header class="calsys-app-header"><h1><?php esc_html_e('CLM Staff', 'community-calendar-study-rooms'); ?></h1></header>
+            <header class="calsys-app-header">
+                <h1>[CommonLibrary: Web]</h1>
+                <p>AN SMTI PRODUCT</p>
+            </header>
             <p class="calsys-app-warning" data-calsys-app-status
                 data-insecure="<?php esc_attr_e('Installing the app requires HTTPS. Contact your website administrator.', 'community-calendar-study-rooms'); ?>"
                 data-failed="<?php esc_attr_e('The app could not be installed for offline status. Contact your website administrator.', 'community-calendar-study-rooms'); ?>" role="alert" hidden></p>

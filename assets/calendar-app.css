@@ -33,8 +33,17 @@ body.calsys-app {
 }
 
 .calsys-app-header h1 {
-    font-size: 1.4rem;
-    margin: 0 0 1rem;
+    color: #0f4f9a;
+    font-size: 1.35rem;
+    margin: 0;
+}
+
+.calsys-app-header p {
+    color: #179bd7;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .18em;
+    margin: .15rem 0 1rem;
 }
 
 .calsys-app-tabs {

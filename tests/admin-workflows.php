@@ -27,7 +27,7 @@ function add_action() {}
 function add_menu_page($title, $label, $capability, $slug) {
     $GLOBALS['main_menu'] = array($title, $label, $capability, $slug);
 }
-function add_submenu_page($parent, $title, $label, $capability, $slug, $callback) {
+function add_submenu_page($parent, $title, $label, $capability, $slug, $callback = null) {
     $GLOBALS['menus'][$slug] = array($capability, $callback);
 }
 function current_user_can($capability) { return $GLOBALS['allowed']; }
@@ -51,6 +51,10 @@ function number_format_i18n($number) { return (string) $number; }
 function current_time($format) { return $format === 'Y-m-d' ? '2026-11-11' : '2026-11-11 12:00:00'; }
 function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function calsys_staff_types() { return array('other' => 'Other'); }
+function calsys_tasks_enabled() { return true; }
+function calsys_communication_allowed() { return true; }
+function calsys_wiki_enabled() { return true; }
+function calsys_validate_staff_initials($initials) { return is_string($initials) && preg_match('/^[A-Za-z0-9]{1,10}$/', $initials); }
 function get_option($name, $default = false) {
     if ($name === 'calsys_dashboard_menu') {
         return $GLOBALS['menu_preferences'] ?? $default;
@@ -87,7 +91,7 @@ $menus = array();
 $menu_items = calsys_dashboard_menu_items();
 $preferences = calsys_dashboard_menu_preferences();
 $visible = array_values(array_diff($preferences['order'], $preferences['hidden']));
-expect($visible === array('calsys-rooms', 'calsys-room-approvals', 'calsys-event-registrations', 'calsys-reports', 'calsys-staff-calendar', 'calsys-about'), 'Default menu must leave all unrequested modules, including Home, unchecked');
+expect($visible === array('calsys-event-calendar', 'calsys-rooms', 'calsys-staff-calendar', 'calsys-room-approvals', 'calsys-event-registrations', 'calsys-reports', 'calsys-smm', 'edit.php?post_type=calsys_career', 'calsys-about'), 'Default menu must leave unrequested modules, including Home, unchecked');
 $submenu = array('calsys-home' => array());
 foreach ($menu_items as $slug => $label) {
     $submenu['calsys-home'][] = array($label, 'manage_calendar_system', $slug);
@@ -104,13 +108,13 @@ $saved_slugs = array_column($submenu['calsys-home'], 2);
 expect(in_array('calsys-home', $saved_slugs, true) && in_array('calsys-desk', $saved_slugs, true) && !in_array('calsys-reports', $saved_slugs, true), 'Optional links must still be selectable and saved hidden links must stay hidden');
 unset($menu_preferences);
 calsys_admin_menu();
-expect($main_menu === array('CLM', 'CLM', 'manage_calendar_system', 'calsys-home'), 'Main menu branding or compatibility changed');
+expect($main_menu === array('CLS', 'CLS', 'manage_calendar_system', 'calsys-home'), 'Main menu branding or compatibility changed');
 foreach (array('calsys-room-approvals', 'calsys-event-registrations', 'calsys-about', 'calsys-desk') as $slug) {
     expect(isset($menus[$slug]) && $menus[$slug][0] === 'manage_calendar_system', "$slug menu is missing or unprotected");
 }
 
 $about = render($menus['calsys-about'][1]);
-expect(strpos($about, 'CLM (Common Library Management) built for librarians by librarians. Developed by the Southern Maine Technology Initiative (a nonprofit) in partnership with the McArthur Library. Reach out to cleclair@southernmainetech.org with questions, issues or feature requests.') !== false, 'About page text is missing');
+expect(strpos($about, 'CommonLibrarySoftware - CommonLibrary: Web (CLS) is built for librarians by librarians. Developed by the Southern Maine Technology Initiative (a nonprofit) in partnership with the McArthur Library. Reach out to cleclair@southernmainetech.org with questions, issues or feature requests.') !== false, 'About page text is missing');
 expect(strpos($about, 'href="https://www.paypal.com/ncp/payment/6SQHYLYECYKSE"') !== false && strpos($about, '>Donate</a>') !== false, 'About page donation link is missing');
 
 $wpdb->result = array((object) array(
@@ -177,6 +181,9 @@ $sent_emails = array();
 $email_succeeds = true;
 foreach (array('approve' => 'approved', 'deny' => 'denied') as $decision => $status) {
     $_POST = array('booking_id' => '17', 'decision' => $decision, 'decision_comment' => "Please note:\n<b>Details</b>", 'calsys_return_page' => 'calsys-room-approvals');
+    if ($decision === 'approve') {
+        $_POST['staff_initials'] = 'TEST';
+    }
     try { calsys_booking_decision(); expect(false, 'Expected redirect'); } catch (TestRedirect $redirect) {
         expect($redirect->page === 'calsys-room-approvals' && $redirect->notice === $status && $wpdb->updated['status'] === $status, 'Decision failed');
         expect($nonce_action === 'calsys_booking_decision_17', 'Wrong decision nonce');
@@ -197,7 +204,7 @@ try { calsys_booking_decision(); expect(false, 'Expected oversized comment'); } 
 expect(calsys_notify_room_status($wpdb->row, 'cancelled'), 'Cancellation without a comment must still work');
 expect(strpos($sent_emails[2][2], 'Staff comment:') === false, 'Empty comments must not appear in status emails');
 $email_succeeds = false;
-$_POST = array('booking_id' => '17', 'decision' => 'approve', 'calsys_return_page' => 'calsys-room-approvals');
+$_POST = array('booking_id' => '17', 'decision' => 'approve', 'staff_initials' => 'TEST', 'calsys_return_page' => 'calsys-room-approvals');
 try { calsys_booking_decision(); expect(false, 'Expected redirect'); } catch (TestRedirect $redirect) {
     expect($redirect->notice === 'room_status_email_failed', 'Email failures must be reported after the decision is saved');
 }
@@ -208,7 +215,7 @@ try { calsys_booking_decision(); expect(false, 'Expected frontend decision rejec
     expect($redirect->page === 'calsys-room-approvals' && $redirect->notice === 'invalid' && $wpdb->updated === null, 'Frontend decisions must not change a request');
 }
 $conflict = true;
-$_POST = array('booking_id' => '17', 'decision' => 'approve', 'calsys_return_page' => 'calsys-room-approvals');
+$_POST = array('booking_id' => '17', 'decision' => 'approve', 'staff_initials' => 'TEST', 'calsys_return_page' => 'calsys-room-approvals');
 try { calsys_booking_decision(); expect(false, 'Expected conflict'); } catch (TestRedirect $redirect) {
     expect($redirect->page === 'calsys-room-approvals' && $redirect->notice === 'conflict', 'Conflict was not reported');
 }

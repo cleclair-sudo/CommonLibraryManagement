@@ -1,6 +1,6 @@
 {
     "name": "cleclair-sudo/commonscal",
-    "description": "CLM (Common Library Management) WordPress plugin",
+    "description": "CommonLibrarySoftware - CommonLibrary: Web (CLS) WordPress plugin",
     "type": "wordpress-plugin",
     "require": {
         "php": ">=7.4",

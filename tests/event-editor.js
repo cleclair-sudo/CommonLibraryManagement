@@ -98,6 +98,7 @@ function imagePicker(media) {
     const button = new Element('BUTTON');
     button.closest = function (selector) {
         if (selector === '[data-calsys-select-event-image]') return button;
+        if (selector === '[data-calsys-event-image-field]') return {};
         if (selector === 'form') return form;
         if (selector === '.calsys-modal') return dialog;
         return null;

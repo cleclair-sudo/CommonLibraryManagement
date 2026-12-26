@@ -23,7 +23,7 @@ self.addEventListener('push', function (event) {
     if (target.origin !== scope.origin || target.pathname !== scope.pathname) {
         target = scope;
     }
-    event.waitUntil(self.registration.showNotification('CLM Staff', {
+    event.waitUntil(self.registration.showNotification('CommonLibrary: Web', {
         body: data.body || 'Open the staff app for an update.',
         data: { url: target.href }
     }));

@@ -8,6 +8,25 @@
     max-width: 1440px;
 }
 
+.calsys-brand-logo {
+    margin: 8px 0 18px;
+}
+
+.calsys-brand-logo img {
+    display: block;
+    max-width: 520px;
+    width: 100%;
+    height: auto;
+}
+
+.calsys-brand-logo p {
+    color: #179bd7;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    margin: -12px 0 0 58px;
+}
+
 .calsys-admin-page .calsys-admin-intro {
     color: var(--calsys-admin-muted);
     font-size: 14px;

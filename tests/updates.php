@@ -80,7 +80,7 @@ $updates = (object) array('response' => array($plugin => (object) array('new_ver
 $source = '/tmp/community-calendar-study-rooms/';
 $hook = array('action' => 'update', 'plugin' => $plugin);
 expect(calsys_check_update_package($source, '', $upgrader, $hook) === $source, 'Valid update package rejected');
-$upgrader->new_plugin_data['Name'] = 'CLM';
+$upgrader->new_plugin_data['Name'] = 'CommonLibrary: Web';
 expect(calsys_check_update_package($source, '', $upgrader, $hook) === $source, 'Renamed CLM update package rejected');
 $upgrader->new_plugin_data['Name'] = 'CommonsCal';
 expect(is_wp_error(calsys_check_update_package($source, '', $upgrader, $hook)), 'Old plugin name accepted');

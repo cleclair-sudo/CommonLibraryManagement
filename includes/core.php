@@ -111,6 +111,8 @@ function calsys_activate() {
         public_program_title varchar(200) NOT NULL DEFAULT '',
         public_program_description text NULL,
         room_buffer_minutes smallint(5) unsigned NOT NULL DEFAULT 0,
+        event_starts_at datetime NULL,
+        event_ends_at datetime NULL,
         booking_date date NOT NULL,
         starts_at time NOT NULL,
         ends_at time NOT NULL,
@@ -326,6 +328,15 @@ function calsys_activate() {
         }
     }
 
+    if ($previous_db_version < 38) {
+        foreach (array('event_starts_at', 'event_ends_at') as $column) {
+            if (!$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('bookings') . " LIKE '$column'")) {
+                error_log('CommonCalendar: unable to add room event time column ' . $column . ': ' . $wpdb->last_error);
+                return;
+            }
+        }
+    }
+
     if ($previous_db_version < 37) {
         foreach (array('public_program_title', 'public_program_description', 'room_buffer_minutes') as $column) {
             if (!$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('bookings') . " LIKE '$column'")) {
@@ -424,6 +435,7 @@ function calsys_activate() {
                 SET b.title = COALESCE(e.title, NULLIF(b.title, ''), %s),
                 b.staff_initials = COALESCE(NULLIF(b.staff_initials, ''), e.staff_initials, ''),
                 b.recurrence_group = COALESCE(NULLIF(b.recurrence_group, ''), e.recurrence_group, ''),
+                b.event_starts_at = e.starts_at, b.event_ends_at = e.ends_at,
                 b.source_type = 'private', b.source_id = 0 WHERE b.source_type = 'event'",
                 __('Event room booking', 'community-calendar-study-rooms')
             )) === false || $wpdb->query('COMMIT') === false) {

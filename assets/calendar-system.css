@@ -408,7 +408,7 @@
 }
 
 .calsys-calendar-buffer-tag {
-    display: inline-block;
+    display: block;
     background: #e5e7eb;
     color: #374151;
     border-radius: 3px;

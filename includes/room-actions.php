@@ -214,6 +214,8 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         if ((int) $existing->room_id !== (int) $booking['room_id'] || $existing->booking_date !== $booking['date'] ||
             $existing->starts_at !== $booking['start'] || $existing->ends_at !== $booking['end']) {
             $booking_data['room_buffer_minutes'] = 0;
+            $booking_data['event_starts_at'] = null;
+            $booking_data['event_ends_at'] = null;
         }
         $saved = $wpdb->update(
             calsys_table('bookings'),

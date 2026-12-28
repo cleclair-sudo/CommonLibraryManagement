@@ -472,24 +472,52 @@ expect(strpos($wpdb->program_query, "b.status = 'approved'") !== false, 'Only ap
 $_GET = array('calsys_series' => 'yes');
 expect(calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01')) === array(), 'Non-library programs must not match named event series');
 $staff = true;
-$buffered = (object) array('calendar_type' => 'room', 'room_buffer_minutes' => 30);
-expect(calsys_calendar_buffer_label($buffered, 'rooms') === '30m clean/setup', 'Room calendars must show the setup and cleanup tag');
+$buffered = (object) array('calendar_type' => 'room', 'room_buffer_minutes' => 30,
+    'starts_at' => '2027-01-10 11:30:00', 'ends_at' => '2027-01-10 13:30:00');
+expect(calsys_calendar_buffer_label($buffered, 'rooms') === 'Event: 12:00 PM - 1:00 PM', 'Legacy same-day room bookings must recover original event times');
 expect(calsys_calendar_buffer_label($buffered, 'combined') === '', 'Combined calendars must not show the setup and cleanup tag');
 $room_with_buffer = clone $pending;
 $room_with_buffer->room_buffer_minutes = 60;
+$room_with_buffer->starts_at = '2026-11-11 09:00:00';
+$room_with_buffer->ends_at = '2026-11-11 12:00:00';
 $buffer_date = new DateTimeImmutable('2026-11-11', wp_timezone());
 $html = calsys_render_calendar('Rooms', array($room_with_buffer), $month, 'combined', 'day', $buffer_date, true, 'rooms');
-expect(strpos($html, '60m clean/setup') !== false, 'A room calendar using the combined layout must show the tag');
+expect((bool) preg_match('/calsys-calendar-entry-time">9:00 AM - 12:00 PM<\/span>\s*<span class="calsys-calendar-buffer-tag">Event: 10:00 AM - 11:00 AM<\/span>/', $html),
+    'Room calendars must show the original event time directly below the reservation time');
 $html = calsys_render_calendar('Combined', array($room_with_buffer), $month, 'combined', 'day', $buffer_date, true, 'combined');
-expect(strpos($html, '60m clean/setup') === false, 'The combined calendar must hide the tag');
+expect(strpos($html, 'calsys-calendar-buffer-tag') === false, 'The combined calendar must hide the tag');
 $start = new DateTimeImmutable('2027-01-10 12:00:00', wp_timezone());
 $end = new DateTimeImmutable('2027-01-10 13:00:00', wp_timezone());
-$buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'room_buffer_minutes' => 60);
+$buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'room_buffer_minutes' => 60,
+    'starts_at' => '2027-01-10 12:00:00', 'ends_at' => '2027-01-10 13:00:00');
 expect(calsys_calendar_buffer_label($buffered_event, 'events') === '', 'Event calendars must not show the setup and cleanup tag');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
 expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff event times must include both buffers');
 $buffered_event->calendar_type = 'staff';
-expect(calsys_calendar_buffer_label($buffered_event, 'staff') === '60m clean/setup', 'Staff calendars must show the setup and cleanup tag');
+expect(calsys_calendar_buffer_label($buffered_event, 'staff') === 'Event: 12:00 PM - 1:00 PM', 'Staff copies must show their original event times without subtracting the buffer');
+$staff_copy = clone $room_with_buffer;
+$staff_copy->calendar_type = 'staff';
+$staff_copy->starts_at = '2026-11-11 10:00:00';
+$staff_copy->ends_at = '2026-11-11 11:00:00';
+$html = calsys_render_calendar('Staff', array($staff_copy), $month, 'staff', 'day', $buffer_date);
+expect((bool) preg_match('/calsys-calendar-entry-time">9:00 AM - 12:00 PM<\/span>\s*<span class="calsys-calendar-buffer-tag">Event: 10:00 AM - 11:00 AM<\/span>/', $html),
+    'Staff entry buttons must show original event times directly below reserved times');
+$overnight_room = clone $room_with_buffer;
+$overnight_room->starts_at = '2026-11-10 23:30:00';
+$overnight_room->ends_at = '2026-11-10 23:59:59';
+$overnight_room->event_starts_at = '2026-11-11 00:30:00';
+$overnight_room->event_ends_at = '2026-11-11 01:30:00';
+expect(calsys_calendar_buffer_label($overnight_room, 'rooms') === 'Event: 12:30 AM - 1:30 AM',
+    'Split overnight room bookings must use saved event times rather than clipped segment times');
+$overnight_room->event_starts_at = null;
+$overnight_room->event_ends_at = null;
+expect(calsys_calendar_buffer_label($overnight_room, 'rooms') === '',
+    'Legacy split room bookings must not invent original event times');
+$staff_copy->starts_at = '2026-11-11 23:30:00';
+$staff_copy->ends_at = '2026-11-12 01:00:00';
+$html = calsys_render_calendar('Staff', array($staff_copy), $month, 'staff');
+expect((bool) preg_match('/calsys-calendar-entry-time">[^<]+<\/span>\s*<span class="calsys-calendar-buffer-tag">Event: Nov 11, 11:30 PM - Nov 12, 1:00 AM<\/span>/', $html),
+    'Multi-day staff bars must show dated original event times immediately below the reserved time');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
 expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff copies must display their buffer snapshot');
 expect(calsys_calendar_display_times($buffered, $start, $end) === array($start, $end), 'Room bookings already include their buffer and must not expand again');

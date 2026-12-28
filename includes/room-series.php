@@ -218,6 +218,8 @@ function calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_i
             if ((int) $existing->room_id !== (int) $booking['room_id'] || $existing->booking_date !== $schedule['date'] ||
                 $existing->starts_at !== $schedule['start'] || $existing->ends_at !== $schedule['end']) {
                 $data['room_buffer_minutes'] = 0;
+                $data['event_starts_at'] = null;
+                $data['event_ends_at'] = null;
             }
         }
         if (!$booking_id) {

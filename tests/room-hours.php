@@ -136,6 +136,10 @@ expect($result === 0 && count($wpdb->inserted) === 3 &&
     $wpdb->inserted[0]['booking_date'] === '2026-11-30' && $wpdb->inserted[0]['starts_at'] === '23:45:00' &&
     $wpdb->inserted[2]['booking_date'] === '2026-12-02' && $wpdb->inserted[2]['ends_at'] === '00:15:00',
     'Setup and cleanup must block the adjacent dates when the buffer crosses midnight');
+foreach ($wpdb->inserted as $booking) {
+    expect($booking['event_starts_at'] === '2026-12-01 00:15:00' && $booking['event_ends_at'] === '2026-12-01 23:45:00',
+        'Every split room segment must preserve the original event time snapshot');
+}
 $wpdb->inserted = array();
 $result = calsys_sync_linked_room_reservations('event', 5, 2, '2026-12-01 10:00:00', '2026-12-01 11:00:00', false, 'XY', 60);
 expect($result === 0 && $wpdb->inserted[0]['starts_at'] === '09:00:00' && $wpdb->inserted[0]['ends_at'] === '12:00:00',

@@ -382,10 +382,35 @@ function calsys_calendar_buffer_label($event, $calendar_type) {
         return '';
     }
     $minutes = (int) ($event->room_buffer_minutes ?? 0);
-    if (!$minutes || (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
+    if (!$minutes || !empty($event->all_day) || (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
         return '';
     }
-    return sprintf(__('%dm clean/setup', 'community-calendar-study-rooms'), $minutes);
+    $timezone = wp_timezone();
+    $room = ($event->calendar_type ?? '') === 'room';
+    $starts_at = $room && !empty($event->event_starts_at) ? $event->event_starts_at : $event->starts_at;
+    $ends_at = $room && !empty($event->event_ends_at) ? $event->event_ends_at : $event->ends_at;
+    $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $starts_at, $timezone);
+    $end = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $ends_at, $timezone);
+    if (!$start || !$end) {
+        error_log('CommonCalendar: unable to read original event times for calendar entry ' . (int) ($event->id ?? 0));
+        return '';
+    }
+    if ($room && (empty($event->event_starts_at) || empty($event->event_ends_at))) {
+        if ($start->format('H:i:s') === '00:00:00' || $end->format('H:i:s') === '23:59:59') {
+            error_log('CommonCalendar: original event times are unavailable for legacy split room booking ' . (int) ($event->id ?? 0));
+            return '';
+        }
+        $start = $start->modify("+$minutes minutes");
+        $end = $end->modify("-$minutes minutes");
+    }
+    if ($end <= $start) {
+        error_log('CommonCalendar: invalid original event time range for calendar entry ' . (int) ($event->id ?? 0));
+        return '';
+    }
+    $format = $start->format('Y-m-d') === $end->format('Y-m-d') ? 'g:i A' : 'M j, g:i A';
+    return sprintf(__('Event: %1$s - %2$s', 'community-calendar-study-rooms'),
+        wp_date($format, $start->getTimestamp(), $timezone),
+        wp_date($format, $end->getTimestamp(), $timezone));
 }
 
 function calsys_calendar_display_times($event, $start, $end) {
@@ -398,7 +423,7 @@ function calsys_calendar_display_times($event, $start, $end) {
     return array($start->modify("-$minutes minutes"), $end->modify("+$minutes minutes"));
 }
 
-function calsys_staff_entry_button($event, $details, $time_label = '') {
+function calsys_staff_entry_button($event, $details, $time_label = '', $event_label = '') {
     $display_title = calsys_calendar_title_with_initials($event->title, $details['initials']);
     ob_start();
     ?>
@@ -421,6 +446,7 @@ function calsys_staff_entry_button($event, $details, $time_label = '') {
         data-initials="<?php echo esc_attr($details['initials']); ?>"
         data-notes="<?php echo esc_attr($details['notes']); ?>">
         <?php if ($time_label !== '') : ?><span class="calsys-calendar-entry-time"><?php echo esc_html($time_label); ?></span><?php endif; ?>
+        <?php if ($event_label !== '') : ?><span class="calsys-calendar-buffer-tag"><?php echo esc_html($event_label); ?></span><?php endif; ?>
         <span class="calsys-calendar-entry-title"><?php echo esc_html($display_title); ?></span>
     </button>
     <?php
@@ -820,13 +846,11 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                 <?php endif;
                                 $event = $span['event'];
                                 $details = calsys_staff_entry_details($event, $span['starts_at'], $span['ends_at'], $staff_room_names, $timezone);
+                                $buffer_label = calsys_calendar_buffer_label($event, $access_action ?? $calendar_type);
                                 ?>
                                 <td class="calsys-calendar-span-cell" colspan="<?php echo esc_attr($span['length']); ?>">
                                     <div class="calsys-calendar-entry is-staff-<?php echo esc_attr(sanitize_html_class($event->entry_type ?? 'other')); ?>" style="<?php echo esc_attr(calsys_calendar_entry_style($event, $settings)); ?>">
-                                        <?php echo calsys_staff_entry_button($event, $details); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                        <?php if ($buffer_label = calsys_calendar_buffer_label($event, $access_action ?? $calendar_type)) : ?>
-                                            <span class="calsys-calendar-buffer-tag"><?php echo esc_html($buffer_label); ?></span>
-                                        <?php endif; ?>
+                                        <?php echo calsys_staff_entry_button($event, $details, $buffer_label !== '' ? $details['when'] : '', $buffer_label); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <?php if ($settings['calendar_display']['show_staff_entry_types'] && $details['type'] !== '') : ?>
                                             <span class="calsys-calendar-entry-detail"><?php echo esc_html($details['type']); ?></span>
                                         <?php endif; ?>
@@ -895,15 +919,19 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                         $display_title = calsys_calendar_title_with_initials($display_title, $event->staff_initials ?? '');
                                     }
                                     $staff_details = null;
+                                    $buffer_label = calsys_calendar_buffer_label($event, $access_action ?? $calendar_type);
                                     if ($calendar_type === 'staff' && $staff_access && ($event->calendar_type ?? '') === 'staff') {
                                         $staff_details = calsys_staff_entry_details($event, $entry['starts_at'], $entry['ends_at'], $staff_room_names, $timezone);
                                     }
                                     ?>
                                     <li class="calsys-calendar-entry is-<?php echo esc_attr($event_type); ?>" style="<?php echo esc_attr(calsys_calendar_entry_style($event, $settings)); ?>">
                                         <?php if ($staff_details) : ?>
-                                            <?php echo calsys_staff_entry_button($event, $staff_details, $time_label); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                            <?php echo calsys_staff_entry_button($event, $staff_details, $time_label, $buffer_label); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <?php else : ?>
                                             <span class="calsys-calendar-entry-time"><?php echo esc_html($time_label); ?></span>
+                                            <?php if ($buffer_label !== '') : ?>
+                                                <span class="calsys-calendar-buffer-tag"><?php echo esc_html($buffer_label); ?></span>
+                                            <?php endif; ?>
                                             <?php if (($event->calendar_type ?? '') === 'event') : ?>
                                                 <button class="calsys-calendar-entry-title calsys-event-title-link" type="button" data-calsys-open-event-details="<?php echo esc_attr($event->id); ?>"><?php echo esc_html($event->title); ?></button>
                                             <?php elseif (($event->calendar_type ?? '') === 'room' && $staff_access) : ?>
@@ -920,9 +948,6 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                         <?php endif; ?>
                                         <?php if ($detail !== '' && (($event->calendar_type ?? '') !== 'staff' || $settings['calendar_display']['show_staff_entry_types'])) : ?>
                                             <span class="calsys-calendar-entry-detail"><?php echo esc_html($detail); ?></span>
-                                        <?php endif; ?>
-                                        <?php if ($buffer_label = calsys_calendar_buffer_label($event, $access_action ?? $calendar_type)) : ?>
-                                            <span class="calsys-calendar-buffer-tag"><?php echo esc_html($buffer_label); ?></span>
                                         <?php endif; ?>
                                         <?php if (($event->calendar_type ?? '') === 'event' && !empty($event->category_label) && $settings['calendar_display']['show_event_entry_categories']) : ?>
                                             <span class="calsys-calendar-entry-category"><?php echo esc_html($event->category_label); ?></span>
@@ -1179,7 +1204,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
     }
     $staff_access = current_user_can('manage_calendar_system');
     $include_event_bookings = $staff_access && $include_event_bookings;
-    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials, b.recurrence_group, b.public_program_title, b.public_program_description, b.room_buffer_minutes' : '';
+    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials, b.recurrence_group, b.public_program_title, b.public_program_description, b.room_buffer_minutes, b.event_starts_at, b.event_ends_at' : '';
     $event_columns = $include_event_bookings ? ', e.title AS event_title' : '';
     $staff_columns .= $staff_access ? ', s.title AS staff_title' : '';
     $event_join = $staff_access ? "LEFT JOIN " . calsys_table('staff_calendar') . " s ON b.source_type = 'staff' AND b.source_id = s.id" : '';
@@ -1244,6 +1269,8 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
             'requester_email' => $staff_access ? $booking->requester_email : '',
             'booking_title' => $staff_access ? $booking_title : '',
             'room_buffer_minutes' => $staff_access ? (int) ($booking->room_buffer_minutes ?? 0) : 0,
+            'event_starts_at' => $staff_access ? ($booking->event_starts_at ?? null) : null,
+            'event_ends_at' => $staff_access ? ($booking->event_ends_at ?? null) : null,
             'public_program_title' => $staff_access ? ($booking->public_program_title ?? '') : '',
             'public_program_description' => $staff_access ? ($booking->public_program_description ?? '') : '',
             'source_type' => $staff_access ? ($booking->source_type ?? '') : '',

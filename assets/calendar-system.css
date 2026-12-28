@@ -404,6 +404,34 @@
     color: var(--calsys-entry-text, #fff);
 }
 
+.calsys-calendar .calsys-category-filter .calsys-calendar-key-choice {
+    background: var(--calsys-entry-background);
+    border-color: var(--calsys-entry-color);
+    color: var(--calsys-entry-text);
+}
+
+.calsys-calendar .calsys-calendar-key-choice input {
+    accent-color: var(--calsys-entry-color);
+}
+
+.calsys-calendar .calsys-category-filter .calsys-calendar-key-choice:has(input:checked) {
+    box-shadow: 0 0 0 2px var(--calsys-entry-color);
+}
+
+.calsys-room-key .calsys-calendar-key-choice {
+    cursor: default;
+}
+
+.calsys-calendar-buffer-tag {
+    display: inline-block;
+    background: #e5e7eb;
+    color: #374151;
+    border-radius: 3px;
+    padding: 2px 5px;
+    font-size: 0.85em;
+    line-height: 1.3;
+}
+
 .calsys-calendar.calsys-calendar-staff .calsys-staff-type-choice input {
     accent-color: var(--calsys-entry-color, var(--calsys-staff));
 }

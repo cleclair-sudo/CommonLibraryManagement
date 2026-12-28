@@ -924,7 +924,8 @@ function calsys_admin_staff_calendar_page() {
     $calendar_entries = $wpdb->get_results($wpdb->prepare(
         "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes, recurrence_group, room_buffer_minutes
         FROM " . calsys_table('staff_calendar') . "
-        WHERE starts_at < %s AND ends_at >= %s " . calsys_staff_type_sql() . "
+        WHERE DATE_SUB(starts_at, INTERVAL room_buffer_minutes MINUTE) < %s
+        AND DATE_ADD(ends_at, INTERVAL room_buffer_minutes MINUTE) >= %s " . calsys_staff_type_sql() . "
         ORDER BY starts_at ASC",
         $grid_end->format('Y-m-d H:i:s'),
         $grid_start->format('Y-m-d H:i:s')

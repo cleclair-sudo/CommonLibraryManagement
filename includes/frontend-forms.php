@@ -163,7 +163,7 @@ function calsys_event_room_buffer_field($minutes = 0) {
             <option value="30" <?php selected((int) $minutes, 30); ?>><?php esc_html_e('Add 30 minutes before and after', 'community-calendar-study-rooms'); ?></option>
             <option value="60" <?php selected((int) $minutes, 60); ?>><?php esc_html_e('Add 1 hour before and after', 'community-calendar-study-rooms'); ?></option>
         </select>
-    </label><span class="description"><?php esc_html_e('Reserves extra room time for setup and cleanup without changing the displayed event start and end times. Applies only when a room is selected.', 'community-calendar-study-rooms'); ?></span></p>
+    </label><span class="description"><?php esc_html_e('Adds room time before and after the event. Staff see the extended times on calendars; visitors see only the original event times. Applies only when a room is selected.', 'community-calendar-study-rooms'); ?></span></p>
     <?php
     return ob_get_clean();
 }

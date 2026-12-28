@@ -14,6 +14,14 @@ function calsys_admin_redirect($page, $notice, $extra_args = array()) {
 function calsys_action_redirect($frontend, $page, $notice, $skipped = 0) {
     $extra_args = $skipped ? array('calsys_skipped' => absint($skipped)) : array();
     if ($frontend) {
+        if ($page === 'calsys-events' && $notice === 'saved' && current_user_can('manage_calendar_system')) {
+            $destination = wp_validate_redirect(wp_get_referer(), home_url('/'));
+            if (set_transient('calsys_saved_event_' . get_current_user_id(), true, 60)) {
+                wp_safe_redirect(preg_replace('/[?#].*$/', '', $destination));
+                exit;
+            }
+            error_log('CommonCalendar: unable to store event save confirmation.');
+        }
         calsys_frontend_redirect($notice, $extra_args);
     }
     calsys_admin_redirect($page, $notice, $extra_args);
@@ -36,6 +44,13 @@ function calsys_result_notice($content, $popup) {
 
 function calsys_public_notice($popup = false) {
     $key = sanitize_key(wp_unslash($_GET['calsys_notice'] ?? ''));
+    if ($key === '' && current_user_can('manage_calendar_system')) {
+        $saved_key = 'calsys_saved_event_' . get_current_user_id();
+        if (get_transient($saved_key)) {
+            delete_transient($saved_key);
+            $key = 'saved';
+        }
+    }
     $settings = calsys_get_settings();
     $registration_settings = $settings['event_registration'];
     $room_requests_settings = $settings['room_requests'];
@@ -306,6 +321,43 @@ function calsys_calendar_entry_style($event, $settings) {
     return '--calsys-entry-color: ' . $color . '; --calsys-entry-background: ' . $background . '; --calsys-entry-text: ' . $text;
 }
 
+function calsys_room_calendar_key($settings) {
+    global $wpdb;
+    $rooms = $wpdb->get_results("SELECT name, color, color_mode FROM " . calsys_table('rooms') . " ORDER BY name");
+    if (!is_array($rooms)) {
+        error_log('CommonCalendar: unable to load room calendar key: ' . $wpdb->last_error);
+        return '<div class="calsys-notice" role="status">' .
+            esc_html__('The room color key could not be loaded.', 'community-calendar-study-rooms') .
+            '</div>';
+    }
+    if (!$rooms) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <div class="calsys-category-filter calsys-room-key">
+        <fieldset class="calsys-category-filter-options">
+            <legend><?php esc_html_e('Room color key', 'community-calendar-study-rooms'); ?></legend>
+            <div class="calsys-category-checkboxes">
+                <?php foreach ($rooms as $room) :
+                    $entry = (object) array(
+                        'calendar_type' => 'room',
+                        'room_color' => $room->color,
+                        'room_color_mode' => $room->color_mode,
+                    );
+                    ?>
+                    <span class="calsys-category-choice calsys-calendar-key-choice" style="<?php echo esc_attr(calsys_calendar_entry_style($entry, $settings)); ?>">
+                        <?php echo esc_html($room->name); ?>
+                    </span>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
 function calsys_staff_entry_details($event, $starts_at, $ends_at, $room_names, $timezone) {
     $date_format = get_option('date_format');
     if (!empty($event->all_day)) {
@@ -339,13 +391,17 @@ function calsys_calendar_buffer_label($event) {
     if (!$minutes || (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
         return '';
     }
-    if (($event->calendar_type ?? '') === 'staff') {
-        return sprintf(__('Original event setup / cleanup: %d minutes before and after', 'community-calendar-study-rooms'), $minutes);
+    return sprintf(__('%dm clean/setup', 'community-calendar-study-rooms'), $minutes);
+}
+
+function calsys_calendar_display_times($event, $start, $end) {
+    if (!current_user_can('manage_calendar_system') || !empty($event->all_day) ||
+        ($event->calendar_type ?? '') === 'room' || empty($event->room_buffer_minutes) ||
+        (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
+        return array($start, $end);
     }
-    if (($event->calendar_type ?? '') === 'room') {
-        return sprintf(__('Room booking includes setup / cleanup: %d minutes before and after', 'community-calendar-study-rooms'), $minutes);
-    }
-    return sprintf(__('Event setup / cleanup setting: %d minutes before and after', 'community-calendar-study-rooms'), $minutes);
+    $minutes = (int) $event->room_buffer_minutes;
+    return array($start->modify("-$minutes minutes"), $end->modify("+$minutes minutes"));
 }
 
 function calsys_staff_entry_button($event, $details, $time_label = '') {
@@ -492,7 +548,11 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     foreach ($events as $event) {
         $starts_at = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->starts_at, $timezone);
         $ends_at = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->ends_at, $timezone);
-        if (!$starts_at || !$ends_at || $ends_at < $grid_start || $starts_at > $grid_end) {
+        if (!$starts_at || !$ends_at) {
+            continue;
+        }
+        list($starts_at, $ends_at) = calsys_calendar_display_times($event, $starts_at, $ends_at);
+        if ($ends_at < $grid_start || $starts_at > $grid_end) {
             continue;
         }
         $type = $event->calendar_type ?? 'event';
@@ -580,6 +640,9 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
             }
             $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->starts_at, $timezone);
             $end = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->ends_at, $timezone);
+            if ($start && $end) {
+                list($start, $end) = calsys_calendar_display_times($event, $start, $end);
+            }
             if ($start && $end && $start < $list_end && ($end > $list_start || ($end == $start && $start >= $list_start))) {
                 $print_events[] = array('event' => $event, 'start' => $start, 'end' => $end);
             }
@@ -628,8 +691,13 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                         <div class="calsys-category-checkboxes">
                             <?php foreach ($categories as $key => $category_data) :
                                 $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
+                                $filter_entry = (object) array(
+                                    'calendar_type' => 'event',
+                                    'category_color' => is_array($category_data) ? ($category_data['color'] ?? '') : '',
+                                    'category_color_mode' => is_array($category_data) ? ($category_data['color_mode'] ?? 'background') : 'background',
+                                );
                                 ?>
-                                <label class="calsys-category-choice">
+                                <label class="calsys-category-choice<?php echo $staff_access ? ' calsys-calendar-key-choice' : ''; ?>"<?php if ($staff_access) : ?> style="<?php echo esc_attr(calsys_calendar_entry_style($filter_entry, $settings)); ?>"<?php endif; ?>>
                                     <input type="checkbox" name="calsys_category[]" value="<?php echo esc_attr($key); ?>" <?php checked(in_array($key, $selected_categories, true)); ?>>
                                     <span><?php echo esc_html($label); ?></span>
                                 </label>
@@ -699,6 +767,9 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
         <?php else : ?>
             <div class="calsys-print-actions"><?php echo $print_buttons; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
         <?php endif; ?>
+        <?php if ($staff_access && in_array($calendar_type, array('rooms', 'combined'), true)) : ?>
+            <?php echo calsys_room_calendar_key($settings); ?>
+        <?php endif; ?>
         <?php if ($view !== 'day' && in_array($calendar_type, array('events', 'combined'), true)) : ?>
             <div class="calsys-print-events" hidden>
                 <h1><?php esc_html_e('Events', 'community-calendar-study-rooms'); ?></h1>
@@ -760,7 +831,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                     <div class="calsys-calendar-entry is-staff-<?php echo esc_attr(sanitize_html_class($event->entry_type ?? 'other')); ?>" style="<?php echo esc_attr(calsys_calendar_entry_style($event, $settings)); ?>">
                                         <?php echo calsys_staff_entry_button($event, $details); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <?php if ($buffer_label = calsys_calendar_buffer_label($event)) : ?>
-                                            <span class="calsys-calendar-entry-detail"><?php echo esc_html($buffer_label); ?></span>
+                                            <span class="calsys-calendar-buffer-tag"><?php echo esc_html($buffer_label); ?></span>
                                         <?php endif; ?>
                                         <?php if ($settings['calendar_display']['show_staff_entry_types'] && $details['type'] !== '') : ?>
                                             <span class="calsys-calendar-entry-detail"><?php echo esc_html($details['type']); ?></span>
@@ -857,7 +928,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                             <span class="calsys-calendar-entry-detail"><?php echo esc_html($detail); ?></span>
                                         <?php endif; ?>
                                         <?php if ($buffer_label = calsys_calendar_buffer_label($event)) : ?>
-                                            <span class="calsys-calendar-entry-detail"><?php echo esc_html($buffer_label); ?></span>
+                                            <span class="calsys-calendar-buffer-tag"><?php echo esc_html($buffer_label); ?></span>
                                         <?php endif; ?>
                                         <?php if (($event->calendar_type ?? '') === 'event' && !empty($event->category_label) && $settings['calendar_display']['show_event_entry_categories']) : ?>
                                             <span class="calsys-calendar-entry-category"><?php echo esc_html($event->category_label); ?></span>
@@ -1258,6 +1329,12 @@ function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = '
     $events = array();
     if (in_array($calendar_mode, array('events', 'rooms', 'combined'), true)) {
         $category_sql = calsys_event_category_sql() . calsys_event_group_filter_sql();
+        $start_sql = 'e.starts_at';
+        $end_sql = 'e.ends_at';
+        if (current_user_can('manage_calendar_system')) {
+            $start_sql = 'DATE_SUB(e.starts_at, INTERVAL IF(e.room_id > 0, e.room_buffer_minutes, 0) MINUTE)';
+            $end_sql = 'DATE_ADD(e.ends_at, INTERVAL IF(e.room_id > 0, e.room_buffer_minutes, 0) MINUTE)';
+        }
         $events = $wpdb->get_results($wpdb->prepare(
             "SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.capacity, e.status, e.category, e.registration_fields,
             e.registration_enabled, e.registration_recipients, e.image_id, e.flyer_image_id, e.room_buffer_minutes, e.facebook_days_before, e.facebook_post_status, e.facebook_post_message, e.show_registration_counts, e.show_registration_capacity, e.recurrence_group, e.staff_initials, e.series_id, e.register_all_recurrences,
@@ -1267,7 +1344,7 @@ function calsys_event_calendar_view($dialog_events = array(), $calendar_mode = '
             0 AS all_day, 'event' AS calendar_type,
             (SELECT COUNT(*) FROM " . calsys_table('registrations') . " r WHERE r.event_id = e.id) AS registration_count
             FROM " . calsys_table('events') . " e
-            WHERE e.status = 'published' AND e.starts_at < %s AND e.ends_at >= %s $category_sql
+            WHERE e.status = 'published' AND $start_sql < %s AND $end_sql >= %s $category_sql
             ORDER BY e.starts_at ASC",
             $grid_end->format('Y-m-d H:i:s'),
             $grid_start->format('Y-m-d H:i:s')
@@ -1669,7 +1746,8 @@ function calsys_staff_calendar_shortcode() {
     $entries = $wpdb->get_results($wpdb->prepare(
         "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes, recurrence_group, room_buffer_minutes
         FROM " . calsys_table('staff_calendar') . "
-        WHERE starts_at < %s AND ends_at >= %s " . calsys_staff_type_sql() . "
+        WHERE DATE_SUB(starts_at, INTERVAL room_buffer_minutes MINUTE) < %s
+        AND DATE_ADD(ends_at, INTERVAL room_buffer_minutes MINUTE) >= %s " . calsys_staff_type_sql() . "
         ORDER BY starts_at ASC",
         $grid_end->format('Y-m-d H:i:s'),
         $grid_start->format('Y-m-d H:i:s')

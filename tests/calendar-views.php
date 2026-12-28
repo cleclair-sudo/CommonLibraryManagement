@@ -23,6 +23,9 @@ function admin_url($path) { return '/wp-admin/' . $path; }
 function wp_json_encode($value) { return json_encode($value); }
 function calsys_equipment_for_source() { return array(); }
 function current_user_can($capability) { return $GLOBALS['staff']; }
+function get_current_user_id() { return 1; }
+function get_transient($key) { return false; }
+function delete_transient($key) {}
 function is_user_logged_in() { return $GLOBALS['logged_in']; }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function calsys_get_settings() {
@@ -456,7 +459,20 @@ $_GET = array('calsys_series' => 'yes');
 expect(calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01')) === array(), 'Non-library programs must not match named event series');
 $staff = true;
 $buffered = (object) array('calendar_type' => 'room', 'room_buffer_minutes' => 30);
-expect(strpos(calsys_calendar_buffer_label($buffered), '30') !== false, 'Staff must see room setup and cleanup time');
+expect(calsys_calendar_buffer_label($buffered) === '30m clean/setup', 'Staff must see a compact setup and cleanup tag');
+$start = new DateTimeImmutable('2027-01-10 12:00:00', wp_timezone());
+$end = new DateTimeImmutable('2027-01-10 13:00:00', wp_timezone());
+$buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'room_buffer_minutes' => 60);
+list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
+expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff event times must include both buffers');
+$buffered_event->calendar_type = 'staff';
+list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
+expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff copies must display their buffer snapshot');
+expect(calsys_calendar_display_times($buffered, $start, $end) === array($start, $end), 'Room bookings already include their buffer and must not expand again');
+$buffered_event->calendar_type = 'event';
+list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start->setTime(0, 30), $start->setTime(1, 30));
+expect($display_start->format('Y-m-d H:i') === '2027-01-09 23:30', 'Buffered entries must extend into the preceding day');
 $staff = false;
 expect(calsys_calendar_buffer_label($buffered) === '', 'Setup and cleanup details must not be public');
+expect(calsys_calendar_display_times($buffered_event, $start, $end) === array($start, $end), 'Visitors must see the original event times');
 echo "Calendar views passed.\n";

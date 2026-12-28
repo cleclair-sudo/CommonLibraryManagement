@@ -337,7 +337,7 @@ function calsys_admin_event_registrations_page() {
         }
     } else {
         $events = $wpdb->get_results($wpdb->prepare(
-            "SELECT e.id, e.title, e.starts_at, e.status, e.capacity, (SELECT COUNT(*) FROM $registrations_table r WHERE r.event_id = e.id) AS registration_count
+            "SELECT e.id, e.title, e.starts_at, e.status, e.capacity, e.registration_enabled, (SELECT COUNT(*) FROM $registrations_table r WHERE r.event_id = e.id) AS registration_count
             FROM $events_table e WHERE e.starts_at >= %s ORDER BY e.starts_at ASC, e.id ASC",
             current_time('mysql')
         ));
@@ -373,7 +373,9 @@ function calsys_admin_event_registrations_page() {
                         <li>
                             <a class="calsys-admin-card calsys-event-registration-link" href="<?php echo esc_url(add_query_arg('event_id', $upcoming_event->id, $list_url)); ?>">
                                 <span><strong><?php echo esc_html($upcoming_event->title); ?></strong><span><?php echo esc_html(mysql2date(get_option('date_format') . ' g:i A', $upcoming_event->starts_at)); ?><?php if ($upcoming_event->status === 'draft') : ?> &middot; <?php esc_html_e('Draft', 'community-calendar-study-rooms'); ?><?php endif; ?></span></span>
-                                <span class="calsys-registration-count"><?php echo esc_html(sprintf(_n('%d registration', '%d registrations', (int) $upcoming_event->registration_count, 'community-calendar-study-rooms'), (int) $upcoming_event->registration_count)); ?><?php if ($capacity > 0) : ?> &middot; <?php echo esc_html(sprintf(__('Limit: %d', 'community-calendar-study-rooms'), $capacity)); ?><?php endif; ?> &rarr;</span>
+                                <?php if (!empty($upcoming_event->registration_enabled)) : ?>
+                                    <span class="calsys-registration-count"><?php echo esc_html(sprintf(_n('%d registration', '%d registrations', (int) $upcoming_event->registration_count, 'community-calendar-study-rooms'), (int) $upcoming_event->registration_count)); ?><?php if ($capacity > 0) : ?> &middot; <?php echo esc_html(sprintf(__('Limit: %d', 'community-calendar-study-rooms'), $capacity)); ?><?php endif; ?> &rarr;</span>
+                                <?php endif; ?>
                             </a>
                         </li>
                     <?php endforeach; ?>
@@ -475,7 +477,10 @@ function calsys_admin_events_page() {
                 <summary><?php esc_html_e('Registration and capacity', 'community-calendar-study-rooms'); ?></summary>
                 <p><label for="calsys-event-capacity"><?php esc_html_e('Event registration limit (0 uses the global setting)', 'community-calendar-study-rooms'); ?></label><br>
                     <input id="calsys-event-capacity" name="capacity" type="number" min="0" step="1" value="<?php echo esc_attr($editing ? $editing->capacity : 0); ?>"></p>
-                <?php echo calsys_event_count_visibility_field($editing ? !empty($editing->show_registration_counts) : true); ?>
+                <?php echo calsys_event_count_visibility_field(
+                    $editing ? !empty($editing->show_registration_counts) : true,
+                    $editing ? !empty($editing->show_registration_capacity) : true
+                ); ?>
                 <?php echo calsys_event_registration_editor(
                     $editing ? !empty($editing->registration_enabled) : !empty($registration_defaults['enabled_by_default']),
                     $editing ? $saved_fields : $registration_defaults['default_fields'],
@@ -533,9 +538,11 @@ function calsys_admin_events_page() {
                     ?></td>
                     <td><?php echo esc_html($event->staff_initials ?? ''); ?></td>
                     <td>
+                        <?php if (!empty($event->registration_enabled)) : ?>
                         <a href="<?php echo esc_url(add_query_arg(array('page' => 'calsys-events', 'view_registrations' => $event->id), admin_url('admin.php'))); ?>">
                             <?php echo esc_html($event->registration_count); ?><?php if ($effective_capacity > 0) : ?> / <?php echo esc_html($effective_capacity); ?><?php endif; ?>
                         </a>
+                        <?php endif; ?>
                     </td>
                     <td><?php echo esc_html(ucfirst($event->status)); ?></td>
                     <td>
@@ -856,6 +863,7 @@ function calsys_admin_rooms_page() {
             <p class="description" data-calsys-recurrence-field hidden><?php esc_html_e('Conflicting bookings are skipped.', 'community-calendar-study-rooms'); ?></p>
             <?php echo calsys_room_availability_messages(true); ?>
             <div class="calsys-form-wide"><?php echo calsys_room_equipment_fields(); ?></div>
+            <?php echo calsys_public_room_program_fields(); ?>
             <?php submit_button(__('Confirm staff booking', 'community-calendar-study-rooms')); ?>
         </form>
         </section>
@@ -914,7 +922,7 @@ function calsys_admin_staff_calendar_page() {
     $grid_start = $month->modify('-' . (((int) $month->format('w') - calsys_week_start_day() + 7) % 7) . ' days');
     $grid_end = $grid_start->modify('+42 days');
     $calendar_entries = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes, recurrence_group
+        "SELECT id, title, entry_type, starts_at, ends_at, all_day, room_id, staff_initials, notes, recurrence_group, room_buffer_minutes
         FROM " . calsys_table('staff_calendar') . "
         WHERE starts_at < %s AND ends_at >= %s " . calsys_staff_type_sql() . "
         ORDER BY starts_at ASC",

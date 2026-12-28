@@ -100,6 +100,26 @@
     gap: 0.75rem;
 }
 
+.calsys-calendar-navigation > span {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.calsys-calendar-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.calsys-calendar-switcher a {
+    border: 1px solid var(--calsys-border);
+    border-radius: 0.25rem;
+    color: var(--calsys-accent);
+    padding: 0.4rem 0.65rem;
+    text-decoration: none;
+}
+
 .calsys-calendar-navigation a {
     border: 1px solid var(--calsys-border);
     border-radius: 0.25rem;
@@ -635,6 +655,10 @@
     padding: 0.55rem;
 }
 
+.calsys-hide-sundays .calsys-calendar-table th {
+    width: 16.666%;
+}
+
 .calsys-calendar-day {
     background: var(--calsys-calendar-background, transparent);
     color: var(--calsys-ink);
@@ -791,7 +815,7 @@
     background: var(--calsys-entry-background, var(--calsys-entry-color, var(--calsys-event)));
     border-radius: 0;
     color: var(--calsys-entry-text, #fff);
-    font-size: 0.82rem;
+    font-size: calc(0.82rem + 1pt);
     line-height: 1.25;
     margin: 0 0 0.15rem;
     overflow-wrap: anywhere;
@@ -963,6 +987,15 @@
 .calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time {
     color: var(--calsys-entry-text, #fff) !important;
     font-weight: 700;
+}
+
+.calsys-calendar-staff .calsys-calendar-entry,
+.calsys-calendar-staff .calsys-calendar-entry .calsys-calendar-entry-time,
+.calsys-calendar-staff .calsys-calendar-entry .calsys-calendar-entry-title,
+.calsys-calendar-staff .calsys-calendar-entry .calsys-staff-details-link,
+.calsys-calendar-staff .calsys-calendar-entry .calsys-calendar-entry-detail,
+.calsys-calendar-staff .calsys-calendar-entry .calsys-calendar-entry-category {
+    font-weight: 400;
 }
 
 .calsys-calendar .calsys-calendar-entry .calsys-event-title-link,
@@ -1834,7 +1867,7 @@
     }
 
     .calsys-public-calendar:not(.calsys-mobile-grid) .calsys-calendar-entry {
-        font-size: 0.9rem;
+        font-size: calc(0.9rem + 1pt);
         padding: 0.45rem 0.55rem;
     }
 

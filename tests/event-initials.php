@@ -71,6 +71,8 @@ function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
 }
 require __DIR__ . '/../includes/events.php';
+$biweekly = calsys_event_occurrences('2026-12-01 10:00:00', '2026-12-01 11:00:00', 'biweekly', 'count', 3, '');
+expect(array_column($biweekly, 0) === array('2026-12-01 10:00:00', '2026-12-15 10:00:00', '2026-12-29 10:00:00'), 'Biweekly events must repeat every two weeks');
 $wpdb = new EventTestDatabase();
 $post = array(
     'title' => 'Event', 'description' => '', 'starts_at' => '2026-12-01T10:00',

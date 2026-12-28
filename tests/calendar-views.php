@@ -29,7 +29,7 @@ function calsys_get_settings() {
     return array(
         'privacy' => array('hide_guest_room_bookings' => $GLOBALS['hide_guest_room_bookings'], 'show_room_names' => $GLOBALS['show_room_names'], 'show_room_status' => $GLOBALS['show_room_status'] ?? true),
         'booking_rules' => $GLOBALS['booking_rules'],
-        'calendar_display' => array('initial_month' => 'current', 'show_filter_heading' => $GLOBALS['show_filter_heading'] ?? 0),
+        'calendar_display' => array('initial_month' => 'current', 'show_filter_heading' => $GLOBALS['show_filter_heading'] ?? 0, 'hide_sundays' => $GLOBALS['hide_sundays'] ?? 0, 'public_program_category' => 'adult'),
         'event_registration' => array('confirmation_message' => '', 'disabled_message' => '', 'closed_message' => '', 'full_message' => ''),
         'room_requests' => array('submitted_message' => '', 'already_booked_message' => '', 'advance_booking_message' => ''),
     );
@@ -136,6 +136,18 @@ expect($view === 'week' && $selected->format('Y-m-d') === '2026-11-11', 'Invalid
 $_GET = array('calsys_view' => array('day'), 'calsys_date' => '2026-12-01');
 list($view, $selected) = calsys_calendar_view_state($month);
 expect($view === 'month' && $selected->format('Y-m-d') === '2026-12-01', 'Invalid view must fall back to month');
+$hide_sundays = 1;
+$_GET = array('calsys_view' => 'day', 'calsys_date' => '2026-11-08');
+list($view, $selected) = calsys_calendar_view_state($month);
+expect($view === 'day' && $selected->format('Y-m-d') === '2026-11-09', 'Day view must skip a hidden Sunday');
+$span_week = new DateTimeImmutable('2026-11-04', wp_timezone());
+$spans = array(array(
+    'first_day' => new DateTimeImmutable('2026-11-07', wp_timezone()),
+    'last_day' => new DateTimeImmutable('2026-11-09', wp_timezone()),
+));
+$lanes = calsys_staff_span_lanes($spans, $span_week, 6, true);
+expect($lanes[0][0]['column'] === 3 && $lanes[0][0]['length'] === 2, 'Staff spans must skip Sunday without shifting the remaining columns');
+$hide_sundays = 0;
 $fields = calsys_calendar_hidden_query_fields(array('page_id' => '6', 'filter' => array('x' => '<value>')));
 expect(strpos($fields, 'name="page_id" value="6"') !== false && strpos($fields, 'name="filter[x]" value="&lt;value&gt;"') !== false, 'Query parameters must be retained and escaped');
 
@@ -424,4 +436,27 @@ foreach (array('month', 'week', 'day') as $view) {
 }
 $html = calsys_render_calendar('Calendar', array(), $month, 'combined', 'month', $month, true, 'combined');
 expect(strpos($html, 'calsys-mobile-grid') === false, 'The combined public calendar must retain its mobile layout');
+
+$wpdb = new class extends CalendarTestDatabase {
+    public $program_query = '';
+    public function get_results($sql) {
+        $this->program_query = $sql;
+        return array((object) array(
+            'id' => 17, 'public_program_title' => 'Community group', 'public_program_description' => 'Open to all',
+            'booking_date' => '2026-11-12', 'starts_at' => '10:00:00', 'ends_at' => '11:00:00', 'recurrence_group' => '',
+        ));
+    }
+};
+$event_categories = array('adult' => 'Adult');
+$_GET = array();
+$programs = calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01'));
+expect(count($programs) === 1 && $programs[0]->id === -17 && $programs[0]->title === 'Community group', 'A booking must provide its public program details');
+expect(strpos($wpdb->program_query, "b.status = 'approved'") !== false, 'Only approved bookings may publish programs');
+$_GET = array('calsys_series' => 'yes');
+expect(calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01')) === array(), 'Non-library programs must not match named event series');
+$staff = true;
+$buffered = (object) array('calendar_type' => 'room', 'room_buffer_minutes' => 30);
+expect(strpos(calsys_calendar_buffer_label($buffered), '30') !== false, 'Staff must see room setup and cleanup time');
+$staff = false;
+expect(calsys_calendar_buffer_label($buffered) === '', 'Setup and cleanup details must not be public');
 echo "Calendar views passed.\n";

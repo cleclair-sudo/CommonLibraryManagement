@@ -22,6 +22,10 @@ class RoomSeriesDatabase {
     }
 }
 function calsys_table($name) { return $name; }
+function add_action() {}
+function wp_unslash($value) { return $value; }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function wp_kses_post($value) { return $value; }
 function expect($condition, $message) {
     if (!$condition) {
         fwrite(STDERR, $message . "\n");
@@ -29,6 +33,14 @@ function expect($condition, $message) {
     }
 }
 require __DIR__ . '/../includes/room-series.php';
+require __DIR__ . '/../includes/room-actions.php';
+
+$_POST = array('public_program_present' => '1', 'public_program' => '1', 'public_program_title' => 'Community group', 'public_program_description' => 'Open to all');
+expect(calsys_posted_public_program() === array('public_program_title' => 'Community group', 'public_program_description' => 'Open to all'), 'Public program details must be saved with the booking');
+$_POST['public_program_title'] = ' ';
+expect(calsys_posted_public_program() === false, 'A public program must have a title');
+$_POST = array('public_program_present' => '1');
+expect(calsys_posted_public_program()['public_program_title'] === '', 'Unchecking the program must remove its public title');
 
 $wpdb = new RoomSeriesDatabase();
 $wpdb->rows = array(

@@ -47,6 +47,30 @@ function calsys_save_room() {
 }
 add_action('admin_post_calsys_save_room', 'calsys_save_room');
 
+function calsys_posted_public_program() {
+    if (!isset($_POST['public_program_present'])) {
+        return null;
+    }
+    if ($_POST['public_program_present'] !== '1' ||
+        (isset($_POST['public_program']) && $_POST['public_program'] !== '1')) {
+        return false;
+    }
+    if (!isset($_POST['public_program'])) {
+        return array('public_program_title' => '', 'public_program_description' => '');
+    }
+    $title = $_POST['public_program_title'] ?? null;
+    $description = $_POST['public_program_description'] ?? null;
+    if (!is_string($title) || !is_string($description)) {
+        return false;
+    }
+    $title = sanitize_text_field(wp_unslash($title));
+    $description = wp_kses_post(wp_unslash($description));
+    if ($title === '' || strlen($title) > 200 || strlen($description) > 65535) {
+        return false;
+    }
+    return array('public_program_title' => $title, 'public_program_description' => $description);
+}
+
 /** Validates and saves a patron room request or an immediately confirmed staff booking. */
 function calsys_save_booking($staff_booking = false, $frontend = false) {
     global $wpdb;
@@ -117,8 +141,12 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         (isset($_POST['recurring']) && (!$staff_booking || $booking_id))) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
     }
+    $program = $staff_booking ? calsys_posted_public_program() : null;
+    if ($program === false) {
+        calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+    }
     if ($staff_booking && ((!$booking_id && isset($_POST['recurring'])) || ($booking_id && $scope !== 'one'))) {
-        calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials ?? '', $equipment, $frontend);
+        calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials ?? '', $equipment, $frontend, $program);
     }
     if ($wpdb->query('START TRANSACTION') === false) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'transaction_failed');
@@ -162,6 +190,9 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     );
     if ($staff_booking) {
         $booking_data['title'] = $title;
+        if (is_array($program)) {
+            $booking_data += $program;
+        }
     }
     if ($staff_booking && !$booking_id) {
         $booking_data['staff_initials'] = $staff_initials;
@@ -173,12 +204,16 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     if ($booking_id) {
         unset($booking_data['requester_name'], $booking_data['requester_email']);
         $existing = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, status, source_type FROM " . calsys_table('bookings') . " WHERE id = %d FOR UPDATE",
+            "SELECT id, status, source_type, room_id, booking_date, starts_at, ends_at FROM " . calsys_table('bookings') . " WHERE id = %d FOR UPDATE",
             $booking_id
         ));
         if (!$existing || ($existing->source_type ?? '') === 'event' || !in_array($existing->status, array('pending', 'approved'), true)) {
             $wpdb->query('ROLLBACK');
             calsys_frontend_redirect('invalid_room_request');
+        }
+        if ((int) $existing->room_id !== (int) $booking['room_id'] || $existing->booking_date !== $booking['date'] ||
+            $existing->starts_at !== $booking['start'] || $existing->ends_at !== $booking['end']) {
+            $booking_data['room_buffer_minutes'] = 0;
         }
         $saved = $wpdb->update(
             calsys_table('bookings'),
@@ -316,7 +351,7 @@ function calsys_public_room_booking() {
     $frontend = !empty($_POST['calsys_frontend']);
     $staff_booking = $frontend && !empty($_POST['staff_booking']);
     if ($staff_booking && !empty($_POST['public_event'])) {
-        if (!empty($_POST['booking_id'])) {
+        if (!empty($_POST['booking_id']) || isset($_POST['public_program'])) {
             calsys_frontend_redirect('invalid');
         }
         if (!absint($_POST['room_id'] ?? 0)) {

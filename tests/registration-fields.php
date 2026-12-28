@@ -56,13 +56,18 @@ foreach (array('text', 'select') as $type) {
 }
 
 $staff = false;
-$hidden_event = (object) array('show_registration_counts' => 0);
-$visible_event = (object) array('show_registration_counts' => 1);
+$hidden_event = (object) array('registration_enabled' => 1, 'show_registration_counts' => 0, 'show_registration_capacity' => 1);
+$visible_event = (object) array('registration_enabled' => 1, 'show_registration_counts' => 1, 'show_registration_capacity' => 0);
 expect(!calsys_show_public_registration_counts($hidden_event), 'Hidden event counts must not be public');
 expect(calsys_show_public_registration_counts($visible_event), 'Visible event counts must be public');
+expect(calsys_show_public_registration_capacity($hidden_event), 'Capacity visibility must be independent of count visibility');
+expect(!calsys_show_public_registration_capacity($visible_event), 'Hidden capacity must not be public');
 $staff = true;
 expect(calsys_show_public_registration_counts($hidden_event), 'Staff must still see hidden event counts');
-expect(strpos(calsys_event_count_visibility_field(false), 'checked') === false, 'Editing a hidden event must start unchecked');
+expect(calsys_show_public_registration_capacity($visible_event), 'Staff must still see hidden capacity');
+$visible_event->registration_enabled = 0;
+expect(!calsys_show_public_registration_counts($visible_event) && !calsys_show_public_registration_capacity($visible_event), 'Events without online registration must not show counts or capacity');
+expect(strpos(calsys_event_count_visibility_field(false, false), 'checked') === false, 'Editing a hidden event must start unchecked');
 expect(strpos(calsys_event_count_visibility_field(true), 'checked') !== false, 'New events must default to showing counts');
 
 $wpdb = new class {

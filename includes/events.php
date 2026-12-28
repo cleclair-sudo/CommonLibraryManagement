@@ -10,6 +10,9 @@ function calsys_occurrence_start($start, $frequency, $index) {
     if ($frequency === 'weekly') {
         return $start->modify('+' . ($index * 7) . ' days');
     }
+    if ($frequency === 'biweekly') {
+        return $start->modify('+' . ($index * 14) . ' days');
+    }
 
     // Keep the original day where possible, or use the last day of the month.
     $month = $start->modify('first day of this month')->modify('+' . $index . ' months');
@@ -28,7 +31,7 @@ function calsys_event_occurrences($starts_at, $ends_at, $frequency, $end_type, $
     if ($frequency === 'none') {
         return $occurrences;
     }
-    if (!in_array($frequency, array('daily', 'weekly', 'monthly'), true) || !in_array($end_type, array('count', 'date'), true)) {
+    if (!in_array($frequency, array('daily', 'weekly', 'biweekly', 'monthly'), true) || !in_array($end_type, array('count', 'date'), true)) {
         return false;
     }
     $end_day_offset = (int) $start->setTime(0, 0)->diff($end->setTime(0, 0))->format('%a');
@@ -72,7 +75,7 @@ function calsys_event_occurrences($starts_at, $ends_at, $frequency, $end_type, $
 function calsys_copy_event_to_staff($event_id) {
     global $wpdb;
     $event = $wpdb->get_row($wpdb->prepare(
-        "SELECT e.title, e.starts_at, e.ends_at, e.staff_initials, e.description, e.recurrence_group, r.name AS room_name
+        "SELECT e.title, e.starts_at, e.ends_at, e.staff_initials, e.description, e.recurrence_group, e.room_id, e.room_buffer_minutes, r.name AS room_name
         FROM " . calsys_table('events') . " e
         LEFT JOIN " . calsys_table('rooms') . " r ON r.id = e.room_id WHERE e.id = %d",
         $event_id
@@ -97,6 +100,7 @@ function calsys_copy_event_to_staff($event_id) {
         'staff_initials' => $event->staff_initials,
         'room_id' => 0,
         'notes' => trim($notes),
+        'room_buffer_minutes' => !empty($event->room_id) ? (int) ($event->room_buffer_minutes ?? 0) : 0,
         'entry_type' => isset($types['other']) ? 'other' : array_key_first($types),
         'recurrence_group' => $event->recurrence_group,
         'created_at' => current_time('mysql'),
@@ -188,7 +192,8 @@ function calsys_save_event($frontend = false) {
     if ($flyer_image_id && !wp_attachment_is_image($flyer_image_id)) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
-    if (isset($_POST['registration_enabled']) && !is_scalar($_POST['registration_enabled'])) {
+    if ((isset($_POST['registration_enabled_present']) && $_POST['registration_enabled_present'] !== '1') ||
+        (isset($_POST['registration_enabled']) && $_POST['registration_enabled'] !== '1')) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
     $registration_enabled = isset($_POST['registration_enabled']) && wp_unslash($_POST['registration_enabled']) === '1';
@@ -226,7 +231,7 @@ function calsys_save_event($frontend = false) {
     } else {
         $registration_recipients = array();
     }
-    if ($saved_registration && !isset($_POST['registration_enabled'])) {
+    if ($saved_registration && !isset($_POST['registration_enabled_present']) && !isset($_POST['registration_enabled'])) {
         $registration_enabled = !empty($saved_registration->registration_enabled);
     }
     $room_id = absint($_POST['room_id'] ?? 0);
@@ -336,6 +341,17 @@ function calsys_save_event($frontend = false) {
         $formats[] = '%d';
     } elseif (!$event_id) {
         $data['show_registration_counts'] = 1;
+        $formats[] = '%d';
+    }
+    if (isset($_POST['show_registration_capacity_present'])) {
+        if ($_POST['show_registration_capacity_present'] !== '1' ||
+            (isset($_POST['show_registration_capacity']) && $_POST['show_registration_capacity'] !== '1')) {
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+        }
+        $data['show_registration_capacity'] = isset($_POST['show_registration_capacity']) ? 1 : 0;
+        $formats[] = '%d';
+    } elseif (!$event_id) {
+        $data['show_registration_capacity'] = 1;
         $formats[] = '%d';
     }
     if ($wpdb->query('START TRANSACTION') === false || !calsys_lock_linked_room_ids('event', $event_id, $room_id)) {

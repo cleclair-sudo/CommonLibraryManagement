@@ -421,8 +421,9 @@ function calsys_sync_linked_room_reservations($source_type, $source_id, $room_id
             'source_type' => $source_type,
             'source_id' => $source_id,
             'staff_initials' => $staff_initials,
+            'room_buffer_minutes' => $source_type === 'event' ? $buffer_minutes : 0,
             'created_at' => current_time('mysql'),
-        ), array('%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s'));
+        ), array('%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s'));
         if ($inserted === false) {
             return false;
         }

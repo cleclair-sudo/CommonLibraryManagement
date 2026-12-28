@@ -2,6 +2,45 @@
     'use strict';
 
     var labels = window.calsysPublic || {};
+    var changedForms = new WeakSet();
+    var changedContent = false;
+    var submitting = false;
+
+    ['input', 'change'].forEach(function (name) {
+        document.addEventListener(name, function (event) {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+            var form = event.target.closest('form');
+            if (form && !form.matches('[data-calsys-auto-submit]')) {
+                changedForms.add(form);
+            } else if (!form && event.target.closest('[contenteditable="true"]')) {
+                changedContent = true;
+            }
+        });
+    });
+
+    document.addEventListener('close', function (event) {
+        if (event.target instanceof HTMLDialogElement) {
+            event.target.querySelectorAll('form').forEach(function (form) {
+                changedForms.delete(form);
+            });
+        }
+    }, true);
+
+    document.addEventListener('submit', function () {
+        submitting = true;
+    });
+
+    window.setInterval(function () {
+        if (!document.querySelector('.calsys-calendar-widget') || document.hidden || changedContent || submitting ||
+            document.querySelector('dialog[open], .media-modal, [contenteditable="true"]:focus, iframe:focus') ||
+            (document.activeElement && document.activeElement.matches('input, textarea, select')) ||
+            Array.from(document.forms).some(function (form) { return changedForms.has(form); })) {
+            return;
+        }
+        window.location.reload();
+    }, 60000);
 
     document.addEventListener('click', function (event) {
         if (!(event.target instanceof Element)) {
@@ -266,13 +305,29 @@
         }
     }
 
+    function updateProgramControls(form, publicEvent) {
+        var programSection = form.querySelector('[data-calsys-non-library-program]');
+        if (programSection) {
+            programSection.hidden = publicEvent;
+            programSection.querySelectorAll('input, textarea').forEach(function (input) {
+                input.disabled = publicEvent;
+            });
+            var programToggle = programSection.querySelector('[data-calsys-toggle-program]');
+            var programTitle = programSection.querySelector('[name="public_program_title"]');
+            var programFields = programSection.querySelector('[data-calsys-program-fields]');
+            programFields.hidden = !programToggle.checked;
+            programTitle.required = !publicEvent && programToggle.checked;
+        }
+    }
+
     function updateBookingControls(form, publicEventToggle) {
+        var publicEvent = !!(publicEventToggle && publicEventToggle.checked);
+        updateProgramControls(form, publicEvent);
         if (!publicEventToggle) {
             return;
         }
         var publicEventFields = form.querySelector('[data-calsys-public-event-fields]');
         var privateBookingFields = form.querySelectorAll('[data-calsys-private-booking-field]');
-        var publicEvent = publicEventToggle.checked;
         if (publicEventFields) {
             publicEventFields.hidden = !publicEvent;
             var publicInputs = publicEventFields.querySelectorAll('input, select, textarea, button');
@@ -1018,6 +1073,14 @@
                 setValue(editRoomForm, 'starts_at', button.dataset.start);
                 setValue(editRoomForm, 'ends_at', button.dataset.end);
                 setValue(editRoomForm, 'title', button.dataset.title);
+                var programToggle = editRoomForm.querySelector('[data-calsys-toggle-program]');
+                if (programToggle) {
+                    programToggle.checked = !!button.dataset.programTitle;
+                    setValue(editRoomForm, 'public_program_title', button.dataset.programTitle || '');
+                    setValue(editRoomForm, 'public_program_description', button.dataset.programDescription || '');
+                    var programSection = programToggle.closest('details');
+                    programSection.open = programToggle.checked;
+                }
                 var roomScope = editRoomForm.querySelector('[data-calsys-room-scope]');
                 if (roomScope) {
                     roomScope.hidden = !button.dataset.recurrenceGroup;
@@ -1113,6 +1176,10 @@
                 var showRegistrationCounts = editEventForm.querySelector('[name="show_registration_counts"]');
                 if (showRegistrationCounts) {
                     showRegistrationCounts.checked = button.dataset.showRegistrationCounts === '1';
+                }
+                var showRegistrationCapacity = editEventForm.querySelector('[name="show_registration_capacity"]');
+                if (showRegistrationCapacity) {
+                    showRegistrationCapacity.checked = button.dataset.showRegistrationCapacity === '1';
                 }
                 setValue(editEventForm, 'status', button.dataset.status);
                 setValue(editEventForm, 'category', button.dataset.category);

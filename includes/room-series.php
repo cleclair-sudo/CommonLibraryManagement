@@ -97,7 +97,7 @@ function calsys_room_series_notice_details() {
     return sprintf(__('Skipped proposed times: %s.', 'community-calendar-study-rooms'), implode(', ', $dates));
 }
 
-function calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials, $equipment, $frontend) {
+function calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials, $equipment, $frontend, $program = null) {
     global $wpdb;
     $page = 'calsys-rooms';
     if (!calsys_room_series_transactional()) {
@@ -198,6 +198,10 @@ function calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_i
         calsys_room_series_redirect($frontend, 'room_series_all_conflicts', $skipped, $skipped_schedules);
     }
     $group = $booking_id ? $anchor->recurrence_group : wp_generate_uuid4();
+    $existing_entries = array();
+    foreach ($entries as $entry) {
+        $existing_entries[(int) $entry->id] = $entry;
+    }
     $changes = array();
     $outside_hours = 0;
     foreach ($accepted as $id => $schedule) {
@@ -206,6 +210,16 @@ function calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_i
         }
         $data = array('room_id' => $booking['room_id'], 'title' => $title, 'booking_date' => $schedule['date'],
             'starts_at' => $schedule['start'], 'ends_at' => $schedule['end']);
+        if (is_array($program)) {
+            $data += $program;
+        }
+        if ($booking_id) {
+            $existing = $existing_entries[$id];
+            if ((int) $existing->room_id !== (int) $booking['room_id'] || $existing->booking_date !== $schedule['date'] ||
+                $existing->starts_at !== $schedule['start'] || $existing->ends_at !== $schedule['end']) {
+                $data['room_buffer_minutes'] = 0;
+            }
+        }
         if (!$booking_id) {
             $data += array('requester_name' => '', 'requester_email' => '', 'request_reason' => '', 'status' => 'approved',
                 'source_type' => 'private', 'source_id' => 0, 'staff_initials' => $staff_initials,

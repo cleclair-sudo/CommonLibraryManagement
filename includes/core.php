@@ -41,6 +41,7 @@ function calsys_activate() {
         ends_at datetime NOT NULL,
         capacity int(10) unsigned NOT NULL DEFAULT 0,
         show_registration_counts tinyint(1) NULL DEFAULT NULL,
+        show_registration_capacity tinyint(1) NULL DEFAULT NULL,
         category varchar(40) NOT NULL DEFAULT 'adult',
         registration_fields longtext NOT NULL,
         registration_enabled tinyint(1) NOT NULL DEFAULT 0,
@@ -107,6 +108,9 @@ function calsys_activate() {
         requester_name varchar(200) NOT NULL,
         requester_email varchar(200) NOT NULL,
         request_reason text NOT NULL,
+        public_program_title varchar(200) NOT NULL DEFAULT '',
+        public_program_description text NULL,
+        room_buffer_minutes smallint(5) unsigned NOT NULL DEFAULT 0,
         booking_date date NOT NULL,
         starts_at time NOT NULL,
         ends_at time NOT NULL,
@@ -132,6 +136,7 @@ function calsys_activate() {
         room_id bigint(20) unsigned NOT NULL DEFAULT 0,
         staff_initials varchar(40) NOT NULL DEFAULT '',
         notes text NOT NULL,
+        room_buffer_minutes smallint(5) unsigned NOT NULL DEFAULT 0,
         recurrence_group varchar(36) NOT NULL DEFAULT '',
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
@@ -309,6 +314,27 @@ function calsys_activate() {
         ));
         if ($migrated === false) {
             error_log('CommonCalendar: unable to preserve event count visibility during database upgrade: ' . $wpdb->last_error);
+            return;
+        }
+    }
+
+    if ($previous_db_version < 36) {
+        $migrated = $wpdb->query("UPDATE " . calsys_table('events') . " SET show_registration_capacity = show_registration_counts WHERE show_registration_capacity IS NULL");
+        if ($migrated === false) {
+            error_log('CommonCalendar: unable to preserve event capacity visibility during database upgrade: ' . $wpdb->last_error);
+            return;
+        }
+    }
+
+    if ($previous_db_version < 37) {
+        foreach (array('public_program_title', 'public_program_description', 'room_buffer_minutes') as $column) {
+            if (!$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('bookings') . " LIKE '$column'")) {
+                error_log('CommonCalendar: unable to add room booking column ' . $column . ': ' . $wpdb->last_error);
+                return;
+            }
+        }
+        if (!$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('staff_calendar') . " LIKE 'room_buffer_minutes'")) {
+            error_log('CommonCalendar: unable to add staff setup and cleanup details: ' . $wpdb->last_error);
             return;
         }
     }
@@ -788,6 +814,7 @@ function calsys_event_registration_editor($enabled = false, $fields = array(), $
     ?>
     <fieldset class="calsys-event-registration-settings">
         <legend><?php esc_html_e('Online registration', 'community-calendar-study-rooms'); ?></legend>
+        <input type="hidden" name="registration_enabled_present" value="1">
         <label class="calsys-checkbox-label">
             <input name="registration_enabled" type="checkbox" value="1" data-calsys-toggle-registration <?php checked($enabled); ?>>
             <?php esc_html_e('Enable online registration', 'community-calendar-study-rooms'); ?>
@@ -951,6 +978,8 @@ function calsys_default_settings() {
         ),
         'calendar_display' => array(
             'week_start_day' => 'site',
+            'hide_sundays' => 0,
+            'public_program_category' => 'adult',
             'initial_month' => 'current',
             'listing_font' => 'system',
             'text_size' => 14,
@@ -1187,6 +1216,9 @@ function calsys_get_settings() {
     }
     $settings['calendar_display'] = array(
         'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
+        'hide_sundays' => isset($display['hide_sundays']) ? (int) (bool) $display['hide_sundays'] : $defaults['calendar_display']['hide_sundays'],
+        'public_program_category' => is_string($display['public_program_category'] ?? null) && isset($settings['event_categories'][$display['public_program_category']])
+            ? $display['public_program_category'] : (isset($settings['event_categories']['adult']) ? 'adult' : array_key_first($settings['event_categories'])),
         'initial_month' => in_array($display['initial_month'] ?? '', array('current', 'next'), true)
             ? $display['initial_month'] : $defaults['calendar_display']['initial_month'],
         'listing_font' => $listing_font,
@@ -1338,8 +1370,13 @@ function calsys_event_registration_is_open($starts_at) {
 }
 
 function calsys_show_public_registration_counts($event) {
-    return current_user_can('manage_calendar_system') ||
-        !empty($event->show_registration_counts);
+    return !empty($event->registration_enabled) &&
+        (current_user_can('manage_calendar_system') || !empty($event->show_registration_counts));
+}
+
+function calsys_show_public_registration_capacity($event) {
+    return !empty($event->registration_enabled) &&
+        (current_user_can('manage_calendar_system') || !empty($event->show_registration_capacity));
 }
 
 function calsys_show_public_category_labels() {

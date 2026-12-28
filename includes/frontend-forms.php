@@ -85,10 +85,11 @@ function calsys_staff_access_link($action = 'room', $icon_only = false) {
     return $output . '</nav>';
 }
 
-function calsys_event_count_visibility_field($show = true) {
+function calsys_event_count_visibility_field($show = true, $show_capacity = true) {
     ob_start();
     ?>
-    <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="show_registration_counts" type="checkbox" value="1" <?php checked($show); ?>> <?php esc_html_e('Show attendee counts and capacity publicly', 'community-calendar-study-rooms'); ?></label><input type="hidden" name="show_registration_counts_present" value="1"></p>
+    <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="show_registration_counts" type="checkbox" value="1" <?php checked($show); ?>> <?php esc_html_e('Show attendee count publicly', 'community-calendar-study-rooms'); ?></label><input type="hidden" name="show_registration_counts_present" value="1"></p>
+    <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="show_registration_capacity" type="checkbox" value="1" <?php checked($show_capacity); ?>> <?php esc_html_e('Show registration capacity publicly', 'community-calendar-study-rooms'); ?></label><input type="hidden" name="show_registration_capacity_present" value="1"></p>
     <?php
     return ob_get_clean();
 }
@@ -122,6 +123,7 @@ function calsys_recurrence_fields($frequency = 'daily') {
             <select name="recurrence_frequency">
                 <option value="daily" <?php selected($frequency, 'daily'); ?>><?php esc_html_e('Daily', 'community-calendar-study-rooms'); ?></option>
                 <option value="weekly" <?php selected($frequency, 'weekly'); ?>><?php esc_html_e('Weekly', 'community-calendar-study-rooms'); ?></option>
+                <option value="biweekly" <?php selected($frequency, 'biweekly'); ?>><?php esc_html_e('Every two weeks', 'community-calendar-study-rooms'); ?></option>
                 <option value="monthly" <?php selected($frequency, 'monthly'); ?>><?php esc_html_e('Monthly', 'community-calendar-study-rooms'); ?></option>
             </select>
         </label>
@@ -423,6 +425,23 @@ function calsys_calendar_room_conflict_attributes() {
         '" data-conflict-error="' . esc_attr__('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms') . '"';
 }
 
+function calsys_public_room_program_fields() {
+    ob_start();
+    ?>
+    <details class="calsys-form-section" data-calsys-non-library-program>
+        <summary><?php esc_html_e('Public non-library program', 'community-calendar-study-rooms'); ?></summary>
+        <input type="hidden" name="public_program_present" value="1">
+        <p><label class="calsys-checkbox-label"><input type="checkbox" name="public_program" value="1" data-calsys-toggle-program> <?php esc_html_e('Create public non-library program', 'community-calendar-study-rooms'); ?></label></p>
+        <div data-calsys-program-fields>
+            <p><label><?php esc_html_e('Public title', 'community-calendar-study-rooms'); ?><input type="text" name="public_program_title" maxlength="200"></label></p>
+            <p><label><?php esc_html_e('Public description', 'community-calendar-study-rooms'); ?><textarea name="public_program_description" rows="3"></textarea></label></p>
+        </div>
+        <p class="description"><?php esc_html_e('The public program follows this booking and is excluded from upcoming event cards.', 'community-calendar-study-rooms'); ?></p>
+    </details>
+    <?php
+    return ob_get_clean();
+}
+
 function calsys_room_availability_messages($staff = false) {
     $html = '<div class="calsys-room-availability calsys-form-wide" aria-live="polite" data-calsys-availability ' .
         'data-closed="' . esc_attr__('The room is closed on this date.', 'community-calendar-study-rooms') . '" ' .
@@ -532,7 +551,7 @@ function calsys_front_room_form($standalone = false) {
                             <option value="future"><?php esc_html_e('This and future bookings', 'community-calendar-study-rooms'); ?></option>
                             <option value="all"><?php esc_html_e('All recurring bookings', 'community-calendar-study-rooms'); ?></option>
                         </select></label>
-                        <span class="description"><?php esc_html_e('Conflicting occurrences are skipped and left unchanged.', 'community-calendar-study-rooms'); ?></span></p>
+                        <span class="description"><?php esc_html_e('The title, public program, room, and equipment apply to the selected bookings. Conflicting occurrences are skipped and left unchanged.', 'community-calendar-study-rooms'); ?></span></p>
                     <div class="calsys-form-wide" data-calsys-room-repeat>
                         <p><label class="calsys-checkbox-label"><input name="recurring" type="checkbox" value="1" data-calsys-toggle-recurrence> <?php esc_html_e('Repeat this booking or event', 'community-calendar-study-rooms'); ?></label></p>
                         <?php echo calsys_recurrence_fields('weekly'); ?>
@@ -544,6 +563,9 @@ function calsys_front_room_form($standalone = false) {
                 <div class="calsys-form-wide"><?php echo calsys_room_equipment_fields(); ?></div>
                 </div>
             </section>
+            <?php if ($staff_booking) : ?>
+                <?php echo calsys_public_room_program_fields(); ?>
+            <?php endif; ?>
             <?php if (!$staff_booking) : ?>
             <section class="calsys-form-section">
                 <h3><?php esc_html_e('Contact information', 'community-calendar-study-rooms'); ?></h3>

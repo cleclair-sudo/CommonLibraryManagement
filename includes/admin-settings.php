@@ -932,6 +932,15 @@ function calsys_admin_settings_page() {
                             <option value="<?php echo esc_attr($day); ?>" <?php selected($settings['calendar_display']['week_start_day'], $day); ?>><?php echo esc_html($label); ?></option>
                         <?php endforeach; ?>
                     </select></td></tr>
+                <tr><th scope="row"><?php esc_html_e('Sundays', 'community-calendar-study-rooms'); ?></th>
+                    <td><label><input name="calendar_display[hide_sundays]" type="checkbox" value="1" <?php checked($settings['calendar_display']['hide_sundays']); ?>> <?php esc_html_e('Hide Sundays on calendars', 'community-calendar-study-rooms'); ?></label>
+                        <p class="description"><?php esc_html_e('Sunday entries remain saved but are not shown in calendar views.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><label for="calsys-public-program-category"><?php esc_html_e('Non-library program category', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><select id="calsys-public-program-category" name="calendar_display[public_program_category]">
+                        <?php foreach ($settings['event_categories'] as $key => $category) : ?>
+                            <option value="<?php echo esc_attr($key); ?>" <?php selected($settings['calendar_display']['public_program_category'], $key); ?>><?php echo esc_html(is_array($category) ? $category['label'] : $category); ?></option>
+                        <?php endforeach; ?>
+                    </select><p class="description"><?php esc_html_e('Used for public non-library programs created from room bookings. Save new event categories before selecting one here.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><label for="calsys-initial-month"><?php esc_html_e('Initial calendar month', 'community-calendar-study-rooms'); ?></label></th>
                     <td><select id="calsys-initial-month" name="calendar_display[initial_month]">
                         <option value="current" <?php selected($settings['calendar_display']['initial_month'], 'current'); ?>><?php esc_html_e('Current month', 'community-calendar-study-rooms'); ?></option>
@@ -1393,7 +1402,7 @@ function calsys_save_settings() {
     if (strlen($combined_title) > 200) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
-    foreach (array('week_start_day', 'initial_month', 'show_category_labels', 'show_event_entry_categories', 'show_staff_entry_types', 'white_background', 'rounded_entries', 'show_filter_heading') as $display_key) {
+    foreach (array('week_start_day', 'initial_month', 'hide_sundays', 'show_category_labels', 'show_event_entry_categories', 'show_staff_entry_types', 'white_background', 'rounded_entries', 'show_filter_heading') as $display_key) {
         if (isset($posted_display[$display_key]) && !is_scalar($posted_display[$display_key])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
         }
@@ -1405,6 +1414,10 @@ function calsys_save_settings() {
     }
     $initial_month = sanitize_key($posted_display['initial_month'] ?? 'current');
     if (!in_array($initial_month, array('current', 'next'), true)) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
+    $program_category = $posted_display['public_program_category'] ?? $old_settings['calendar_display']['public_program_category'];
+    if (!is_string($program_category)) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
     $listing_font = $posted_display['listing_font'] ?? $old_settings['calendar_display']['listing_font'];
@@ -1534,6 +1547,8 @@ function calsys_save_settings() {
         ),
         'calendar_display' => array(
             'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
+            'hide_sundays' => isset($posted_display['hide_sundays']) ? 1 : 0,
+            'public_program_category' => $program_category,
             'initial_month' => $initial_month,
             'listing_font' => $listing_font,
             'text_size' => (int) $text_size,
@@ -1609,6 +1624,9 @@ function calsys_save_settings() {
         }
     }
     $settings['event_categories'] = $categories;
+    if (!isset($categories[$program_category])) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
     update_option('calsys_settings', $settings);
     if (get_option('calsys_settings') !== $settings) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');

@@ -251,7 +251,7 @@ function calsys_room_equipment_fields() {
 }
 
 function calsys_save_equipment() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     check_admin_referer('calsys_save_equipment');
     global $wpdb;
     $id = absint($_POST['equipment_id'] ?? 0);
@@ -286,6 +286,7 @@ function calsys_save_equipment() {
 add_action('admin_post_calsys_save_equipment', 'calsys_save_equipment');
 
 function calsys_admin_equipment_settings() {
+    calsys_require_calendar_settings();
     global $wpdb;
     $items = $wpdb->get_results("SELECT id, name, quantity, active FROM " . calsys_table('equipment') . " ORDER BY name ASC, id ASC");
     if ($wpdb->last_error || !is_array($items)) {

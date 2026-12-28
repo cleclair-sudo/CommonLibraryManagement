@@ -312,6 +312,9 @@ expect(strpos(end($wpdb->room_queries), 'b.staff_initials') !== false, 'Staff ro
 $active_rooms = true;
 $room_html = calsys_render_calendar('Rooms', $entries, $month, 'rooms');
 expect(strpos($room_html, 'data-staff-initials="&lt;AB&gt;"') !== false, 'Staff edit controls must escape saved initials');
+expect(strpos($room_html, '>Blue room - &lt;AB&gt;</button>') !== false, 'Room calendar entries must append escaped initials with a hyphen');
+$room_html = calsys_render_calendar('Rooms', $entries, $month, 'combined', 'month', $month, true, 'rooms');
+expect(strpos($room_html, '>Blue room - &lt;AB&gt;</button>') !== false, 'Room entries rendered through the combined view must also append initials');
 
 $staff = false;
 $show_room_names = true;
@@ -542,7 +545,7 @@ $buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'ro
     'starts_at' => '2027-01-10 12:00:00', 'ends_at' => '2027-01-10 13:00:00');
 expect(calsys_calendar_buffer_label($buffered_event, 'events') === '', 'Event calendars must not show the setup and cleanup tag');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
-expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff event times must include both buffers');
+expect($display_start === $start && $display_end === $end, 'Logged-in staff must see the original event times, even when a room buffer is set');
 $buffered_event->calendar_type = 'staff';
 expect(calsys_calendar_buffer_label($buffered_event, 'staff') === 'Event: 12:00 PM - 1:00 PM', 'Staff copies must show their original event times without subtracting the buffer');
 $staff_copy = clone $room_with_buffer;
@@ -573,7 +576,12 @@ expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') 
 expect(calsys_calendar_display_times($buffered, $start, $end) === array($start, $end), 'Room bookings already include their buffer and must not expand again');
 $buffered_event->calendar_type = 'event';
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start->setTime(0, 30), $start->setTime(1, 30));
-expect($display_start->format('Y-m-d H:i') === '2027-01-09 23:30', 'Buffered entries must extend into the preceding day');
+expect($display_start->format('Y-m-d H:i') === '2027-01-10 00:30' && $display_end->format('Y-m-d H:i') === '2027-01-10 01:30',
+    'Event buffers must not move event calendar entries into adjacent days');
+$buffered_staff = clone $buffered_event;
+$buffered_staff->calendar_type = 'staff';
+list($display_start, $display_end) = calsys_calendar_display_times($buffered_staff, $start->setTime(0, 30), $start->setTime(1, 30));
+expect($display_start->format('Y-m-d H:i') === '2027-01-09 23:30', 'Buffered staff copies must still extend into the preceding day');
 $staff = false;
 expect(calsys_calendar_buffer_label($buffered, 'rooms') === '', 'Setup and cleanup details must not be public');
 expect(calsys_calendar_display_times($buffered_event, $start, $end) === array($start, $end), 'Visitors must see the original event times');

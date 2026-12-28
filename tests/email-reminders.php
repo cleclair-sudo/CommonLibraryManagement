@@ -73,6 +73,7 @@ class TestEmailRedirect extends Exception {
     public function __construct($notice) { $this->notice = $notice; }
 }
 function calsys_require_staff() { $GLOBALS['staff_check'] = true; }
+function calsys_require_calendar_settings() { calsys_require_staff(); }
 function check_admin_referer($action) { $GLOBALS['nonce_check'] = $action; }
 function calsys_admin_redirect($page, $notice) { throw new TestEmailRedirect($notice); }
 function expect($condition, $message) {

@@ -397,7 +397,7 @@ function calsys_staff_entry_details($event, $starts_at, $ends_at, $room_names, $
 }
 
 function calsys_calendar_title_with_initials($title, $initials) {
-    return $initials !== '' ? $title . ' * ' . $initials : $title;
+    return $initials !== '' ? $title . ' - ' . $initials : $title;
 }
 
 function calsys_calendar_buffer_label($event, $calendar_type) {
@@ -438,8 +438,7 @@ function calsys_calendar_buffer_label($event, $calendar_type) {
 
 function calsys_calendar_display_times($event, $start, $end) {
     if (!current_user_can('manage_calendar_system') || !empty($event->all_day) ||
-        ($event->calendar_type ?? '') === 'room' || empty($event->room_buffer_minutes) ||
-        (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
+        in_array($event->calendar_type ?? 'event', array('event', 'room'), true) || empty($event->room_buffer_minutes)) {
         return array($start, $end);
     }
     $minutes = (int) $event->room_buffer_minutes;
@@ -957,7 +956,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                                     }
                                     $detail = $event->calendar_detail ?? '';
                                     $display_title = $event->title;
-                                    if ($calendar_type === 'rooms' && $staff_access && ($event->calendar_type ?? '') === 'room') {
+                                    if ($staff_access && ($event->calendar_type ?? '') === 'room') {
                                         $display_title = calsys_calendar_title_with_initials($display_title, $event->staff_initials ?? '');
                                     }
                                     $staff_details = null;

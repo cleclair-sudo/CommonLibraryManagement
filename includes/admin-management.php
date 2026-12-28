@@ -9,6 +9,13 @@ function calsys_require_staff() {
     }
 }
 
+function calsys_require_calendar_settings() {
+    calsys_require_staff();
+    if (!current_user_can('manage_calendar_settings')) {
+        wp_die(esc_html__('You do not have permission to change calendar settings.', 'community-calendar-study-rooms'), '', array('response' => 403));
+    }
+}
+
 function calsys_dashboard_data() {
     global $wpdb;
 
@@ -637,7 +644,7 @@ function calsys_admin_registration_table($registrations, $kind = 'registration')
 
 function calsys_admin_rooms_settings_panel() {
     global $wpdb;
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     $rooms_table = calsys_table('rooms');
     $editing = null;
     if (!empty($_GET['edit_room'])) {
@@ -723,7 +730,7 @@ function calsys_admin_rooms_settings_panel() {
 }
 
 function calsys_delete_room() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     $room_id = absint($_POST['room_id'] ?? 0);
     check_admin_referer('calsys_delete_room_' . $room_id);
     if (!$room_id) {

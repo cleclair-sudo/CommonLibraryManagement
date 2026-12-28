@@ -274,7 +274,7 @@ function calsys_admin_menu() {
         'calsys-home',
         __('Settings', 'community-calendar-study-rooms'),
         __('Settings', 'community-calendar-study-rooms'),
-        'manage_calendar_system',
+        'manage_calendar_settings',
         'calsys-settings',
         'calsys_admin_settings_page'
     );
@@ -630,7 +630,7 @@ function calsys_reset_calendars() {
 add_action('admin_post_calsys_reset_calendars', 'calsys_reset_calendars');
 
 function calsys_admin_settings_page() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     calsys_admin_notice();
     $settings = calsys_get_settings();
     ?>
@@ -1265,7 +1265,7 @@ function calsys_settings_categories($posted_categories) {
 }
 
 function calsys_save_settings() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     check_admin_referer('calsys_save_settings');
 
     $defaults = calsys_default_settings();
@@ -1674,7 +1674,7 @@ add_action('admin_post_calsys_save_settings', 'calsys_save_settings');
 
 /** Sends a test using the saved sender and logo settings. */
 function calsys_test_email() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     check_admin_referer('calsys_test_email');
     $sent = calsys_send_email(
         calsys_get_settings()['notifications']['staff_email'],

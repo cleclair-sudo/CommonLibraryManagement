@@ -30,7 +30,7 @@ function add_menu_page($title, $label, $capability, $slug) {
 function add_submenu_page($parent, $title, $label, $capability, $slug, $callback = null) {
     $GLOBALS['menus'][$slug] = array($capability, $callback);
 }
-function current_user_can($capability) { return $GLOBALS['allowed']; }
+function current_user_can($capability) { return isset($GLOBALS['caps']) ? !empty($GLOBALS['caps'][$capability]) : $GLOBALS['allowed']; }
 function wp_die($message) { throw new RuntimeException($message); }
 function __($text) { return $text; }
 function _n($single, $plural, $count) { return $count === 1 ? $single : $plural; }
@@ -112,6 +112,22 @@ expect($main_menu === array('CLS', 'CLS', 'manage_calendar_system', 'calsys-home
 foreach (array('calsys-room-approvals', 'calsys-event-registrations', 'calsys-about', 'calsys-desk') as $slug) {
     expect(isset($menus[$slug]) && $menus[$slug][0] === 'manage_calendar_system', "$slug menu is missing or unprotected");
 }
+expect($menus['calsys-event-calendar'][0] === 'manage_calendar_system' &&
+    $menus['calsys-settings'][0] === 'manage_calendar_settings', 'Calendar and settings menus must have separate permissions');
+$caps = array('manage_calendar_system' => true);
+calsys_require_staff();
+foreach (array('calsys_admin_settings_page', 'calsys_save_settings', 'calsys_save_room', 'calsys_delete_room',
+    'calsys_test_email') as $callback) {
+    try {
+        $callback();
+        expect(false, 'Calendar-only users must not access ' . $callback);
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'You do not have permission to change calendar settings.', 'Settings must be denied before reading or saving data');
+    }
+}
+$caps['manage_calendar_settings'] = true;
+calsys_require_calendar_settings();
+unset($caps);
 
 $about = render($menus['calsys-about'][1]);
 expect(strpos($about, 'CommonLibrarySoftware - CommonLibrary: Web (CLS) is built for librarians by librarians. Developed by the Southern Maine Technology Initiative (a nonprofit) in partnership with the McArthur Library. Reach out to cleclair@southernmainetech.org with questions, issues or feature requests.') !== false, 'About page text is missing');

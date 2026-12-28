@@ -8,12 +8,20 @@ function calsys_table($name) {
     return $wpdb->prefix . 'calsys_' . $name;
 }
 
-/** Grants calendar-management access to the default administrator and editor roles. */
 function calsys_grant_role_capabilities() {
-    foreach (array('administrator', 'editor') as $role_name) {
+    foreach (array('administrator', 'editor', 'contributor') as $role_name) {
         $role = get_role($role_name);
-        if ($role && !$role->has_cap('manage_calendar_system')) {
-            $role->add_cap('manage_calendar_system');
+        if (!$role) {
+            continue;
+        }
+        $caps = array('manage_calendar_system');
+        if ($role_name !== 'contributor') {
+            $caps[] = 'manage_calendar_settings';
+        }
+        foreach ($caps as $cap) {
+            if (!$role->has_cap($cap)) {
+                $role->add_cap($cap);
+            }
         }
     }
 }
@@ -469,10 +477,11 @@ function calsys_deactivate() {
     wp_clear_scheduled_hook('calsys_privacy_cleanup');
     wp_clear_scheduled_hook('calsys_push_reminders');
     wp_unschedule_hook('calsys_push_message');
-    foreach (array('administrator', 'editor') as $role_name) {
+    foreach (array('administrator', 'editor', 'contributor') as $role_name) {
         $role = get_role($role_name);
         if ($role) {
             $role->remove_cap('manage_calendar_system');
+            $role->remove_cap('manage_calendar_settings');
         }
     }
 }

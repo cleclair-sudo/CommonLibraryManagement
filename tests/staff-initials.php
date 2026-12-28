@@ -82,7 +82,15 @@ function get_bloginfo($name) { return 'Library'; }
 function register_activation_hook() {}
 function register_deactivation_hook() {}
 function dbDelta($sql) { $GLOBALS['schemas'][] = $sql; }
-function get_role($name) { return null; }
+class InitialsTestRole {
+    public $caps = array();
+    public function has_cap($cap) { return !empty($this->caps[$cap]); }
+    public function add_cap($cap) { $this->caps[$cap] = true; }
+    public function remove_cap($cap) { unset($this->caps[$cap]); }
+}
+function get_role($name) { return $GLOBALS['roles'][$name] ?? null; }
+function wp_clear_scheduled_hook() {}
+function wp_unschedule_hook() {}
 function wp_next_scheduled($name) { return true; }
 function update_option($name, $value) { $GLOBALS['updated_options'][$name] = $value; }
 function get_option($name, $default = false) {
@@ -188,6 +196,21 @@ require __DIR__ . '/../includes/admin-management.php';
 require __DIR__ . '/../includes/event-series.php';
 require __DIR__ . '/../includes/room-actions.php';
 require __DIR__ . '/../includes/frontend-forms.php';
+
+$roles = array();
+foreach (array('administrator', 'editor', 'contributor', 'subscriber') as $name) {
+    $roles[$name] = new InitialsTestRole();
+}
+calsys_grant_role_capabilities();
+expect($roles['contributor']->has_cap('manage_calendar_system') && !$roles['contributor']->has_cap('manage_calendar_settings') &&
+    !$roles['contributor']->has_cap('publish_posts'), 'Contributors must receive calendar access without settings access or WordPress publishing permissions');
+expect($roles['administrator']->has_cap('manage_calendar_settings') && $roles['editor']->has_cap('manage_calendar_settings'),
+    'Administrators and editors must retain calendar settings access');
+expect(!$roles['subscriber']->has_cap('manage_calendar_system'), 'Subscribers must not receive staff calendar access');
+calsys_deactivate();
+expect(!$roles['contributor']->has_cap('manage_calendar_system') && !$roles['editor']->has_cap('manage_calendar_settings'),
+    'Deactivation must remove both plugin capabilities from default roles');
+unset($roles);
 
 $wpdb = new InitialsDatabase();
 $staff = true;

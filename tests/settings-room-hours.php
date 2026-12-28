@@ -42,6 +42,7 @@ function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function get_option($name, $default = false) { return $GLOBALS['options'][$name] ?? $default; }
 function update_option($name, $value) { $GLOBALS['options'][$name] = $value; return true; }
 function calsys_require_staff() {}
+function calsys_require_calendar_settings() {}
 function check_admin_referer($action) { $GLOBALS['nonce_action'] = $action; }
 function calsys_admin_redirect($page, $notice) { throw new TestSettingsRedirect($notice); }
 function expect($condition, $message) {

@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 function calsys_save_room() {
-    calsys_require_staff();
+    calsys_require_calendar_settings();
     check_admin_referer('calsys_save_room');
     global $wpdb;
 

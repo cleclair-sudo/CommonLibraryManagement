@@ -42,7 +42,7 @@ $end = new DateTimeImmutable('2026-12-01');
 $entries = calsys_room_calendar_entries($start, $end, true);
 expect($entries[0]->title === 'Budget meeting' && $entries[0]->calendar_detail === '' && $entries[0]->room_name === 'Blue room',
     'Staff room calendars must show the booking title and keep the room name in the details');
-expect(calsys_calendar_title_with_initials($entries[0]->title, $entries[0]->staff_initials) === 'Budget meeting * <AB>',
+expect(calsys_calendar_title_with_initials($entries[0]->title, $entries[0]->staff_initials) === 'Budget meeting - <AB>',
     'Staff room titles must include saved initials');
 expect(calsys_calendar_title_with_initials('Budget meeting', '') === 'Budget meeting', 'Missing initials must not leave a separator');
 $source_type = 'staff';
@@ -63,6 +63,6 @@ $event = (object) array('id' => 1, 'title' => 'Meeting', 'starts_at' => '2026-11
     'ends_at' => '2026-11-12 11:00:00', 'staff_initials' => '<AB>', 'entry_type' => 'meeting');
 $details = array('when' => 'Today', 'type' => '', 'room' => '', 'initials' => '<AB>', 'notes' => '');
 $html = calsys_staff_entry_button($event, $details);
-expect(strpos($html, '>Meeting * &lt;AB&gt;</span>') !== false && strpos($html, 'data-title="Meeting"') !== false,
+expect(strpos($html, '>Meeting - &lt;AB&gt;</span>') !== false && strpos($html, 'data-title="Meeting"') !== false,
     'Staff titles must escape initials without changing the editable title');
 echo "Room and staff title tests passed.\n";

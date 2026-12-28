@@ -655,6 +655,7 @@
             return null;
         }
         form.reset();
+        form.querySelectorAll('[data-calsys-existing-time]').forEach(function (option) { option.remove(); });
         form.querySelectorAll('.calsys-event-options').forEach(function (panel) {
             panel.open = false;
         });

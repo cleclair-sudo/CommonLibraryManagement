@@ -52,6 +52,13 @@ function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return $value; }
 function calsys_event_categories() { return array('adult' => 'Adult'); }
 function calsys_staff_types() { return $GLOBALS['staff_types'] ?? array('other' => 'Other'); }
+function calsys_get_settings() {
+    $types = calsys_staff_types();
+    return array(
+        'event_staff_type' => $GLOBALS['event_staff_type'] ?? (isset($types['other']) ? 'other' : array_key_first($types)),
+        'notifications' => array('notify_equipment' => 0),
+    );
+}
 function calsys_posted_equipment() { return array(); }
 function calsys_sanitize_registration_fields($fields) { return $fields; }
 function calsys_sanitize_registration_recipients($recipients) { return array(); }
@@ -157,4 +164,11 @@ $wpdb->fail_staff = false;
 $GLOBALS['staff_types'] = array('meeting' => 'Meeting');
 expect(calsys_copy_event_to_staff(1) && $wpdb->staff[1]['entry_type'] === 'meeting',
     'Staff copies must use a configured type when Other has been removed');
+$GLOBALS['staff_types'] = array('other' => 'Other', 'meeting' => 'Meeting');
+$GLOBALS['event_staff_type'] = 'meeting';
+expect(calsys_copy_event_to_staff(1) && $wpdb->staff[2]['entry_type'] === 'meeting',
+    'Staff copies must use the selected type instead of Other');
+$GLOBALS['event_staff_type'] = 'missing';
+expect(!calsys_copy_event_to_staff(1) && count($wpdb->staff) === 3,
+    'Staff copies must fail rather than use an unavailable selected type');
 echo "Event initials passed.\n";

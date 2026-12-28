@@ -99,7 +99,11 @@ function get_option($name, $default = false) {
         }
         $notifications['room_email_review_enabled'] = $GLOBALS['notification_mode'] === 'invalid_toggle' ? null : ($GLOBALS['notification_mode'] === 'links_off' ? 0 : 1);
         $notifications['room_email_review_days'] = $GLOBALS['notification_mode'] === 'invalid_duration' ? 'invalid' : ($GLOBALS['notification_mode'] === 'never' ? 0 : ($GLOBALS['notification_mode'] === 'custom' ? 30 : ($GLOBALS['notification_mode'] === 'single_day' ? 1 : 7)));
-        return array('notifications' => $notifications, 'room_approval_required' => $GLOBALS['notification_mode'] === 'confirmed' ? 0 : 1);
+        $settings = array('notifications' => $notifications, 'room_approval_required' => $GLOBALS['notification_mode'] === 'confirmed' ? 0 : 1);
+        if ($GLOBALS['notification_mode'] === 'time_intervals') {
+            $settings['calendar_display'] = array('room_time_step' => 20, 'staff_time_step' => 30);
+        }
+        return $settings;
     }
     return $default;
 }
@@ -191,6 +195,15 @@ $sent_mail = array();
 $schemas = array();
 $updated_options = array();
 $previous_db_version = 13;
+if ($notification_mode === 'time_intervals') {
+    $room_form = calsys_front_room_form();
+    $staff_form = calsys_front_staff_form();
+    expect(strpos($room_form, 'value="13:20">') !== false && strpos($room_form, 'value="13:30">') === false,
+        'The room form must use the configured room interval');
+    expect(strpos($staff_form, 'value="13:30">') !== false && strpos($staff_form, 'value="13:20">') === false,
+        'The staff form must use the configured staff interval');
+    exit(0);
+}
 foreach (array('bookings', 'staff_calendar') as $missing) {
     $wpdb->missing_column = $missing;
     calsys_activate();
@@ -315,8 +328,17 @@ expect(strpos($staff_form, 'name="starts_at_date"') !== false && strpos($staff_f
     strpos($staff_form, 'value="00:00">12:00 AM') !== false && strpos($staff_form, 'value="12:00">12:00 PM') !== false &&
     strpos($staff_form, 'value="13:45">1:45 PM') !== false && strpos($staff_form, 'value="13:37">') === false &&
     substr_count($staff_form, 'data-calsys-existing-time-select') === 2, 'Staff time dropdowns must offer 15-minute choices with 12-hour labels');
-expect(strpos(calsys_datetime_fields('starts_at', 'Starts'), 'value="13:37">1:37 PM') !== false,
-    'Event time controls must continue to offer every minute');
+expect(strpos(calsys_datetime_fields('starts_at', 'Starts', '', 1), 'value="13:37">1:37 PM') !== false,
+    'A one-minute interval must offer every minute');
+$interval_options = calsys_room_time_options(0, 30);
+expect(strpos($interval_options, 'value="13:30">1:30 PM') !== false && strpos($interval_options, 'value="13:15">') === false,
+    'Time choices must respect the configured interval');
+$public_options = calsys_room_time_options(20, 30);
+expect(strpos($public_options, 'value="13:00">') !== false && strpos($public_options, 'value="13:30">') === false,
+    'Public room choices must satisfy both the display interval and booking rule');
+$existing_time = calsys_datetime_fields('starts_at', 'Starts', '2026-12-01 13:37:00', 30);
+expect(strpos($existing_time, 'value="13:37" selected>1:37 PM') !== false,
+    'Existing event times outside the configured interval must remain selected');
 $_POST = $staff_post;
 unset($_POST['starts_at'], $_POST['ends_at']);
 $_POST += array('starts_at_date' => '2026-12-02', 'starts_at_time' => '13:37', 'ends_at_date' => '2026-12-02', 'ends_at_time' => '14:00');
@@ -408,7 +430,7 @@ $wpdb->series_entries = null;
 $staff = false;
 expect(strpos(calsys_front_room_form(), 'name="staff_initials"') === false, 'The public room request form must not ask for staff initials');
 if ($notification_mode === '') {
-    foreach (array('multiple', 'disabled', 'invalid', 'confirmed', 'insecure', 'save_failure', 'links_off', 'never', 'custom', 'single_day', 'invalid_toggle', 'invalid_duration') as $mode) {
+    foreach (array('multiple', 'disabled', 'invalid', 'confirmed', 'insecure', 'save_failure', 'links_off', 'never', 'custom', 'single_day', 'invalid_toggle', 'invalid_duration', 'time_intervals') as $mode) {
         $process = proc_open(array(PHP_BINARY, __FILE__, $mode), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
         expect(is_resource($process), 'Could not start room notification test: ' . $mode);
         fclose($pipes[0]);

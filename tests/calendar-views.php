@@ -386,13 +386,11 @@ preg_match('/<form class="calsys-category-filter"[^>]*>(.*?)<\/form>/s', $html, 
 expect(strpos($filter[1], 'data-calsys-print') === false && substr_count($html, 'data-calsys-print="calendar"') === 1 &&
     strpos($html, 'class="calsys-calendar-toolbar"') > strpos($html, 'class="calsys-calendar-table"'),
     'Public print controls must move below the calendar without submitting filters or appearing twice');
-preg_match('/href="([^"]*action=calsys_public_newsletter[^"]*)"/', $html, $newsletter_link);
-parse_str((string) parse_url(html_entity_decode($newsletter_link[1]), PHP_URL_QUERY), $newsletter_query);
-expect($newsletter_query['month'] === '2026-11' && $newsletter_query['_wpnonce'] === 'calsys_public_newsletter_2026-11',
-    'The public newsletter link must use the displayed month and a month-specific nonce');
+expect(strpos($html, 'action=calsys_public_newsletter') === false && strpos($html, 'calsys_ical=events') === false,
+    'Calendar toolbars must not include newsletter or subscription links');
 expect(strpos($html, 'aria-label="Staff login"') !== false && strpos($html, 'focusable="false"') !== false &&
-    strpos($html, '>Staff login</a>') === false && strpos($html, 'calsys_ical=events') !== false,
-    'The bottom toolbar must include subscription access and an accessible icon-only login link');
+    strpos($html, '>Staff login</a>') === false,
+    'The bottom toolbar must include an accessible icon-only login link');
 preg_match('/<div class="calsys-print-events" hidden>(.*?)<\/div>/s', $html, $match);
 expect(!empty($match[1]) && strpos($match[1], 'Overlapping event') !== false && strpos($match[1], 'Week event') !== false, 'Monthly print list must include events overlapping the month');
 expect(strpos($match[1], 'Outside month') === false && strpos($match[1], 'Next month') === false && strpos($match[1], 'Room booking') === false, 'Monthly print list must exclude adjacent-month events and room bookings');
@@ -422,6 +420,14 @@ $staff = true;
 $logged_in = true;
 $active_rooms = true;
 $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'month', $month, true, 'rooms');
+preg_match('/<nav class="calsys-calendar-toolbar"[^>]*>(.*?)<\/nav>/s', $html, $toolbar);
+expect(strpos($toolbar[1], '>Event calendar</a>') !== false && strpos($toolbar[1], '>Room calendar</a>') !== false &&
+    strpos($toolbar[1], '>Staff calendar</a>') !== false && strpos($html, 'class="calsys-calendar-switcher"') === false,
+    'Logged-in calendar staff must have all calendar switches inside the bottom toolbar');
+preg_match('/href="([^"]+)">Staff calendar<\/a>/', $toolbar[1], $staff_link);
+parse_str((string) parse_url(html_entity_decode($staff_link[1]), PHP_URL_QUERY), $switch_query);
+expect($switch_query['page'] === 'calsys-staff-calendar' && $switch_query['calsys_month'] === '2026-11',
+    'Calendar switches must preserve the displayed month');
 expect(strpos($html, 'data-calsys-open-room') === false && strpos($html, 'aria-label="Staff log out"') !== false &&
     strpos($html, 'class="calsys-calendar-toolbar"') > strrpos($html, '</dialog>'),
     'Staff must see logout without a bottom request button');
@@ -430,8 +436,16 @@ $logged_in = false;
 $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'month', $month, true, 'rooms');
 expect(strpos($html, 'data-calsys-open-room') !== false,
     'Public visitors must have a room request button in the toolbar');
+expect(strpos($html, '>Staff calendar</a>') === false, 'Guests must not see calendar switches');
+$logged_in = true;
+$html = calsys_render_calendar('Calendar', array(), $month, 'combined', 'month', $month, true, 'combined');
+expect(strpos($html, '>Staff calendar</a>') === false, 'Logged-in users without calendar access must not see staff switches');
 $staff = true;
 $logged_in = true;
+$html = calsys_render_calendar('Staff', array(), $month, 'staff');
+preg_match('/<nav class="calsys-calendar-toolbar"[^>]*>(.*?)<\/nav>/s', $html, $toolbar);
+expect(strpos($toolbar[1], '>Room calendar</a>') !== false && substr_count($html, 'data-calsys-print="calendar"') === 1,
+    'Dashboard calendars must move switches into the toolbar without duplicating print controls');
 foreach (array('month', 'week', 'day') as $view) {
     $html = calsys_render_calendar('Rooms', array(), $month, 'combined', $view, $selected, true, 'rooms');
     expect((strpos($html, 'calsys-mobile-grid') !== false) === ($view !== 'day'),
@@ -459,13 +473,23 @@ $_GET = array('calsys_series' => 'yes');
 expect(calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01')) === array(), 'Non-library programs must not match named event series');
 $staff = true;
 $buffered = (object) array('calendar_type' => 'room', 'room_buffer_minutes' => 30);
-expect(calsys_calendar_buffer_label($buffered) === '30m clean/setup', 'Staff must see a compact setup and cleanup tag');
+expect(calsys_calendar_buffer_label($buffered, 'rooms') === '30m clean/setup', 'Room calendars must show the setup and cleanup tag');
+expect(calsys_calendar_buffer_label($buffered, 'combined') === '', 'Combined calendars must not show the setup and cleanup tag');
+$room_with_buffer = clone $pending;
+$room_with_buffer->room_buffer_minutes = 60;
+$buffer_date = new DateTimeImmutable('2026-11-11', wp_timezone());
+$html = calsys_render_calendar('Rooms', array($room_with_buffer), $month, 'combined', 'day', $buffer_date, true, 'rooms');
+expect(strpos($html, '60m clean/setup') !== false, 'A room calendar using the combined layout must show the tag');
+$html = calsys_render_calendar('Combined', array($room_with_buffer), $month, 'combined', 'day', $buffer_date, true, 'combined');
+expect(strpos($html, '60m clean/setup') === false, 'The combined calendar must hide the tag');
 $start = new DateTimeImmutable('2027-01-10 12:00:00', wp_timezone());
 $end = new DateTimeImmutable('2027-01-10 13:00:00', wp_timezone());
 $buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'room_buffer_minutes' => 60);
+expect(calsys_calendar_buffer_label($buffered_event, 'events') === '', 'Event calendars must not show the setup and cleanup tag');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
 expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff event times must include both buffers');
 $buffered_event->calendar_type = 'staff';
+expect(calsys_calendar_buffer_label($buffered_event, 'staff') === '60m clean/setup', 'Staff calendars must show the setup and cleanup tag');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
 expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff copies must display their buffer snapshot');
 expect(calsys_calendar_display_times($buffered, $start, $end) === array($start, $end), 'Room bookings already include their buffer and must not expand again');
@@ -473,6 +497,6 @@ $buffered_event->calendar_type = 'event';
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start->setTime(0, 30), $start->setTime(1, 30));
 expect($display_start->format('Y-m-d H:i') === '2027-01-09 23:30', 'Buffered entries must extend into the preceding day');
 $staff = false;
-expect(calsys_calendar_buffer_label($buffered) === '', 'Setup and cleanup details must not be public');
+expect(calsys_calendar_buffer_label($buffered, 'rooms') === '', 'Setup and cleanup details must not be public');
 expect(calsys_calendar_display_times($buffered_event, $start, $end) === array($start, $end), 'Visitors must see the original event times');
 echo "Calendar views passed.\n";

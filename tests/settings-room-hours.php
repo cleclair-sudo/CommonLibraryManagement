@@ -12,6 +12,7 @@ function add_action() {}
 function register_activation_hook() {}
 function register_deactivation_hook() {}
 function __($text) { return $text; }
+function _n($single, $plural, $count) { return $count === 1 ? $single : $plural; }
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_url($value) { return esc_attr($value); }
@@ -59,6 +60,14 @@ require __DIR__ . '/../includes/room-hours.php';
 require __DIR__ . '/../includes/core.php';
 require __DIR__ . '/../includes/admin-settings.php';
 
+if (($argv[1] ?? '') === 'legacy-staff-type') {
+    $options = array('calsys_settings' => array(
+        'staff_types' => array('meeting' => array('label' => 'Meeting', 'color' => '#59458d')),
+    ));
+    expect(calsys_get_settings()['event_staff_type'] === 'meeting',
+        'Existing settings without Other must keep the first staff type for event copies');
+    exit(0);
+}
 if (($argv[1] ?? '') === 'reload-never') {
     $options = json_decode(stream_get_contents(STDIN), true);
     $notifications = calsys_get_settings()['notifications'];
@@ -88,6 +97,10 @@ if (($argv[1] ?? '') === 'reload') {
         calsys_get_settings()['notifications']['room_email_review_days'] === 35, 'Link settings must survive a reload');
     expect(calsys_get_settings()['calendar_display']['show_filter_heading'] === 1, 'The filter heading preference must survive a reload');
     expect(calsys_get_settings()['room_equipment_enabled'] === 1, 'The room equipment preference must survive a reload');
+    expect(calsys_get_settings()['event_staff_type'] === 'meeting', 'The selected event copy staff type must survive a reload');
+    $display = calsys_get_settings()['calendar_display'];
+    expect($display['event_time_step'] === 5 && $display['room_time_step'] === 30 && $display['staff_time_step'] === 60,
+        'Each calendar time interval must survive a reload');
     $_GET = array();
     ob_start();
     calsys_admin_settings_page();
@@ -101,6 +114,10 @@ if (($argv[1] ?? '') === 'reload') {
     expect(!empty($heading[0]) && strpos($heading[0], 'checked') !== false, 'The filter heading setting must show its saved value');
     expect(strpos($html, "one@example.org\ntwo@example.org") !== false && strpos($html, 'Room request notification addresses') !== false,
         'The room request recipients control must display the saved list');
+    expect((bool) preg_match('/<select id="calsys-event-staff-type"[^>]*>(?:(?!<\/select>).)*<option value="meeting"[^>]*selected/s', $html),
+        'The event copy staff type control must reflect the saved selection');
+    expect((bool) preg_match('/<select id="calsys-room_time_step"[^>]*>(?:(?!<\/select>).)*<option value="30"[^>]*selected/s', $html),
+        'The room time interval control must reflect the saved selection');
     exit(0);
 }
 
@@ -118,13 +135,19 @@ expect(calsys_get_settings()['notifications']['room_email_review_enabled'] === 1
 expect(calsys_get_settings()['notifications']['room_request_recipients'] === array(), 'Existing settings must default to the staff address for room request alerts');
 expect($defaults['calendar_display']['show_filter_heading'] === 0 && calsys_get_settings()['calendar_display']['show_filter_heading'] === 0, 'The filter heading must default to hidden for new and existing settings');
 expect(calsys_get_settings()['room_equipment_enabled'] === 1, 'Existing settings must leave room equipment requests enabled');
+expect(calsys_get_settings()['event_staff_type'] === 'other', 'Existing settings must keep the Other staff type for event copies');
+foreach (array('event_time_step', 'room_time_step', 'staff_time_step') as $key) {
+    expect(calsys_get_settings()['calendar_display'][$key] === 15, 'Calendar time intervals must default to 15 minutes');
+}
 $_POST = array(
     'calendar_colors' => $defaults['calendar_colors'],
     'staff_types' => array(),
+    'event_staff_type' => 'meeting',
     'event_categories' => array(),
     'booking_rules' => $defaults['booking_rules'],
     'event_registration' => $defaults['event_registration'],
-    'calendar_display' => array('week_start_day' => 'site', 'initial_month' => 'current', 'show_filter_heading' => '1'),
+    'calendar_display' => array('week_start_day' => 'site', 'initial_month' => 'current', 'show_filter_heading' => '1',
+        'event_time_step' => '5', 'room_time_step' => '30', 'staff_time_step' => '60'),
     'room_requests' => $defaults['room_requests'],
     'room_equipment_enabled' => '1',
     'notifications' => array('staff_email' => 'staff@example.org'),
@@ -172,6 +195,31 @@ expect($saved['notifications']['room_email_review_enabled'] === 1 && $saved['not
     'Custom link duration and enabled state must save');
 expect($saved['calendar_display']['show_filter_heading'] === 1, 'Enabling the filter heading must save');
 expect($saved['room_equipment_enabled'] === 1, 'Enabling room equipment requests must save');
+expect($saved['event_staff_type'] === 'meeting', 'The event copy staff type must save');
+expect($saved['calendar_display']['event_time_step'] === 5 && $saved['calendar_display']['room_time_step'] === 30 &&
+    $saved['calendar_display']['staff_time_step'] === 60, 'Calendar time intervals must save independently');
+foreach (array('0', '7', array('15')) as $invalid_step) {
+    $_POST['calendar_display']['room_time_step'] = $invalid_step;
+    expect(save_settings() === 'settings_invalid' && $options['calsys_settings'] === $saved,
+        'Invalid time intervals must not overwrite settings');
+}
+$_POST['calendar_display']['room_time_step'] = '30';
+foreach (array('missing', array('meeting')) as $invalid_type) {
+    $_POST['event_staff_type'] = $invalid_type;
+    expect(save_settings() === 'settings_invalid_event_staff_type' && $options['calsys_settings'] === $saved,
+        'Invalid event copy staff types must not overwrite settings');
+}
+$_POST['event_staff_type'] = 'meeting';
+$wpdb = new class {
+    public $prefix = 'wp_';
+    public function prepare($sql, ...$args) { return $sql; }
+    public function get_var($sql) { return 0; }
+};
+$posted_types = $_POST['staff_types'];
+$_POST['staff_types'] = array_values(array_filter($posted_types, function ($type) { return $type['key'] !== 'meeting'; }));
+expect(save_settings() === 'settings_invalid_event_staff_type' && $options['calsys_settings'] === $saved,
+    'Removing the selected event copy staff type must require a replacement');
+$_POST['staff_types'] = $posted_types;
 unset($_POST['notifications']['email_event_registrant']);
 expect(save_settings() === 'settings_saved', 'Disabling the confirmation must save');
 $saved = $options['calsys_settings'];
@@ -195,6 +243,14 @@ $output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
 fclose($pipes[1]);
 fclose($pipes[2]);
 expect(proc_close($process) === 0, 'Settings reload failed: ' . $output);
+
+$process = proc_open(array(PHP_BINARY, __FILE__, 'legacy-staff-type'), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);
+expect(is_resource($process), 'Could not start legacy staff type test');
+fclose($pipes[0]);
+$output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+expect(proc_close($process) === 0, 'Legacy staff type reload failed: ' . $output);
 
 unset($_POST['room_equipment_enabled']);
 expect(save_settings() === 'settings_saved' && $options['calsys_settings']['room_equipment_enabled'] === 0, 'Disabling room equipment requests must save');

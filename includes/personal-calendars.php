@@ -454,8 +454,8 @@ function calsys_personal_entry_form($calendar_id) {
                 <div class="calsys-form-grid">
                     <p><label><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?><input name="title" type="text" maxlength="200" required></label></p>
                     <p><label><?php esc_html_e('Type', 'community-calendar-study-rooms'); ?><select name="entry_type"><?php foreach ($types as $key => $label) : ?><option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></p>
-                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', 15); ?>
-                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', 15); ?>
+                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['staff_time_step']); ?>
+                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['staff_time_step']); ?>
                     <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="all_day" type="checkbox" value="1"> <?php esc_html_e('All day (uses the start and end dates)', 'community-calendar-study-rooms'); ?></label></p>
                     <p class="calsys-form-wide"><label><?php esc_html_e('Notes (optional)', 'community-calendar-study-rooms'); ?><textarea name="notes" rows="3" maxlength="4000"></textarea></label></p>
                 </div>

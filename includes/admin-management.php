@@ -432,8 +432,8 @@ function calsys_admin_events_page() {
             <p><label for="calsys-event-initials"><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?></label><br>
                 <input id="calsys-event-initials" name="staff_initials" type="text" required maxlength="10">
                 <?php if ($editing && !empty($editing->staff_initials)) : ?><span class="description"><?php echo esc_html(sprintf(__('Last saved by: %s', 'community-calendar-study-rooms'), $editing->staff_initials)); ?></span><?php endif; ?></p>
-            <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), $editing ? $editing->starts_at : ''); ?>
-            <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), $editing ? $editing->ends_at : ''); ?>
+            <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), $editing ? $editing->starts_at : '', calsys_get_settings()['calendar_display']['event_time_step']); ?>
+            <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), $editing ? $editing->ends_at : '', calsys_get_settings()['calendar_display']['event_time_step']); ?>
             <?php if ($editing && $editing->recurrence_group) : ?>
                 <p><label for="calsys-event-scope"><?php esc_html_e('Apply changes to', 'community-calendar-study-rooms'); ?></label><br>
                     <select id="calsys-event-scope" name="event_scope">
@@ -856,8 +856,8 @@ function calsys_admin_rooms_page() {
                 </select></p>
             <p><label for="calsys-booking-initials"><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-initials" name="staff_initials" type="text" required maxlength="10"></p>
             <p><label for="calsys-booking-date"><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?></label><br><input id="calsys-booking-date" name="booking_date" type="date" required></p>
-            <p><label for="calsys-booking-start"><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-start" name="starts_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, 1); ?></select></p>
-            <p><label for="calsys-booking-end"><?php esc_html_e('End time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-end" name="ends_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, 1); ?></select></p>
+            <p><label for="calsys-booking-start"><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-start" name="starts_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, calsys_get_settings()['calendar_display']['room_time_step']); ?></select></p>
+            <p><label for="calsys-booking-end"><?php esc_html_e('End time', 'community-calendar-study-rooms'); ?></label><br><select id="calsys-booking-end" name="ends_at" data-calsys-room-time required><?php echo calsys_room_time_options(0, calsys_get_settings()['calendar_display']['room_time_step']); ?></select></p>
             <p><label><input name="recurring" type="checkbox" value="1" data-calsys-toggle-recurrence> <?php esc_html_e('Repeat this booking', 'community-calendar-study-rooms'); ?></label></p>
             <?php echo calsys_recurrence_fields('weekly'); ?>
             <p class="description" data-calsys-recurrence-field hidden><?php esc_html_e('Conflicting bookings are skipped.', 'community-calendar-study-rooms'); ?></p>

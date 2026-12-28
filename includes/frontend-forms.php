@@ -225,8 +225,8 @@ function calsys_front_event_form() {
                         $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                         ?><option value="<?php echo esc_attr($key); ?>" <?php selected($key, 'adult'); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></p>
                     <p><label><?php esc_html_e('Visibility', 'community-calendar-study-rooms'); ?><select name="status"><option value="published"><?php esc_html_e('Published', 'community-calendar-study-rooms'); ?></option><option value="draft"><?php esc_html_e('Draft', 'community-calendar-study-rooms'); ?></option></select></label></p>
-                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms')); ?>
-                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms')); ?>
+                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['event_time_step']); ?>
+                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['event_time_step']); ?>
                     <p class="calsys-form-wide" data-calsys-series-scope hidden><label><?php esc_html_e('Apply changes to', 'community-calendar-study-rooms'); ?>
                         <select name="event_scope"><option value="one"><?php esc_html_e('This event only', 'community-calendar-study-rooms'); ?></option><option value="future"><?php esc_html_e('This and future recurring events', 'community-calendar-study-rooms'); ?></option><option value="all"><?php esc_html_e('All recurring events', 'community-calendar-study-rooms'); ?></option></select></label>
                         <span class="description"><?php esc_html_e('All shown fields, including room and equipment, replace the values for selected events. Dates shift by the same amount; registrations stay with each event.', 'community-calendar-study-rooms'); ?></span></p>
@@ -339,8 +339,8 @@ function calsys_front_staff_form() {
                     <p><label><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?><input name="title" type="text" maxlength="200" required></label></p>
                     <p><label><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?><input name="staff_initials" type="text" maxlength="10" required></label><span data-calsys-saved-initials></span></p>
                     <p><label><?php esc_html_e('Type', 'community-calendar-study-rooms'); ?><select name="entry_type"><?php foreach ($types as $key => $label) : ?><option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label></p>
-                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', 15); ?>
-                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', 15); ?>
+                    <?php echo calsys_datetime_fields('starts_at', __('Starts', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['staff_time_step']); ?>
+                    <?php echo calsys_datetime_fields('ends_at', __('Ends', 'community-calendar-study-rooms'), '', calsys_get_settings()['calendar_display']['staff_time_step']); ?>
                     <p class="calsys-form-wide"><label class="calsys-checkbox-label"><input name="all_day" type="checkbox" value="1"> <?php esc_html_e('All day (uses the start and end dates)', 'community-calendar-study-rooms'); ?></label></p>
                     <p class="calsys-form-wide" data-calsys-staff-scope hidden><label><?php esc_html_e('Apply changes to', 'community-calendar-study-rooms'); ?>
                         <select name="staff_scope">
@@ -389,11 +389,18 @@ function calsys_room_time_options($increment = 0, $step = 15, $selected_time = '
         return $cache[$cache_key];
     }
     $html = '<option value="">' . esc_html__('Choose a time', 'community-calendar-study-rooms') . '</option>';
+    $times = array();
     for ($minutes = 0; $minutes < 1440; $minutes += $step) {
         if ($increment > 0 && $minutes % $increment !== 0) {
             continue;
         }
-        $time = sprintf('%02d:%02d', (int) floor($minutes / 60), $minutes % 60);
+        $times[] = sprintf('%02d:%02d', (int) floor($minutes / 60), $minutes % 60);
+    }
+    if (preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $selected_time) && !in_array($selected_time, $times, true)) {
+        $times[] = $selected_time;
+        sort($times);
+    }
+    foreach ($times as $time) {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i', '2000-01-01 ' . $time, wp_timezone());
         $html .= '<option value="' . esc_attr($time) . '"' . ($time === $selected_time ? ' selected' : '') . '>' . esc_html(wp_date('g:i A', $date->getTimestamp(), wp_timezone())) . '</option>';
     }
@@ -471,7 +478,7 @@ function calsys_front_room_form($standalone = false) {
     $booking_rules = calsys_get_settings()['booking_rules'];
     $room_requests_settings = calsys_get_settings()['room_requests'];
     $approval_required = (bool) calsys_get_settings()['room_approval_required'];
-    $time_options = calsys_room_time_options($staff_booking ? 0 : (int) $booking_rules['time_increment']);
+    $time_options = calsys_room_time_options($staff_booking ? 0 : (int) $booking_rules['time_increment'], calsys_get_settings()['calendar_display']['room_time_step']);
     
     $latest_booking_date = !$staff_booking && $booking_rules['max_advance_days'] > 0
         ? DateTimeImmutable::createFromFormat('!Y-m-d', current_time('Y-m-d'), wp_timezone())

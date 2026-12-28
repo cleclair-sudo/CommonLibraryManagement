@@ -762,6 +762,14 @@ function calsys_admin_settings_page() {
             </table>
             <p><button class="button" id="calsys-add-type" type="button"><?php esc_html_e('Add booking type', 'community-calendar-study-rooms'); ?></button></p>
             <p class="description"><?php esc_html_e('A type already used by a staff calendar entry cannot be removed. Its existing entries keep their category.', 'community-calendar-study-rooms'); ?></p>
+            <p><label for="calsys-event-staff-type"><?php esc_html_e('Staff type for event copies', 'community-calendar-study-rooms'); ?></label><br>
+                <select id="calsys-event-staff-type" name="event_staff_type">
+                    <?php foreach ($settings['staff_types'] as $key => $type) : ?>
+                        <option value="<?php echo esc_attr($key); ?>" <?php selected($settings['event_staff_type'], $key); ?>><?php echo esc_html($type['label']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="description"><?php esc_html_e('Used when adding an event to the staff calendar, including events created from the room form. Save new booking types before choosing them here.', 'community-calendar-study-rooms'); ?></span>
+            </p>
             <?php calsys_settings_save_button(); ?>
             </section>
 
@@ -922,6 +930,19 @@ function calsys_admin_settings_page() {
             <section class="calsys-settings-card" id="calsys-settings-display">
             <h2><?php esc_html_e('Calendar display', 'community-calendar-study-rooms'); ?></h2>
             <table class="form-table" role="presentation"><tbody>
+                <?php foreach (array(
+                    'event_time_step' => __('Event time choices', 'community-calendar-study-rooms'),
+                    'room_time_step' => __('Room time choices', 'community-calendar-study-rooms'),
+                    'staff_time_step' => __('Staff and personal time choices', 'community-calendar-study-rooms'),
+                ) as $key => $label) : ?>
+                    <tr><th scope="row"><label for="calsys-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+                        <td><select id="calsys-<?php echo esc_attr($key); ?>" name="calendar_display[<?php echo esc_attr($key); ?>]">
+                            <?php foreach (calsys_calendar_time_steps() as $minutes) : ?>
+                                <option value="<?php echo esc_attr($minutes); ?>" <?php selected($settings['calendar_display'][$key], $minutes); ?>><?php echo esc_html(sprintf(_n('%d minute', '%d minutes', $minutes, 'community-calendar-study-rooms'), $minutes)); ?></option>
+                            <?php endforeach; ?>
+                        </select></td></tr>
+                <?php endforeach; ?>
+                <tr><td colspan="2"><p class="description"><?php esc_html_e('Controls the time choices in entry forms. Events created in the room form use room choices. Public room requests must also follow the separate room booking time increment rule.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><label for="calsys-combined-title"><?php esc_html_e('Combined calendar title', 'community-calendar-study-rooms'); ?></label></th>
                     <td><input id="calsys-combined-title" class="regular-text" name="calendar_display[combined_title]" type="text" maxlength="200" value="<?php echo esc_attr($settings['calendar_display']['combined_title']); ?>">
                         <p class="description"><?php esc_html_e('Changes the heading on the combined events and room bookings calendar. Leave blank to use the default heading.', 'community-calendar-study-rooms'); ?></p></td></tr>
@@ -1394,6 +1415,14 @@ function calsys_save_settings() {
     $posted_display = isset($_POST['calendar_display']) && is_array($_POST['calendar_display'])
         ? wp_unslash($_POST['calendar_display'])
         : array();
+    $time_steps = array();
+    foreach (array('event_time_step', 'room_time_step', 'staff_time_step') as $key) {
+        $value = $posted_display[$key] ?? $old_settings['calendar_display'][$key];
+        if (!calsys_valid_calendar_time_step($value)) {
+            calsys_admin_redirect('calsys-settings', 'settings_invalid');
+        }
+        $time_steps[$key] = (int) $value;
+    }
     $combined_title = $posted_display['combined_title'] ?? $old_settings['calendar_display']['combined_title'];
     if (!is_string($combined_title)) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
@@ -1548,6 +1577,9 @@ function calsys_save_settings() {
         'calendar_display' => array(
             'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
             'hide_sundays' => isset($posted_display['hide_sundays']) ? 1 : 0,
+            'event_time_step' => $time_steps['event_time_step'],
+            'room_time_step' => $time_steps['room_time_step'],
+            'staff_time_step' => $time_steps['staff_time_step'],
             'public_program_category' => $program_category,
             'initial_month' => $initial_month,
             'listing_font' => $listing_font,
@@ -1603,6 +1635,11 @@ function calsys_save_settings() {
         }
     }
     $settings['staff_types'] = $types;
+    $event_staff_type = isset($_POST['event_staff_type']) ? wp_unslash($_POST['event_staff_type']) : $old_settings['event_staff_type'];
+    if (!is_string($event_staff_type) || !isset($types[$event_staff_type])) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid_event_staff_type');
+    }
+    $settings['event_staff_type'] = $event_staff_type;
     foreach ($old_settings['event_categories'] as $key => $label) {
         if (isset($categories[$key])) {
             continue;
@@ -1702,6 +1739,7 @@ function calsys_admin_notice() {
         'equipment_disabled' => __('Equipment requests are disabled for room bookings. Please reload the form and try again.', 'community-calendar-study-rooms'),
         'settings_saved' => __('Calendar settings saved.', 'community-calendar-study-rooms'),
         'settings_saved_types_in_use' => __('Settings saved. Booking types used by existing entries were kept.', 'community-calendar-study-rooms'),
+        'settings_invalid_event_staff_type' => __('Settings were not saved. Choose an available staff type for event copies before removing the selected type.', 'community-calendar-study-rooms'),
         'settings_invalid_hours' => __('Settings were not saved. Choose Open or Custom hours and enter valid opening and closing times, or clear the times for closed and unrestricted days. Check special dates for duplicates.', 'community-calendar-study-rooms'),
         'settings_invalid_email_templates' => __('Settings were not saved. Check the sender address, logo placement, template lengths and placeholders. Approval and denial messages must include {message} or {comment}.', 'community-calendar-study-rooms'),
         'settings_invalid_room_recipients' => __('Settings were not saved. Enter no more than 10 valid room request notification addresses, separated by commas or new lines.', 'community-calendar-study-rooms'),

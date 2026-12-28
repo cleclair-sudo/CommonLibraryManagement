@@ -89,6 +89,11 @@ function calsys_copy_event_to_staff($event_id) {
         error_log('CommonCalendar: no staff calendar types are available for the event copy.');
         return false;
     }
+    $entry_type = calsys_get_settings()['event_staff_type'];
+    if (!isset($types[$entry_type])) {
+        error_log('CommonCalendar: the configured staff type is not available for the event copy.');
+        return false;
+    }
     $notes = wp_strip_all_tags($event->description);
     if (!empty($event->room_name)) {
         $notes .= "\n\n" . sprintf(__('Room: %s', 'community-calendar-study-rooms'), $event->room_name);
@@ -101,7 +106,7 @@ function calsys_copy_event_to_staff($event_id) {
         'room_id' => 0,
         'notes' => trim($notes),
         'room_buffer_minutes' => !empty($event->room_id) ? (int) ($event->room_buffer_minutes ?? 0) : 0,
-        'entry_type' => isset($types['other']) ? 'other' : array_key_first($types),
+        'entry_type' => $entry_type,
         'recurrence_group' => $event->recurrence_group,
         'created_at' => current_time('mysql'),
     ));

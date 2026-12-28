@@ -105,21 +105,6 @@
     font-weight: 700;
 }
 
-.calsys-calendar-switcher {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-}
-
-.calsys-calendar-switcher a {
-    border: 1px solid var(--calsys-border);
-    border-radius: 0.25rem;
-    color: var(--calsys-accent);
-    padding: 0.4rem 0.65rem;
-    text-decoration: none;
-}
-
 .calsys-calendar-navigation a {
     border: 1px solid var(--calsys-border);
     border-radius: 0.25rem;

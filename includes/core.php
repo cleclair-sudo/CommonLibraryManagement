@@ -494,6 +494,15 @@ function calsys_valid_calendar_text_size($size) {
         (int) $size >= 10 && (int) $size <= 20;
 }
 
+function calsys_calendar_time_steps() {
+    return array(1, 5, 10, 15, 20, 30, 60);
+}
+
+function calsys_valid_calendar_time_step($value) {
+    return (is_int($value) || (is_string($value) && ctype_digit($value))) &&
+        in_array((int) $value, calsys_calendar_time_steps(), true);
+}
+
 function calsys_enqueue_typography() {
     $path = plugin_dir_path(CALSYS_PLUGIN_FILE) . 'assets/calendar-typography.css';
     wp_enqueue_style(
@@ -942,6 +951,7 @@ function calsys_default_settings() {
             'time_off' => array('label' => __('Time off', 'community-calendar-study-rooms'), 'color' => '#a14d68', 'color_mode' => 'background'),
             'other' => array('label' => __('Other', 'community-calendar-study-rooms'), 'color' => '#59458d', 'color_mode' => 'background'),
         ),
+        'event_staff_type' => 'other',
         'event_categories' => array(
             'teen' => array('label' => __('Teen', 'community-calendar-study-rooms'), 'color' => '#6366f1', 'color_mode' => 'background'),
             'adult' => array('label' => __('Adult', 'community-calendar-study-rooms'), 'color' => '#1d5f8a', 'color_mode' => 'background'),
@@ -979,6 +989,9 @@ function calsys_default_settings() {
         'calendar_display' => array(
             'week_start_day' => 'site',
             'hide_sundays' => 0,
+            'event_time_step' => 15,
+            'room_time_step' => 15,
+            'staff_time_step' => 15,
             'public_program_category' => 'adult',
             'initial_month' => 'current',
             'listing_font' => 'system',
@@ -1050,6 +1063,7 @@ function calsys_get_settings() {
     $settings = array(
         'calendar_colors' => $defaults['calendar_colors'],
         'staff_types' => $defaults['staff_types'],
+        'event_staff_type' => $defaults['event_staff_type'],
         'event_categories' => $defaults['event_categories'],
         'booking_rules' => $defaults['booking_rules'],
         'room_approval_required' => $defaults['room_approval_required'],
@@ -1096,6 +1110,12 @@ function calsys_get_settings() {
             $settings['staff_types'] = $defaults['staff_types'];
         }
     }
+    $event_staff_type = $saved['event_staff_type'] ?? null;
+    if ($event_staff_type !== null && (!is_string($event_staff_type) || !isset($settings['staff_types'][$event_staff_type]))) {
+        error_log('CommonCalendar: invalid saved staff type for event copies.');
+        $event_staff_type = null;
+    }
+    $settings['event_staff_type'] = $event_staff_type ?? (isset($settings['staff_types']['other']) ? 'other' : array_key_first($settings['staff_types']));
     if (isset($saved['event_categories']) && is_array($saved['event_categories'])) {
         $settings['event_categories'] = array();
         foreach ($saved['event_categories'] as $key => $category) {
@@ -1214,9 +1234,21 @@ function calsys_get_settings() {
         error_log('CommonCalendar: invalid saved calendar time text size.');
         $time_text_size = $defaults['calendar_display']['time_text_size'];
     }
+    $time_steps = array();
+    foreach (array('event_time_step', 'room_time_step', 'staff_time_step') as $key) {
+        $value = $display[$key] ?? $defaults['calendar_display'][$key];
+        if (!calsys_valid_calendar_time_step($value)) {
+            error_log('CommonCalendar: invalid saved calendar time interval.');
+            $value = $defaults['calendar_display'][$key];
+        }
+        $time_steps[$key] = (int) $value;
+    }
     $settings['calendar_display'] = array(
         'week_start_day' => $week_start_day === 'site' ? 'site' : (int) $week_start_day,
         'hide_sundays' => isset($display['hide_sundays']) ? (int) (bool) $display['hide_sundays'] : $defaults['calendar_display']['hide_sundays'],
+        'event_time_step' => $time_steps['event_time_step'],
+        'room_time_step' => $time_steps['room_time_step'],
+        'staff_time_step' => $time_steps['staff_time_step'],
         'public_program_category' => is_string($display['public_program_category'] ?? null) && isset($settings['event_categories'][$display['public_program_category']])
             ? $display['public_program_category'] : (isset($settings['event_categories']['adult']) ? 'adult' : array_key_first($settings['event_categories'])),
         'initial_month' => in_array($display['initial_month'] ?? '', array('current', 'next'), true)

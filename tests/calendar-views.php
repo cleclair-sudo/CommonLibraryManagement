@@ -103,6 +103,12 @@ class CalendarTestDatabase {
             return array_map(function ($entry) { return clone $entry; }, $entries);
         }
         if (strpos($sql, 'SELECT DISTINCT s.id, s.name') !== false) { return array(); }
+        if (strpos($sql, 'SELECT id, name, color, color_mode FROM wp_calsys_rooms') !== false) {
+            return array(
+                (object) array('id' => 1, 'name' => 'Blue room', 'color' => '#123456', 'color_mode' => 'background'),
+                (object) array('id' => 2, 'name' => 'Green room', 'color' => '#287a58', 'color_mode' => 'text'),
+            );
+        }
         $this->room_queries[] = $sql;
         return array((object) array(
             'id' => 1, 'room_id' => 2, 'room_name' => 'Blue room', 'room_color' => '#123456',
@@ -454,9 +460,53 @@ foreach (array('month', 'week', 'day') as $view) {
 $html = calsys_render_calendar('Calendar', array(), $month, 'combined', 'month', $month, true, 'combined');
 expect(strpos($html, 'calsys-mobile-grid') === false, 'The combined public calendar must retain its mobile layout');
 
+$room_entries = array(
+    (object) array('id' => 51, 'title' => 'Blue booking', 'room_id' => 1, 'calendar_type' => 'room',
+        'starts_at' => '2026-11-12 10:00:00', 'ends_at' => '2026-11-12 11:00:00', 'all_day' => 0),
+    (object) array('id' => 52, 'title' => 'Green booking', 'room_id' => 2, 'calendar_type' => 'room',
+        'starts_at' => '2026-11-12 12:00:00', 'ends_at' => '2026-11-12 13:00:00', 'all_day' => 0),
+);
+$_GET = array('page' => 'calsys-rooms', 'calsys_room' => array('2', '2', '999', array('1')),
+    'calsys_month' => '2026-11', 'calsys_date' => '2026-11-12', 'calsys_view' => 'day', 'other' => 'retained');
+$html = calsys_render_calendar('Rooms', $room_entries, $month, 'rooms', 'day', new DateTimeImmutable('2026-11-12', wp_timezone()), true, 'rooms');
+expect(strpos($html, 'Green booking') !== false && strpos($html, 'Blue booking') === false, 'Selected rooms must filter calendar entries');
+preg_match('/<form class="calsys-category-filter calsys-room-key"[^>]*>(.*?)<\/form>/s', $html, $room_filter);
+expect(strpos($room_filter[1], 'Filter by room') !== false && strpos($room_filter[1], '--calsys-entry-color: #287a58') !== false &&
+    (bool) preg_match('/name="calsys_room\[\]" value="2" checked/', $room_filter[1]), 'Room filters must show colored checkboxes with saved selections');
+expect(strpos($room_filter[1], 'name="page" value="calsys-rooms"') !== false &&
+    strpos($room_filter[1], 'name="other" value="retained"') !== false &&
+    strpos($room_filter[1], 'name="calsys_date" value="2026-11-12"') !== false &&
+    strpos($room_filter[1], 'name="calsys_view" value="day"') !== false &&
+    strpos($room_filter[1], 'name="calsys_room[0]"') === false, 'Room filter submissions must retain the page and view without stale hidden selections');
+preg_match('/href="([^"]+)">Clear room filters<\/a>/', $html, $clear);
+parse_str((string) parse_url(html_entity_decode($clear[1]), PHP_URL_QUERY), $clear_query);
+expect(!isset($clear_query['calsys_room']) && $clear_query['calsys_view'] === 'day' && $clear_query['other'] === 'retained',
+    'Clearing room filters must preserve the current view and unrelated query parameters');
+$_GET['calsys_room'] = array('1', '2');
+$html = calsys_render_calendar('Rooms', $room_entries, $month, 'rooms');
+expect(strpos($html, 'Blue booking') !== false && strpos($html, 'Green booking') !== false, 'Selecting multiple rooms must show all selected rooms');
+$_GET['calsys_room'] = array('999', array('2'));
+$html = calsys_render_calendar('Rooms', $room_entries, $month, 'rooms');
+expect(strpos($html, 'Blue booking') !== false && strpos($html, 'Green booking') !== false, 'Invalid or empty room selections must show all rooms');
+$_GET['calsys_room'] = '2';
+$combined_entries = array_merge($room_entries, array((object) array('id' => 53, 'title' => 'Public program', 'calendar_type' => 'event',
+    'starts_at' => '2026-11-12 10:00:00', 'ends_at' => '2026-11-12 11:00:00', 'all_day' => 0)));
+$html = calsys_render_calendar('Combined', $combined_entries, $month, 'combined');
+expect(strpos($html, 'Public program') !== false && strpos($html, 'Blue booking') === false,
+    'Room filters on combined calendars must not remove public events');
+$staff = false;
+$html = calsys_render_calendar('Combined', $room_entries, $month, 'combined');
+expect(strpos($html, 'name="calsys_room[]"') === false && strpos($html, 'Blue booking') !== false,
+    'Guests must not receive staff room filters or have entries hidden by a staff filter query');
+$staff = true;
+$_GET = array();
+
 $wpdb = new class extends CalendarTestDatabase {
     public $program_query = '';
     public function get_results($sql) {
+        if (strpos($sql, 'SELECT id, name, color, color_mode FROM wp_calsys_rooms') !== false) {
+            return parent::get_results($sql);
+        }
         $this->program_query = $sql;
         return array((object) array(
             'id' => 17, 'public_program_title' => 'Community group', 'public_program_description' => 'Open to all',

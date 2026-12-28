@@ -315,24 +315,26 @@ function calsys_calendar_entry_style($event, $settings) {
     return '--calsys-entry-color: ' . $color . '; --calsys-entry-background: ' . $background . '; --calsys-entry-text: ' . $text;
 }
 
-function calsys_room_calendar_key($settings) {
-    global $wpdb;
-    $rooms = $wpdb->get_results("SELECT name, color, color_mode FROM " . calsys_table('rooms') . " ORDER BY name");
-    if (!is_array($rooms)) {
-        error_log('CommonCalendar: unable to load room calendar key: ' . $wpdb->last_error);
-        return '<div class="calsys-notice" role="status">' .
-            esc_html__('The room color key could not be loaded.', 'community-calendar-study-rooms') .
-            '</div>';
-    }
+function calsys_room_calendar_key($settings, $rooms, $selected, $month, $view, $selected_date, $enable_views) {
     if (!$rooms) {
         return '';
     }
-
+    $filter_url = remove_query_arg(array('calsys_notice', 'calsys_room', 'calsys_month', 'calsys_date', 'calsys_view'));
+    $clear_url = remove_query_arg(array('calsys_notice', 'calsys_room'));
+    $query = array();
+    parse_str((string) wp_parse_url($filter_url, PHP_URL_QUERY), $query);
     ob_start();
     ?>
-    <div class="calsys-category-filter calsys-room-key">
+    <form class="calsys-category-filter calsys-room-key" method="get" action="<?php echo esc_url($filter_url); ?>" data-calsys-auto-submit>
+        <?php echo calsys_calendar_hidden_query_fields($query); ?>
+        <input type="hidden" name="calsys_month" value="<?php echo esc_attr($month->format('Y-m')); ?>">
+        <?php if ($enable_views) : ?>
+            <input type="hidden" name="calsys_date" value="<?php echo esc_attr($selected_date->format('Y-m-d')); ?>">
+            <input type="hidden" name="calsys_view" value="<?php echo esc_attr($view); ?>">
+        <?php endif; ?>
         <fieldset class="calsys-category-filter-options">
-            <legend><?php esc_html_e('Room color key', 'community-calendar-study-rooms'); ?></legend>
+            <legend><?php esc_html_e('Filter by room', 'community-calendar-study-rooms'); ?></legend>
+            <p class="calsys-group-filter-help screen-reader-text"><?php esc_html_e('Choose one or more rooms. Leave all unchecked to show every room.', 'community-calendar-study-rooms'); ?></p>
             <div class="calsys-category-checkboxes">
                 <?php foreach ($rooms as $room) :
                     $entry = (object) array(
@@ -341,15 +343,36 @@ function calsys_room_calendar_key($settings) {
                         'room_color_mode' => $room->color_mode,
                     );
                     ?>
-                    <span class="calsys-category-choice calsys-calendar-key-choice" style="<?php echo esc_attr(calsys_calendar_entry_style($entry, $settings)); ?>">
-                        <?php echo esc_html($room->name); ?>
-                    </span>
+                    <label class="calsys-category-choice calsys-calendar-key-choice" style="<?php echo esc_attr(calsys_calendar_entry_style($entry, $settings)); ?>">
+                        <input type="checkbox" name="calsys_room[]" value="<?php echo esc_attr($room->id); ?>" <?php checked(in_array((int) $room->id, $selected, true)); ?>>
+                        <span><?php echo esc_html($room->name); ?></span>
+                    </label>
                 <?php endforeach; ?>
             </div>
         </fieldset>
-    </div>
+        <div class="calsys-category-filter-actions">
+            <noscript><button type="submit"><?php esc_html_e('Apply filters', 'community-calendar-study-rooms'); ?></button></noscript>
+            <?php if ($selected) : ?><a href="<?php echo esc_url($clear_url); ?>"><?php esc_html_e('Clear room filters', 'community-calendar-study-rooms'); ?></a><?php endif; ?>
+        </div>
+    </form>
     <?php
     return ob_get_clean();
+}
+
+function calsys_selected_rooms($rooms) {
+    $raw = wp_unslash($_GET['calsys_room'] ?? array());
+    $ids = array_map(function ($room) { return (int) $room->id; }, $rooms);
+    $selected = array();
+    foreach (is_array($raw) ? $raw : array($raw) as $value) {
+        if (!is_string($value) || !ctype_digit($value)) {
+            continue;
+        }
+        $id = (int) $value;
+        if (in_array($id, $ids, true) && !in_array($id, $selected, true)) {
+            $selected[] = $id;
+        }
+    }
+    return $selected;
 }
 
 function calsys_staff_entry_details($event, $starts_at, $ends_at, $room_names, $timezone) {
@@ -543,6 +566,25 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     $has_active_rooms = !in_array($calendar_type, array('rooms', 'combined'), true) ||
         (bool) $wpdb->get_var("SELECT id FROM " . calsys_table('rooms') . " WHERE active = 1 LIMIT 1");
     $staff_access = current_user_can('manage_calendar_system');
+    $filter_rooms = array();
+    $selected_rooms = array();
+    if ($staff_access && in_array($calendar_type, array('rooms', 'combined'), true)) {
+        $filter_rooms = $wpdb->get_results("SELECT id, name, color, color_mode FROM " . calsys_table('rooms') . " ORDER BY name");
+        if (!is_array($filter_rooms)) {
+            error_log('CommonCalendar: unable to load room calendar filters: ' . $wpdb->last_error);
+            return '<div class="calsys-notice" role="status">' .
+                esc_html__('The room filters could not be loaded. Please contact the site administrator.', 'community-calendar-study-rooms') . '</div>';
+        }
+        $selected_rooms = calsys_selected_rooms($filter_rooms);
+        if ($selected_rooms) {
+            $events = array_values(array_filter($events, function ($event) use ($selected_rooms, $calendar_type, $access_action) {
+                if ($calendar_type === 'combined' && $access_action !== 'rooms' && ($event->calendar_type ?? '') !== 'room') {
+                    return true;
+                }
+                return in_array((int) ($event->room_id ?? 0), $selected_rooms, true);
+            }));
+        }
+    }
     $booking_rules = $settings['booking_rules'];
     $latest_month_date = calsys_advance_booking_last_date($booking_rules['max_advance_months']);
     $room_requests_settings = $settings['room_requests'];
@@ -788,7 +830,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
             <div class="calsys-print-actions"><?php echo $print_buttons; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
         <?php endif; ?>
         <?php if ($staff_access && in_array($calendar_type, array('rooms', 'combined'), true)) : ?>
-            <?php echo calsys_room_calendar_key($settings); ?>
+            <?php echo calsys_room_calendar_key($settings, $filter_rooms, $selected_rooms, $month, $view, $selected_date, $enable_views); ?>
         <?php endif; ?>
         <?php if ($view !== 'day' && in_array($calendar_type, array('events', 'combined'), true)) : ?>
             <div class="calsys-print-events" hidden>

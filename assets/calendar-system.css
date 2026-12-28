@@ -404,7 +404,7 @@
 }
 
 .calsys-room-key .calsys-calendar-key-choice {
-    cursor: default;
+    cursor: pointer;
 }
 
 .calsys-calendar-buffer-tag {

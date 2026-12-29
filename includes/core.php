@@ -607,10 +607,7 @@ function calsys_add_calendar_color_styles($handle) {
             wp_add_inline_style($handle, '.calsys-calendar-widget-' . $calendar . ' {--calsys-calendar-link:' . $color . ';}');
         }
     }
-    $button_css = calsys_room_button_css(calsys_get_settings()['room_button']);
-    if ($button_css !== '') {
-        wp_add_inline_style($handle, $button_css);
-    }
+    wp_add_inline_style($handle, calsys_room_button_css(calsys_get_settings()['room_button']));
 }
 
 /** Loads public calendar controls and supplies translated labels to JavaScript. */
@@ -634,7 +631,7 @@ function calsys_enqueue_public_script() {
         'addRoomBooking' => __('Add a booking', 'community-calendar-study-rooms'),
         'requestRoom' => __('Request a study room', 'community-calendar-study-rooms'),
         'editRoomBooking' => __('Edit room booking', 'community-calendar-study-rooms'),
-        'confirmRoomBooking' => __('Confirm booking', 'community-calendar-study-rooms'),
+        'confirmRoomBooking' => __('Send request', 'community-calendar-study-rooms'),
         'savePublicEvent' => __('Save public event', 'community-calendar-study-rooms'),
         'saveRoomBooking' => __('Save room booking', 'community-calendar-study-rooms'),
         'sendRequest' => __('Send request', 'community-calendar-study-rooms'),
@@ -972,7 +969,7 @@ function calsys_registration_field_editor_row($index, $field = array(), $name_pr
     <?php
 }
 
-// blank means "leave the normal look alone"
+// blank means "use the default look"
 function calsys_room_button_settings($raw) {
     if (!is_array($raw)) {
         return false;
@@ -989,7 +986,7 @@ function calsys_room_button_settings($raw) {
         }
         $btn[$key] = $color;
     }
-    foreach (array('size' => array(10, 48), 'width' => array(80, 600)) as $key => $range) {
+    foreach (array('size' => array(10, 48), 'width' => array(10, 100)) as $key => $range) {
         $val = $raw[$key] ?? '';
         if ($val === '') {
             continue;
@@ -1003,25 +1000,20 @@ function calsys_room_button_settings($raw) {
 }
 
 function calsys_room_button_css($btn) {
-    $css = '';
-    if ($btn['text'] !== '' || $btn['background'] !== '') {
-        // set both so hover can't end up white on white
-        $text = $btn['text'] ?: 'var(--calsys-accent)';
-        $bg = $btn['background'] ?: '#fff';
-        $css .= 'color:' . $text . ';border-color:' . $text . ';background:' . $bg . ';';
-    }
-    if ($btn['size'] !== '') {
-        $css .= 'font-size:' . $btn['size'] . 'px;';
-    }
-    if ($btn['width'] !== '') {
-        $css .= 'width:' . $btn['width'] . 'px;max-width:100%;';
-    }
-    if ($css === '') {
-        return '';
-    }
-    // has to be this specific or the typography and toolbar styles win
+    $bg = $btn['background'] ?: '#8a1538';
+    $text = $btn['text'] ?: '#ffffff';
+    $size = $btn['size'] !== '' ? $btn['size'] . 'px' : 'inherit';
+    $width = $btn['width'] !== '' ? $btn['width'] : 100;
+
+    $css = 'background:' . $bg . ';color:' . $text . ';border:2px solid ' . $bg . ';border-radius:0;';
+    // inherit picks up the theme font
+    $css .= 'font-family:inherit;font-size:' . $size . ';font-weight:700;line-height:1.3;';
+    $css .= 'box-sizing:border-box;display:flex;justify-content:center;text-align:center;text-decoration:none;';
+    $css .= 'width:' . $width . '%;padding:0.9em 1em;';
+
+    // has to be this specific or the theme and toolbar styles win
     $sel = 'body .calsys-calendar-widget button.calsys-request-room[data-calsys-open-room]';
-    return $sel . ',' . $sel . ':hover{' . $css . '}' . $sel . ':hover{filter:brightness(0.92);}';
+    return $sel . ',' . $sel . ':hover{' . $css . '}' . $sel . ':hover{filter:brightness(0.88);}';
 }
 
 function calsys_default_settings() {
@@ -1379,7 +1371,12 @@ function calsys_get_settings() {
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],
     );
 
-    $settings['room_button'] = calsys_room_button_settings($saved['room_button'] ?? array()) ?: $defaults['room_button'];
+    $btn = $saved['room_button'] ?? array();
+    // width used to be in pixels, don't lose the colors over it
+    if (is_array($btn) && (int) ($btn['width'] ?? 0) > 100) {
+        $btn['width'] = '';
+    }
+    $settings['room_button'] = calsys_room_button_settings($btn) ?: $defaults['room_button'];
 
     $room_requests = is_array($saved['room_requests'] ?? null) ? $saved['room_requests'] : array();
     $settings['room_requests'] = array(

@@ -164,18 +164,22 @@
             return;
         }
         form.querySelectorAll('select[data-calsys-room-time]').forEach(function (select) {
-            Array.prototype.forEach.call(select.options, function (option) {
-                if (!option.value) {
-                    return;
-                }
+            // iphones ignore hidden options, so closed times get pulled out of the list
+            select._calsysTimes = select._calsysTimes || Array.prototype.slice.call(select.options, 1);
+            var picked = select.value;
+            select._calsysTimes.forEach(function (option) {
                 var allowed = hours && (hours.mode === 'unrestricted' ||
                     (hours.mode === 'open' && (select.name === 'starts_at'
                         ? option.value >= hours.open && option.value < hours.close
                         : option.value > hours.open && option.value <= hours.close)));
-                option.disabled = !allowed;
-                option.hidden = !allowed;
+                if (allowed) {
+                    select.appendChild(option);
+                } else {
+                    option.remove();
+                }
             });
-            if (select.selectedOptions.length && select.selectedOptions[0].disabled) {
+            select.value = picked;
+            if (select.selectedIndex < 0) {
                 select.value = '';
             }
         });
@@ -365,7 +369,7 @@
         if (roomSaveButton) {
             roomSaveButton.textContent = publicEvent
                 ? (labels.savePublicEvent || 'Save public event')
-                : (labels.confirmRoomBooking || 'Confirm room booking');
+                : (labels.confirmRoomBooking || 'Send request');
         }
     }
 
@@ -585,8 +589,16 @@
         dialog.setAttribute('aria-label', notice.dataset.calsysNoticeTitle);
         var card = document.createElement('section');
         card.className = 'calsys-action-card';
+        var titleRow = document.createElement('div');
+        titleRow.className = 'calsys-dialog-title-row';
         var heading = document.createElement('h2');
         heading.textContent = notice.dataset.calsysNoticeTitle;
+        var closeX = document.createElement('button');
+        closeX.type = 'button';
+        closeX.className = 'calsys-dialog-close';
+        closeX.setAttribute('aria-label', notice.dataset.calsysNoticeClose);
+        closeX.textContent = '\u00d7';
+        closeX.addEventListener('click', function () { closeDialog(dialog); });
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'calsys-result-close';
@@ -599,7 +611,9 @@
                 closeDialog(dialog);
             }
         });
-        card.appendChild(heading);
+        titleRow.appendChild(heading);
+        titleRow.appendChild(closeX);
+        card.appendChild(titleRow);
         card.appendChild(button);
         dialog.appendChild(card);
         notice.parentNode.insertBefore(dialog, notice);
@@ -609,6 +623,14 @@
             notices[i].hidden = true;
         }
         button.focus();
+
+        // drop the message from the address so the auto refresh doesn't pop it up again
+        var url = new URL(window.location.href);
+        if (url.searchParams.has('calsys_notice')) {
+            url.searchParams.delete('calsys_notice');
+            url.searchParams.delete('calsys_registration_result');
+            window.history.replaceState(window.history.state, '', url.href);
+        }
     }
 
     function showMessageDialog(title, message) {
@@ -898,7 +920,7 @@
         var saveButton = form.querySelector('[data-calsys-save-room]');
         if (saveButton) {
             saveButton.textContent = form.elements.namedItem('staff_booking')
-                ? (labels.confirmRoomBooking || 'Confirm room booking')
+                ? (labels.confirmRoomBooking || 'Send request')
                 : (labels.sendRequest || 'Send request');
         }
         initializeFormControls(form.parentNode);
@@ -911,7 +933,7 @@
         var submit = form.querySelector('button[type="submit"]');
         if (submit) {
             submit.textContent = form.elements.namedItem('staff_booking')
-                ? (labels.confirmRoomBooking || 'Confirm room booking')
+                ? (labels.confirmRoomBooking || 'Send request')
                 : (labels.sendRequest || 'Send request');
         }
         return form;

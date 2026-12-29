@@ -1403,6 +1403,18 @@
     padding-top: 0;
 }
 
+.calsys-room-dialog details.calsys-form-section,
+.calsys-room-dialog .calsys-room-equipment {
+    border: 1px solid var(--calsys-form-accent);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
+.calsys-room-dialog .calsys-request-notice {
+    color: #8a1538;
+    font-weight: 700;
+}
+
 .calsys-form-section h3 {
     color: var(--calsys-form-text, var(--calsys-ink, #1f2933));
     font-size: 1.05rem;
@@ -1710,6 +1722,14 @@
 
 .calsys-result-dialog h2 {
     margin: 0 0 1rem;
+}
+
+.calsys-result-dialog .calsys-dialog-title-row {
+    margin-bottom: 1rem;
+}
+
+.calsys-result-dialog .calsys-dialog-title-row h2 {
+    margin: 0;
 }
 
 .calsys-result-dialog .calsys-notice {

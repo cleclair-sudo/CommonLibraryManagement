@@ -80,7 +80,7 @@ function calsys_admin_enqueue($hook_suffix) {
             'confirmDeleteStaffEntry' => __('Delete this staff entry and its linked room reservation?', 'community-calendar-study-rooms'),
             'editRoomBooking' => __('Edit room booking', 'community-calendar-study-rooms'),
             'confirmDeleteRoomBooking' => __('Delete this room booking?', 'community-calendar-study-rooms'),
-            'confirmRoomBooking' => __('Confirm booking', 'community-calendar-study-rooms'),
+            'confirmRoomBooking' => __('Send request', 'community-calendar-study-rooms'),
             'requestRoom' => __('Request a study room', 'community-calendar-study-rooms'),
             'savePublicEvent' => __('Save public event', 'community-calendar-study-rooms'),
             'registrationFieldTypes' => calsys_registration_field_types(),
@@ -926,7 +926,7 @@ function calsys_admin_settings_page() {
                     <td><textarea id="calsys-room-advance-booking-message" name="room_requests[advance_booking_message]" rows="4" maxlength="500" class="large-text"><?php echo esc_textarea($settings['room_requests']['advance_booking_message']); ?></textarea><p class="description"><?php esc_html_e('Informational popup shown when a user clicks Request and the advance booking limit is set. Explain the limitation and provide contact information for exceptions.', 'community-calendar-study-rooms'); ?></p></td></tr>
                                     <?php calsys_room_button_fields($settings['room_button']); ?>
             </tbody></table>
-                                <p class="description"><?php esc_html_e('Button options apply to the Request a room button, including the [calendar_room_request] shortcode. Leave any of them blank to keep the default look.', 'community-calendar-study-rooms'); ?></p>
+                                <p class="description"><?php esc_html_e('Button options apply to the Request a room button, including the [calendar_room_request] shortcode. Blank options use a maroon button with white bold text, full width, and your website font.', 'community-calendar-study-rooms'); ?></p>
             <?php calsys_settings_save_button(); ?>
             </section>
 
@@ -1187,7 +1187,7 @@ function calsys_room_button_fields($btn) {
     );
     $sizes = array(
         'size' => array(__('Request button font size (px)', 'community-calendar-study-rooms'), 10, 48),
-        'width' => array(__('Request button width (px)', 'community-calendar-study-rooms'), 80, 600),
+        'width' => array(__('Request button width (%)', 'community-calendar-study-rooms'), 10, 100),
     );
     foreach ($colors as $key => $label) : ?>
         <tr>
@@ -1794,7 +1794,7 @@ function calsys_admin_notice() {
         'settings_invalid_email_templates' => __('Settings were not saved. Check the sender address, logo placement, template lengths and placeholders. Approval and denial messages must include {message} or {comment}.', 'community-calendar-study-rooms'),
         'settings_invalid_room_recipients' => __('Settings were not saved. Enter no more than 10 valid room request notification addresses, separated by commas or new lines.', 'community-calendar-study-rooms'),
         'settings_invalid_equipment_recipients' => __('Settings were not saved. Enter up to 10 valid equipment notification addresses, including at least one when notifications are enabled.', 'community-calendar-study-rooms'),
-        'settings_invalid_room_button' => __('Settings were not saved. Request button colors must be hex colors, font size 10-48, and width 80-600.', 'community-calendar-study-rooms'),
+        'settings_invalid_room_button' => __('Settings were not saved. Request button colors must be hex colors, font size 10-48, and width 10-100 percent.', 'community-calendar-study-rooms'),
         'settings_invalid_room_review' => __('Settings were not saved. Choose a valid email approval link duration and enter a positive number of days within the supported date range.', 'community-calendar-study-rooms'),
         'test_email_sent' => __('WordPress accepted the test email. Check the staff notification inbox and spam folder.', 'community-calendar-study-rooms'),
         'test_email_failed' => __('The test email could not be sent. Check the site error log and mail configuration.', 'community-calendar-study-rooms'),

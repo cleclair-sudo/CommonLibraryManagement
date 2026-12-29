@@ -406,7 +406,7 @@ function calsys_calendar_buffer_label($event, $calendar_type) {
         return '';
     }
     $minutes = (int) ($event->room_buffer_minutes ?? 0);
-    if (!$minutes || !empty($event->all_day) || (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
+    if (!$minutes || !empty($event->shown_start) || !empty($event->all_day) || (($event->calendar_type ?? '') === 'event' && empty($event->room_id))) {
         return '';
     }
     $timezone = wp_timezone();
@@ -438,6 +438,13 @@ function calsys_calendar_buffer_label($event, $calendar_type) {
 }
 
 function calsys_calendar_display_times($event, $start, $end) {
+    if (!empty($event->shown_start) && !empty($event->shown_end)) {
+        $timezone = wp_timezone();
+        return array(
+            DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->shown_start, $timezone),
+            DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->shown_end, $timezone),
+        );
+    }
     if (!current_user_can('manage_calendar_system') || !empty($event->all_day) ||
         in_array($event->calendar_type ?? 'event', array('event', 'room'), true) || empty($event->room_buffer_minutes)) {
         return array($start, $end);
@@ -1269,7 +1276,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
     }
     $staff_access = current_user_can('manage_calendar_system');
     $include_event_bookings = $staff_access && $include_event_bookings;
-    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials, b.recurrence_group, b.public_program_title, b.public_program_description, b.room_buffer_minutes, b.event_starts_at, b.event_ends_at' : '';
+    $staff_columns = $staff_access ? ', b.title AS booking_title, b.requester_name, b.requester_email, b.source_type, b.source_id, b.staff_initials, b.recurrence_group, b.public_program_title, b.public_program_description, b.room_buffer_minutes' : '';
     $event_columns = $include_event_bookings ? ', e.title AS event_title' : '';
     $staff_columns .= $staff_access ? ', s.title AS staff_title' : '';
     $event_join = $staff_access ? "LEFT JOIN " . calsys_table('staff_calendar') . " s ON b.source_type = 'staff' AND b.source_id = s.id" : '';
@@ -1277,7 +1284,7 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
         $event_join .= " LEFT JOIN " . calsys_table('events') . " e ON b.source_type = 'event' AND b.source_id = e.id";
     }
     $bookings = $wpdb->get_results($wpdb->prepare(
-        "SELECT b.id, b.room_id, r.name AS room_name, r.color AS room_color, r.color_mode AS room_color_mode, b.booking_date, b.starts_at, b.ends_at, b.status $staff_columns $event_columns
+        "SELECT b.id, b.room_id, r.name AS room_name, r.color AS room_color, r.color_mode AS room_color_mode, b.booking_date, b.starts_at, b.ends_at, b.event_starts_at, b.event_ends_at, b.status $staff_columns $event_columns
         FROM " . calsys_table('bookings') . " b
         INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
         $event_join
@@ -1328,6 +1335,9 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
             'title' => $title,
             'starts_at' => $booking->booking_date . ' ' . $booking->starts_at,
             'ends_at' => $booking->booking_date . ' ' . $booking->ends_at,
+            // public calendars leave out setup/cleanup, only the staff room calendar shows it
+            'shown_start' => $include_event_bookings ? null : ($booking->event_starts_at ?? null),
+            'shown_end' => $include_event_bookings ? null : ($booking->event_ends_at ?? null),
             'all_day' => 0,
             'calendar_type' => 'room',
             'status' => $booking->status,

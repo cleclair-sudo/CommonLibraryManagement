@@ -250,7 +250,7 @@ function calsys_sync_equipment($source_type, $source_id, $items, $starts_at, $en
     return 'saved';
 }
 
-function calsys_equipment_fields($selected = array()) {
+function calsys_equipment_fields($selected = array(), $public = false) {
     global $wpdb;
     $items = $wpdb->get_results("SELECT id, name, quantity, active FROM " . calsys_table('equipment') . " ORDER BY name ASC, id ASC");
     if ($wpdb->last_error || !is_array($items)) {
@@ -264,7 +264,7 @@ function calsys_equipment_fields($selected = array()) {
         <input type="hidden" name="equipment_present" value="1">
         <p><?php esc_html_e('Enter the quantity needed. Staff will decide what equipment can be supplied.', 'community-calendar-study-rooms'); ?></p>
         <?php foreach ($items as $item) : ?>
-            <?php if (!$item->active && !current_user_can('manage_calendar_system')) { continue; } ?>
+            <?php if (!$item->active && ($public || !current_user_can('manage_calendar_system'))) { continue; } ?>
             <label><?php echo esc_html($item->name); ?><?php if (!$item->active) : ?> (<?php esc_html_e('unavailable for new reservations', 'community-calendar-study-rooms'); ?>)<?php endif; ?>
                 <input type="number" name="equipment[<?php echo esc_attr($item->id); ?>]" min="0" max="99999" step="1" value="<?php echo esc_attr($selected[(int) $item->id] ?? 0); ?>">
             </label>
@@ -276,13 +276,13 @@ function calsys_equipment_fields($selected = array()) {
     return ob_get_clean();
 }
 
-function calsys_room_equipment_fields() {
+function calsys_room_equipment_fields($public = false) {
     if (!calsys_get_settings()['room_equipment_enabled']) {
         return '';
     }
     return '<details class="calsys-room-equipment"><summary>' .
         esc_html__('Request equipment (optional)', 'community-calendar-study-rooms') .
-        '</summary>' . calsys_equipment_fields() . '</details>';
+        '</summary>' . calsys_equipment_fields(array(), $public) . '</details>';
 }
 
 function calsys_save_equipment() {

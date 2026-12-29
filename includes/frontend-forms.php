@@ -489,7 +489,8 @@ function calsys_room_availability_messages($staff = false) {
 /** Renders the room-request form, with staff booking and edit controls when authorized. */
 function calsys_front_room_form($standalone = false) {
     global $wpdb;
-    $staff_booking = current_user_can('manage_calendar_system');
+    // the request page is always the public form, even if you're logged in as staff
+    $staff_booking = !$standalone && current_user_can('manage_calendar_system');
     $room_visibility = $staff_booking ? '' : ' AND hide_public_requests = 0';
     $rooms = $wpdb->get_results("SELECT id, name, capacity FROM " . calsys_table('rooms') . " WHERE active = 1" . $room_visibility . " ORDER BY name ASC");
     if (!is_array($rooms)) {
@@ -516,7 +517,7 @@ function calsys_front_room_form($standalone = false) {
     ob_start();
     ?>
     <?php if ($standalone) : ?>
-        <button class="calsys-day-action calsys-request-room" type="button" data-calsys-open-room><?php echo $staff_booking ? esc_html__('Add a booking', 'community-calendar-study-rooms') : esc_html__('Request a room', 'community-calendar-study-rooms'); ?></button>
+        <button class="calsys-day-action calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
     <?php endif; ?>
     <dialog class="calsys-modal calsys-room-dialog" aria-label="<?php esc_attr_e('Room booking form', 'community-calendar-study-rooms'); ?>">
     <section class="calsys-action-card calsys-room-request" id="calsys-room-request">
@@ -549,6 +550,9 @@ function calsys_front_room_form($standalone = false) {
             <?php if ($staff_booking) : ?><input type="hidden" name="staff_booking" value="1"><?php endif; ?>
             <section class="calsys-form-section">
                 <h3><?php esc_html_e('Room and time', 'community-calendar-study-rooms'); ?></h3>
+                <?php if (!$staff_booking) : ?>
+                    <p class="calsys-request-notice"><?php esc_html_e('This is only a room booking request. Filling this form out does not mean you have booked this room, only requested it. You will hear from us through email regarding this request. Please be sure to check your spam folder.', 'community-calendar-study-rooms'); ?></p>
+                <?php endif; ?>
                 <div class="calsys-form-grid">
                 <?php if ($staff_booking) : ?>
                     <p class="calsys-form-wide"><label><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?><input name="title" type="text" maxlength="200" required></label></p>
@@ -600,7 +604,7 @@ function calsys_front_room_form($standalone = false) {
                     </div>
                 <?php endif; ?>
                 <?php echo calsys_room_availability_messages($staff_booking); ?>
-                <div class="calsys-form-wide"><?php echo calsys_room_equipment_fields(); ?></div>
+                <div class="calsys-form-wide"><?php                 echo calsys_room_equipment_fields(!$staff_booking); ?></div>
                 </div>
             </section>
             <?php if ($staff_booking) : ?>
@@ -669,7 +673,7 @@ function calsys_front_room_form($standalone = false) {
             <?php endif; ?>
             <?php if (!$staff_booking) : ?><p class="calsys-privacy-note"><?php esc_html_e('We use your contact details to process your room request.', 'community-calendar-study-rooms'); ?><?php if (get_privacy_policy_url()) : ?> <a href="<?php echo esc_url(get_privacy_policy_url()); ?>"><?php esc_html_e('Read our privacy policy.', 'community-calendar-study-rooms'); ?></a><?php endif; ?></p><?php endif; ?>
             <div class="calsys-action-buttons">
-                <button type="submit" data-calsys-save-room><?php echo $staff_booking ? esc_html__('Confirm room booking', 'community-calendar-study-rooms') : esc_html__('Send request', 'community-calendar-study-rooms'); ?></button>
+                <button type="submit" data-calsys-save-room><?php esc_html_e('Send request', 'community-calendar-study-rooms'); ?></button>
                 <button class="calsys-button-secondary" data-calsys-reset-room type="button"><?php esc_html_e('Clear form', 'community-calendar-study-rooms'); ?></button>
                 <button class="calsys-button-secondary" data-calsys-close-room type="button"><?php esc_html_e('Cancel', 'community-calendar-study-rooms'); ?></button>
             </div>

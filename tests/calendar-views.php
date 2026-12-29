@@ -590,6 +590,12 @@ expect((bool) preg_match('/calsys-calendar-entry-time">9:00 AM - 12:00 PM<\/span
     'Room calendars must show the original event time directly below the reservation time');
 $html = calsys_render_calendar('Combined', array($room_with_buffer), $month, 'combined', 'day', $buffer_date, true, 'combined');
 expect(strpos($html, 'calsys-calendar-buffer-tag') === false, 'The combined calendar must hide the tag');
+$public_room = clone $room_with_buffer;
+$public_room->shown_start = '2026-11-11 10:00:00';
+$public_room->shown_end = '2026-11-11 11:00:00';
+$html = calsys_render_calendar('Combined', array($public_room), $month, 'combined', 'day', $buffer_date, true, 'combined');
+expect(strpos($html, 'calsys-calendar-entry-time">10:00 AM - 11:00 AM<') !== false && strpos($html, '9:00 AM') === false,
+    'Public calendars must not include setup and cleanup in room booking times');
 $start = new DateTimeImmutable('2027-01-10 12:00:00', wp_timezone());
 $end = new DateTimeImmutable('2027-01-10 13:00:00', wp_timezone());
 $buffered_event = (object) array('calendar_type' => 'event', 'room_id' => 1, 'room_buffer_minutes' => 60,

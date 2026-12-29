@@ -308,7 +308,8 @@ function calsys_check_room_availability() {
         $ends_date = $overnight && $end <= $start
             ? DateTimeImmutable::createFromFormat('!Y-m-d', $date, wp_timezone())->modify('+1 day')->format('Y-m-d')
             : $date;
-        $public_request = !current_user_can('manage_calendar_system');
+        // staff using the public form still send a buffer for same-day requests
+        $public_request = !current_user_can('manage_calendar_system') || (!$overnight && isset($_POST['room_buffer_minutes']));
         $buffer = ($overnight || $public_request) ? calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0') : 0;
         if ($public_request && $buffer !== false) {
             $buffer_times = calsys_public_room_buffer_times($date, $start, $end, $buffer);

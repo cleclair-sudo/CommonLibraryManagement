@@ -376,10 +376,13 @@ try { calsys_public_room_booking(); expect(false, 'Expected event route'); } cat
 $room_form = calsys_front_room_form();
 $staff_form = calsys_front_staff_form();
 $standalone_room_form = calsys_front_room_form(true);
-expect(strpos($standalone_room_form, 'data-calsys-open-room>Add a booking</button>') !== false &&
-    strpos($standalone_room_form, 'name="staff_booking" value="1"') !== false &&
+expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&
+    strpos($standalone_room_form, 'name="staff_booking"') === false &&
+    strpos($standalone_room_form, 'name="public_event"') === false &&
+    strpos($standalone_room_form, 'name="recurring"') === false &&
+    strpos($standalone_room_form, 'calsys-request-notice') !== false &&
     strpos($room_form, 'data-calsys-open-room') === false,
-    'The standalone room form must let staff open the staff booking dialog without adding a button to embedded forms');
+    'The standalone room form must show staff the public request form without adding a button to embedded forms');
 expect(substr_count($room_form, 'name="staff_initials"') === 1 &&
     strpos($room_form, 'name="staff_initials" type="text" maxlength="10" required') !== false &&
     strpos($room_form, 'name="staff_initials"') < strpos($room_form, 'data-calsys-public-event-fields'),

@@ -221,15 +221,16 @@ foreach (array('0', '7', array('15')) as $invalid_step) {
         'Invalid time intervals must not overwrite settings');
 }
 $_POST['calendar_display']['room_time_step'] = '30';
-$_POST['room_button'] = array('text' => '#ffffff', 'background' => '', 'size' => '20', 'width' => '240');
+$_POST['room_button'] = array('text' => '#ffffff', 'background' => '', 'size' => '20', 'width' => '50');
 expect(save_settings() === 'settings_saved', 'Request button styles must save');
 $saved = $options['calsys_settings'];
 $css = calsys_room_button_css($saved['room_button']);
-expect(strpos($css, 'color:#ffffff;') !== false && strpos($css, 'background:#fff;') !== false &&
-    strpos($css, 'font-size:20px;') !== false && strpos($css, 'width:240px;') !== false,
+expect(strpos($css, 'color:#ffffff;') !== false && strpos($css, 'background:#8a1538;') !== false &&
+    strpos($css, 'font-size:20px;') !== false && strpos($css, 'width:50%;') !== false,
     'Saved button styles must produce CSS');
-expect(calsys_room_button_css($defaults['room_button']) === '', 'Blank button styles must add no CSS');
-foreach (array(array('text' => 'red;}'), array('size' => '9'), array('width' => '601'), array('width' => '1e2'), 'bad') as $bad) {
+expect(strpos(calsys_room_button_css($defaults['room_button']), 'width:100%;') !== false,
+    'Blank width must fill the container');
+foreach (array(array('text' => 'red;}'), array('size' => '9'), array('width' => '101'), array('width' => '1e2'), 'bad') as $bad) {
     $_POST['room_button'] = $bad;
     expect(save_settings() === 'settings_invalid_room_button' && $options['calsys_settings'] === $saved,
         'Invalid button styles must not overwrite settings');

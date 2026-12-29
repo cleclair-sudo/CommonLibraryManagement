@@ -376,7 +376,7 @@ try { calsys_public_room_booking(); expect(false, 'Expected event route'); } cat
 $room_form = calsys_front_room_form();
 $staff_form = calsys_front_staff_form();
 $standalone_room_form = calsys_front_room_form(true);
-expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&
+expect(strpos($standalone_room_form, 'data-calsys-open-room>Request Room</button>') !== false &&
     strpos($standalone_room_form, 'name="staff_booking"') === false &&
     strpos($standalone_room_form, 'name="public_event"') === false &&
     strpos($standalone_room_form, 'name="recurring"') === false &&
@@ -531,7 +531,7 @@ $only_hidden_rooms = false;
 $public_room_visibility_fixture = false;
 expect(strpos(calsys_front_room_form(), 'name="staff_initials"') === false, 'The public room request form must not ask for staff initials');
 $standalone_room_form = calsys_front_room_form(true);
-expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&
+expect(strpos($standalone_room_form, 'data-calsys-open-room>Request Room</button>') !== false &&
     strpos($standalone_room_form, 'name="staff_booking"') === false,
     'The standalone room form must continue to offer public room requests to visitors');
 expect(strpos($standalone_room_form, 'Add to our public calendar?') !== false &&

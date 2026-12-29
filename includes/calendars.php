@@ -285,7 +285,7 @@ function calsys_calendar_toolbar($month, $calendar_type, $view, $access_action, 
             <a href="<?php echo esc_url(add_query_arg(array('page' => 'calsys-staff-calendar', 'calsys_month' => $month->format('Y-m')), admin_url('admin.php'))); ?>"><?php esc_html_e('Staff calendar', 'community-calendar-study-rooms'); ?></a>
         <?php endif; ?>
         <?php if (!current_user_can('manage_calendar_system') && $has_active_rooms && in_array($access_action, array('rooms', 'combined'), true)) : ?>
-            <button class="calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
+            <button class="calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request Room', 'community-calendar-study-rooms'); ?></button>
         <?php endif; ?>
         <?php echo calsys_staff_access_link($access_action === 'rooms' ? 'room' : $access_action, true); ?>
     </nav>

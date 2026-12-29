@@ -517,7 +517,7 @@ function calsys_front_room_form($standalone = false) {
     ob_start();
     ?>
     <?php if ($standalone) : ?>
-        <button class="calsys-day-action calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
+        <button class="calsys-day-action calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request Room', 'community-calendar-study-rooms'); ?></button>
     <?php endif; ?>
     <dialog class="calsys-modal calsys-room-dialog" aria-label="<?php esc_attr_e('Room booking form', 'community-calendar-study-rooms'); ?>">
     <section class="calsys-action-card calsys-room-request" id="calsys-room-request">

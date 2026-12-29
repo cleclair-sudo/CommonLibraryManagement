@@ -926,7 +926,7 @@ function calsys_admin_settings_page() {
                     <td><textarea id="calsys-room-advance-booking-message" name="room_requests[advance_booking_message]" rows="4" maxlength="500" class="large-text"><?php echo esc_textarea($settings['room_requests']['advance_booking_message']); ?></textarea><p class="description"><?php esc_html_e('Informational popup shown when a user clicks Request and the advance booking limit is set. Explain the limitation and provide contact information for exceptions.', 'community-calendar-study-rooms'); ?></p></td></tr>
                                     <?php calsys_room_button_fields($settings['room_button']); ?>
             </tbody></table>
-                                <p class="description"><?php esc_html_e('Button options apply to the Request a room button, including the [calendar_room_request] shortcode. Blank options use a maroon button with white bold text, full width, and your website font.', 'community-calendar-study-rooms'); ?></p>
+                                <p class="description"><?php esc_html_e('Button options apply to the Request Room button, including the [calendar_room_request] shortcode. Blank options use a maroon button with white bold text, full width, and your website font.', 'community-calendar-study-rooms'); ?></p>
             <?php calsys_settings_save_button(); ?>
             </section>
 

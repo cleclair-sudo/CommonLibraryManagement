@@ -1723,6 +1723,7 @@ function calsys_admin_notice() {
         'conflict_check_failed' => __('A system error occurred while checking availability. Please try again.', 'community-calendar-study-rooms'),
         'outside_hours' => __('The requested time is outside opening hours or on a closed day.', 'community-calendar-study-rooms'),
         'duration_limit' => __('That request exceeds the maximum room booking duration. Please choose a shorter time.', 'community-calendar-study-rooms'),
+        'room_buffer_day' => __('Setup and cleanup time must stay within the selected day.', 'community-calendar-study-rooms'),
         'attendee_cancelled' => __('The attendee was cancelled. Any available places were filled from the waitlist.', 'community-calendar-study-rooms'),
         'attendee_cancelled_email_failed' => __('The attendee was cancelled, but one or more cancellation or waitlist emails failed. Check the site error log.', 'community-calendar-study-rooms'),
         'saved_waitlist_error' => __('The event was saved, but its waitlist could not be updated. Check the site error log.', 'community-calendar-study-rooms'),

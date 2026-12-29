@@ -58,8 +58,10 @@ function calsys_posted_public_program() {
     if (!isset($_POST['public_program'])) {
         return array('public_program_title' => '', 'public_program_description' => '');
     }
-    $title = $_POST['public_program_title'] ?? null;
-    $description = $_POST['public_program_description'] ?? null;
+    return calsys_public_program_values($_POST['public_program_title'] ?? null, $_POST['public_program_description'] ?? null);
+}
+
+function calsys_public_program_values($title, $description) {
     if (!is_string($title) || !is_string($description)) {
         return false;
     }
@@ -69,6 +71,37 @@ function calsys_posted_public_program() {
         return false;
     }
     return array('public_program_title' => $title, 'public_program_description' => $description);
+}
+
+function calsys_room_program_review_fields($request) {
+    if (($request->public_program_title ?? '') === '') {
+        return '';
+    }
+    $time = '';
+    if (!empty($request->event_starts_at) && !empty($request->event_ends_at)) {
+        $time = '<p>' . esc_html(sprintf(
+            __('Public calendar time: %1$s - %2$s', 'community-calendar-study-rooms'),
+            mysql2date('g:i A', $request->event_starts_at),
+            mysql2date('g:i A', $request->event_ends_at)
+        )) . '</p>';
+    }
+    return '<fieldset><legend>' . esc_html__('Public calendar listing', 'community-calendar-study-rooms') . '</legend>' .
+        $time .
+        '<input type="hidden" name="public_program_review" value="1">' .
+        '<p><label>' . esc_html__('Public title', 'community-calendar-study-rooms') . '<br>' .
+        '<input name="public_program_title" type="text" maxlength="200" required value="' . esc_attr($request->public_program_title) . '"></label></p>' .
+        '<p><label>' . esc_html__('Public description', 'community-calendar-study-rooms') . '<br>' .
+        '<textarea name="public_program_description" rows="3">' . esc_textarea($request->public_program_description ?? '') . '</textarea></label></p></fieldset>';
+}
+
+function calsys_posted_room_program_review() {
+    if (!isset($_POST['public_program_review'])) {
+        return null;
+    }
+    if ($_POST['public_program_review'] !== '1') {
+        return false;
+    }
+    return calsys_public_program_values($_POST['public_program_title'] ?? null, $_POST['public_program_description'] ?? null);
 }
 
 /** Validates and saves a patron room request or an immediately confirmed staff booking. */
@@ -141,9 +174,33 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         (isset($_POST['recurring']) && (!$staff_booking || $booking_id))) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
     }
-    $program = $staff_booking ? calsys_posted_public_program() : null;
+    $program = calsys_posted_public_program();
     if ($program === false) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+    }
+    $event_start = null;
+    $event_end = null;
+    $room_buffer = 0;
+    if (!$staff_booking) {
+        $room_buffer = calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0');
+        if ($room_buffer === false) {
+            calsys_action_redirect($frontend, 'calsys-rooms', 'invalid_room_request');
+        }
+        if ($room_buffer > 0) {
+            $event_start = $booking['date'] . ' ' . $booking['start'];
+            $event_end = $booking['date'] . ' ' . $booking['end'];
+            $times = calsys_public_room_buffer_times($booking['date'], substr($booking['start'], 0, 5), substr($booking['end'], 0, 5), $room_buffer);
+            if ($times === false) {
+                calsys_action_redirect($frontend, 'calsys-rooms', 'room_buffer_day');
+            }
+            $booking = calsys_valid_booking_input(
+                $_POST['room_id'] ?? 0, $_POST['requester_name'] ?? '', $_POST['requester_email'] ?? '',
+                $_POST['booking_date'] ?? '', $times[0], $times[1]
+            );
+            if (!is_array($booking)) {
+                calsys_action_redirect($frontend, 'calsys-rooms', $booking);
+            }
+        }
     }
     if ($staff_booking && ((!$booking_id && isset($_POST['recurring'])) || ($booking_id && $scope !== 'one'))) {
         calsys_save_room_series($booking_id, $scope, $booking, $title, $staff_initials ?? '', $equipment, $frontend, $program);
@@ -190,9 +247,14 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     );
     if ($staff_booking) {
         $booking_data['title'] = $title;
-        if (is_array($program)) {
-            $booking_data += $program;
-        }
+    }
+    if (is_array($program)) {
+        $booking_data += $program;
+    }
+    if (!$staff_booking && $room_buffer > 0) {
+        $booking_data['room_buffer_minutes'] = $room_buffer;
+        $booking_data['event_starts_at'] = $event_start;
+        $booking_data['event_ends_at'] = $event_end;
     }
     if ($staff_booking && !$booking_id) {
         $booking_data['staff_initials'] = $staff_initials;
@@ -226,12 +288,13 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         $notice = 'room_booking_saved';
     } else {
         $approval_required = (bool) calsys_get_settings()['room_approval_required'];
-        $booking_data['status'] = $staff_booking || !$approval_required ? 'approved' : 'pending';
+        $public_program_requested = !$staff_booking && is_array($program) && $program['public_program_title'] !== '';
+        $booking_data['status'] = $staff_booking || (!$approval_required && !$public_program_requested) ? 'approved' : 'pending';
         $booking_status = $booking_data['status'];
         $booking_data['request_reason'] = $request_reason;
         $booking_data['created_at'] = current_time('mysql');
         $saved = $wpdb->insert(calsys_table('bookings'), $booking_data);
-        $notice = $staff_booking || !$approval_required ? 'room_booking_saved' : 'room_request_sent';
+        $notice = $booking_status === 'approved' ? 'room_booking_saved' : 'room_request_sent';
     }
     if ($saved === false) {
         $wpdb->query('ROLLBACK');
@@ -297,6 +360,10 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
             $status_text,
             $request_reason !== '' ? $request_reason : __('Not provided', 'community-calendar-study-rooms')
         );
+        if (is_array($program) && $program['public_program_title'] !== '') {
+            $booking_summary .= "\n\n" . __('Public calendar listing requested:', 'community-calendar-study-rooms') . "\n" .
+                $program['public_program_title'] . "\n" . wp_strip_all_tags($program['public_program_description']);
+        }
         $email_context = array('name' => $booking['name'], 'email' => $booking['email'], 'room' => $booking['room_name'], 'date' => $booking['date'],
             'start' => $start_label, 'end' => $end_label);
         if ($settings['notifications']['notify_staff_room_requests'] && $settings['notifications']['room_request_recipients'] !== false) {
@@ -436,7 +503,7 @@ function calsys_notify_room_status($booking, $status, $comment = '') {
 }
 
 /** Applies an authorized decision, including conflict checks and requester notification. */
-function calsys_apply_booking_decision($booking_id, $decision, $comment, $initials = '') {
+function calsys_apply_booking_decision($booking_id, $decision, $comment, $initials = '', $program = null) {
     global $wpdb;
     if ($decision === 'approve') {
         $initials = calsys_validate_staff_initials($initials);
@@ -458,6 +525,11 @@ function calsys_apply_booking_decision($booking_id, $decision, $comment, $initia
         return 'invalid';
     }
     if ($decision === 'approve') {
+        $has_program = ($booking->public_program_title ?? '') !== '';
+        if (($has_program && !is_array($program)) || (!$has_program && $program !== null)) {
+            $wpdb->query('ROLLBACK');
+            return 'invalid';
+        }
         $locked_room = $wpdb->get_var($wpdb->prepare("SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d FOR UPDATE", $booking->room_id));
         if (!$locked_room) {
             error_log('CommonCalendar: unable to lock a room for an approval: ' . $wpdb->last_error);
@@ -479,6 +551,9 @@ function calsys_apply_booking_decision($booking_id, $decision, $comment, $initia
     $changes = array('status' => $status);
     if ($decision === 'approve') {
         $changes['staff_initials'] = $initials;
+        if (is_array($program)) {
+            $changes += $program;
+        }
     }
     $updated = $wpdb->update($table, $changes, array('id' => $booking_id, 'status' => 'pending'));
     $equipment_updated = $wpdb->update(calsys_table('equipment_reservations'), array('status' => $status), array('source_type' => 'room', 'source_id' => $booking_id));
@@ -516,7 +591,11 @@ function calsys_booking_decision() {
     if ($decision === 'approve' && calsys_validate_staff_initials($initials) === false) {
         calsys_action_redirect($frontend, $admin_page, 'invalid');
     }
-    calsys_action_redirect($frontend, $admin_page, calsys_apply_booking_decision($booking_id, $decision, $comment, $initials));
+    $program = $decision === 'approve' ? calsys_posted_room_program_review() : null;
+    if ($program === false) {
+        calsys_action_redirect($frontend, $admin_page, 'invalid');
+    }
+    calsys_action_redirect($frontend, $admin_page, calsys_apply_booking_decision($booking_id, $decision, $comment, $initials, $program));
 }
 add_action('admin_post_calsys_booking_decision', 'calsys_booking_decision');
 
@@ -645,7 +724,7 @@ function calsys_room_email_review() {
 
     global $wpdb;
     $request = $wpdb->get_row($wpdb->prepare(
-        "SELECT b.booking_date, b.starts_at, b.ends_at, r.name AS room_name FROM " . calsys_table('bookings') . " b
+        "SELECT b.booking_date, b.starts_at, b.ends_at, b.event_starts_at, b.event_ends_at, b.public_program_title, b.public_program_description, r.name AS room_name FROM " . calsys_table('bookings') . " b
         INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id WHERE b.id = %d AND b.status = 'pending'",
         $review['booking_id']
     ));
@@ -669,7 +748,11 @@ function calsys_room_email_review() {
         if ($decision === 'approve' && calsys_validate_staff_initials($initials) === false) {
             wp_die(esc_html__('Enter your initials to approve this request.', 'community-calendar-study-rooms'), '', array('response' => 400));
         }
-        $result = calsys_apply_booking_decision($review['booking_id'], $decision, $comment, $initials);
+        $program = $decision === 'approve' ? calsys_posted_room_program_review() : null;
+        if ($program === false) {
+            wp_die(esc_html__('Please enter a valid public title and description.', 'community-calendar-study-rooms'), '', array('response' => 400));
+        }
+        $result = calsys_apply_booking_decision($review['booking_id'], $decision, $comment, $initials, $program);
         if (in_array($result, array('approved', 'denied', 'room_status_email_failed'), true)) {
             delete_option($option);
         }
@@ -700,6 +783,7 @@ function calsys_room_email_review() {
         . ($link_booking_id !== null ? '<input type="hidden" name="booking_id" value="' . esc_attr($link_booking_id) . '">' : '')
         . '<input type="hidden" name="decision" value="' . esc_attr($decision) . '">'
         . ($decision === 'approve' ? '<p><label for="calsys-review-initials">' . esc_html__('Your initials', 'community-calendar-study-rooms') . '</label><br><input id="calsys-review-initials" name="staff_initials" type="text" maxlength="10" required></p>' : '')
+        . ($decision === 'approve' ? calsys_room_program_review_fields($request) : '')
         . '<p><label for="calsys-review-comment">' . esc_html__('Comment to requester (optional)', 'community-calendar-study-rooms') . '</label><br>'
         . '<textarea id="calsys-review-comment" name="decision_comment" rows="3" maxlength="4000" style="width:100%;box-sizing:border-box;"></textarea></p>'
         . '<p><button class="button button-large" type="submit">' . esc_html($decision === 'approve' ? __('Confirm approval', 'community-calendar-study-rooms') : __('Confirm denial', 'community-calendar-study-rooms')) . '</button></p></form>';

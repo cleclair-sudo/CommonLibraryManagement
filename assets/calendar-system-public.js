@@ -219,10 +219,10 @@
             params.set('end', end.value);
             if (overnight) {
                 params.set('overnight', '1');
-                var roomBuffer = form.elements.namedItem('room_buffer_minutes');
-                if (roomBuffer) {
-                    params.set('room_buffer_minutes', roomBuffer.value);
-                }
+            }
+            var roomBuffer = form.elements.namedItem('room_buffer_minutes');
+            if (roomBuffer && (overnight || form.dataset.staffBooking !== '1')) {
+                params.set('room_buffer_minutes', roomBuffer.value);
             }
             var bookingId = form.elements.namedItem('booking_id');
             if (bookingId && bookingId.value) {
@@ -257,6 +257,12 @@
             var messages = [];
             if (hours.mode === 'closed') {
                 messages.push(message.dataset.closed);
+            }
+            if (result.data.buffer_day) {
+                messages.push(message.dataset.bufferDay);
+            }
+            if (result.data.buffer_outside) {
+                messages.push(message.dataset.bufferOutside);
             }
             if (form.dataset.staffBooking === '1' && start.value && end.value &&
                 (hours.mode === 'closed' || (hours.mode === 'open' && (start.value < hours.open || end.value > hours.close)))) {
@@ -1343,14 +1349,14 @@
 
     // Confirms destructive calendar actions before allowing their forms to submit.
     document.addEventListener('invalid', function (event) {
-        if (!(event.target instanceof Element) || !event.target.closest('.calsys-event-form')) {
+        if (!(event.target instanceof Element) || !event.target.closest('.calsys-event-form, .calsys-room-request form')) {
             return;
         }
         for (var parent = event.target.parentElement; parent; parent = parent.parentElement) {
             if (parent.tagName === 'DETAILS') {
                 parent.open = true;
             }
-            if (parent.matches('.calsys-event-form')) {
+            if (parent.matches('.calsys-event-form, .calsys-room-request form')) {
                 break;
             }
         }

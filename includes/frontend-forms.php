@@ -449,14 +449,33 @@ function calsys_public_room_program_fields() {
     return ob_get_clean();
 }
 
+function calsys_public_request_program_fields() {
+    ob_start();
+    ?>
+    <details class="calsys-form-section" data-calsys-non-library-program>
+        <summary><?php esc_html_e('Add to our public calendar?', 'community-calendar-study-rooms'); ?></summary>
+        <input type="hidden" name="public_program_present" value="1">
+        <p><label class="calsys-checkbox-label"><input type="checkbox" name="public_program" value="1" data-calsys-toggle-program> <?php esc_html_e('Request a public calendar listing', 'community-calendar-study-rooms'); ?></label></p>
+        <div data-calsys-program-fields>
+            <p><label><?php esc_html_e('Title', 'community-calendar-study-rooms'); ?><input type="text" name="public_program_title" maxlength="200"></label></p>
+            <p><label><?php esc_html_e('Description', 'community-calendar-study-rooms'); ?><textarea name="public_program_description" rows="3"></textarea></label></p>
+        </div>
+        <p class="description"><?php esc_html_e('Staff will review the listing before it appears on the public calendar.', 'community-calendar-study-rooms'); ?></p>
+    </details>
+    <?php
+    return ob_get_clean();
+}
+
 function calsys_room_availability_messages($staff = false) {
     $html = '<div class="calsys-room-availability calsys-form-wide" aria-live="polite" data-calsys-availability ' .
         'data-closed="' . esc_attr__('The room is closed on this date.', 'community-calendar-study-rooms') . '" ' .
         'data-outside="' . esc_attr__('This booking is outside opening hours. Staff can still book it.', 'community-calendar-study-rooms') . '" ' .
+        'data-buffer-outside="' . esc_attr__('Setup and cleanup time must fit within opening hours.', 'community-calendar-study-rooms') . '" ' .
         'data-conflict="' . esc_attr($staff
             ? __('This room is already requested or booked for that time. Choose another time or acknowledge the double booking below.', 'community-calendar-study-rooms')
             : __('This room is already requested or booked for that time. Choose another time or room.', 'community-calendar-study-rooms')) . '" ' .
         'data-series-conflict="' . esc_attr__('This occurrence conflicts with another booking and will be skipped.', 'community-calendar-study-rooms') . '" ' .
+        'data-buffer-day="' . esc_attr__('Setup and cleanup time must stay within the selected day.', 'community-calendar-study-rooms') . '" ' .
         'data-error="' . esc_attr__('Room availability could not be checked. Please try again; the final check happens when you save.', 'community-calendar-study-rooms') . '"></div>';
     if ($staff) {
         $html .= '<p class="calsys-form-wide" data-calsys-conflict-ack hidden><label class="calsys-checkbox-label">' .
@@ -508,7 +527,7 @@ function calsys_front_room_form($standalone = false) {
                 } elseif ($approval_required) {
                     esc_html_e('Choose a room and time. Your request will be sent to staff for approval.', 'community-calendar-study-rooms');
                 } else {
-                    esc_html_e('Choose a room and time. Valid requests are confirmed immediately.', 'community-calendar-study-rooms');
+                    esc_html_e('Choose a room and time. Valid requests are confirmed immediately unless you request a public calendar listing.', 'community-calendar-study-rooms');
                 }
             ?></p>
         </div>
@@ -551,6 +570,15 @@ function calsys_front_room_form($standalone = false) {
                 <p><label><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?><input name="booking_date" type="date" min="<?php echo esc_attr(current_time('Y-m-d')); ?>" <?php if ($latest_booking_date !== '') : ?>max="<?php echo esc_attr($latest_booking_date); ?>"<?php endif; ?> required></label></p>
                 <p><label><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?><select name="starts_at" data-calsys-room-time required><?php echo $time_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></select></label></p>
                 <p><label><?php esc_html_e('End time', 'community-calendar-study-rooms'); ?><select name="ends_at" data-calsys-room-time required><?php echo $time_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></select></label></p>
+                <?php if (!$staff_booking) : ?>
+                    <p class="calsys-form-wide"><label><?php esc_html_e('Setup / cleanup time', 'community-calendar-study-rooms'); ?>
+                        <select name="room_buffer_minutes">
+                            <option value="0"><?php esc_html_e('No additional time', 'community-calendar-study-rooms'); ?></option>
+                            <option value="30"><?php esc_html_e('Add 30 minutes before and after', 'community-calendar-study-rooms'); ?></option>
+                            <option value="60"><?php esc_html_e('Add 1 hour before and after', 'community-calendar-study-rooms'); ?></option>
+                        </select></label>
+                        <span class="description"><?php esc_html_e('The extra room time must stay within the selected day and opening hours.', 'community-calendar-study-rooms'); ?></span></p>
+                <?php endif; ?>
                 <?php if ($staff_booking) : ?>
                     <p class="calsys-form-wide" data-calsys-room-scope hidden><label><?php esc_html_e('Apply changes to', 'community-calendar-study-rooms'); ?>
                         <select name="room_scope">
@@ -572,6 +600,8 @@ function calsys_front_room_form($standalone = false) {
             </section>
             <?php if ($staff_booking) : ?>
                 <?php echo calsys_public_room_program_fields(); ?>
+            <?php else : ?>
+                <?php echo calsys_public_request_program_fields(); ?>
             <?php endif; ?>
             <?php if (!$staff_booking) : ?>
             <section class="calsys-form-section">

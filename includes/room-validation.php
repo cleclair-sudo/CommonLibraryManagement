@@ -27,6 +27,22 @@ function calsys_parse_room_buffer($value) {
     return in_array($value, array('0', '30', '60'), true) ? (int) $value : false;
 }
 
+function calsys_public_room_buffer_times($date, $start, $end, $minutes) {
+    $start_at = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $start, wp_timezone());
+    $end_at = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $end, wp_timezone());
+    if (!$start_at || !$end_at || $start_at->format('Y-m-d H:i') !== $date . ' ' . $start ||
+        $end_at->format('Y-m-d H:i') !== $date . ' ' . $end || $end_at <= $start_at ||
+        !in_array($minutes, array(0, 30, 60), true)) {
+        return false;
+    }
+    $start_at = $start_at->modify('-' . $minutes . ' minutes');
+    $end_at = $end_at->modify('+' . $minutes . ' minutes');
+    if ($start_at->format('Y-m-d') !== $date || $end_at->format('Y-m-d') !== $date) {
+        return false;
+    }
+    return array($start_at->format('H:i'), $end_at->format('H:i'));
+}
+
 function calsys_room_duration_exceeds_limit($start, $end, $limit) {
     if (!$limit || !is_string($start) || !is_string($end) ||
         !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start) ||
@@ -270,6 +286,8 @@ function calsys_check_room_availability() {
     $end = isset($_POST['end']) && is_string($_POST['end']) ? wp_unslash($_POST['end']) : '';
     $overnight = current_user_can('manage_calendar_system') && ($_POST['overnight'] ?? '') === '1';
     $conflict = null;
+    $buffer_day = false;
+    $buffer_outside = false;
     if ($room !== '' && $start !== '' && $end !== '') {
         if (!ctype_digit($room) || (int) $room < 1 ||
             !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start) ||
@@ -289,13 +307,22 @@ function calsys_check_room_availability() {
         $ends_date = $overnight && $end <= $start
             ? DateTimeImmutable::createFromFormat('!Y-m-d', $date, wp_timezone())->modify('+1 day')->format('Y-m-d')
             : $date;
-        $buffer = $overnight ? calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0') : 0;
+        $public_request = !current_user_can('manage_calendar_system');
+        $buffer = ($overnight || $public_request) ? calsys_parse_room_buffer($_POST['room_buffer_minutes'] ?? '0') : 0;
+        if ($public_request && $buffer !== false) {
+            $buffer_times = calsys_public_room_buffer_times($date, $start, $end, $buffer);
+            if ($buffer_times === false) {
+                $buffer_day = true;
+            } elseif ($buffer > 0 && !calsys_room_is_within_hours($date, $buffer_times[0], $buffer_times[1])) {
+                $buffer_outside = true;
+            }
+        }
         $segments = $buffer === false ? false : calsys_schedule_segments($date . ' ' . $start . ':00', $ends_date . ' ' . $end . ':00', $buffer);
         if ($segments === false) {
             wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
         }
         $conflict = false;
-        foreach ($segments as $segment) {
+        foreach ($buffer_day ? array() : $segments as $segment) {
             $overlap = calsys_booking_conflict((int) $room, $segment['date'], $segment['start'], $segment['end'], $exclude_id);
             if ($overlap === null) {
                 error_log('CommonCalendar: unable to check room conflicts: ' . $wpdb->last_error);
@@ -310,6 +337,8 @@ function calsys_check_room_availability() {
     wp_send_json_success(array(
         'hours' => array('mode' => $hours['mode'], 'open' => $hours['open'], 'close' => $hours['close']),
         'conflict' => $conflict,
+        'buffer_day' => $buffer_day,
+        'buffer_outside' => $buffer_outside,
     ));
 }
 add_action('wp_ajax_calsys_room_availability', 'calsys_check_room_availability');

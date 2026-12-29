@@ -9,13 +9,18 @@ class TestDatabase {
     public $result = array();
     public $row = null;
     public $updated = null;
+    public $booking_changes = null;
     public $inserted = null;
     public function prepare($sql, ...$args) { $this->queries[] = array($sql, $args); return $sql; }
     public function get_results($sql) { $this->queries[] = $sql; return $this->result; }
     public function get_row($sql) { $this->queries[] = $sql; return $this->row; }
     public function get_var($sql) { return 1; }
     public function query($sql) { return 1; }
-    public function update($table, $data, $where, $formats = null, $where_formats = null) { $this->updated = $data; return 1; }
+    public function update($table, $data, $where, $formats = null, $where_formats = null) {
+        $this->updated = $data;
+        if ($table === 'wp_calsys_bookings') { $this->booking_changes = $data; }
+        return 1;
+    }
     public function insert($table, $data, $formats = null) { $this->inserted = $data; return 1; }
 }
 class TestRedirect extends Exception {
@@ -38,6 +43,7 @@ function esc_html($text) { return htmlspecialchars((string) $text, ENT_QUOTES, '
 function esc_html__($text) { return esc_html($text); }
 function esc_html_e($text) { echo esc_html($text); }
 function esc_attr($text) { return esc_html($text); }
+function esc_textarea($text) { return esc_html($text); }
 function esc_js($text) { return esc_html($text); }
 function esc_attr_e($text) { echo esc_attr($text); }
 function esc_url($text) { return esc_html($text); }
@@ -67,6 +73,7 @@ function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return $value; }
 function wp_unslash($value) { return $value; }
 function sanitize_text_field($value) { return trim($value); }
+function wp_kses_post($value) { return $value; }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function sanitize_hex_color($value) { return preg_match('/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i', $value) ? $value : null; }
 function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
@@ -219,6 +226,20 @@ try { calsys_booking_decision(); expect(false, 'Expected oversized comment'); } 
 }
 expect(calsys_notify_room_status($wpdb->row, 'cancelled'), 'Cancellation without a comment must still work');
 expect(strpos($sent_emails[2][2], 'Staff comment:') === false, 'Empty comments must not appear in status emails');
+$wpdb->row->public_program_title = 'Proposed title';
+$wpdb->row->public_program_description = 'Proposed description';
+$_POST = array('booking_id' => '17', 'decision' => 'approve', 'staff_initials' => 'TEST',
+    'public_program_review' => '1', 'public_program_title' => 'Edited title', 'public_program_description' => 'Edited description');
+try { calsys_booking_decision(); expect(false, 'Expected public listing approval'); } catch (TestRedirect $redirect) {
+    expect($redirect->notice === 'approved' && $wpdb->booking_changes['public_program_title'] === 'Edited title' &&
+        $wpdb->booking_changes['public_program_description'] === 'Edited description',
+        'Approval must save the reviewed public listing details with the decision');
+}
+unset($_POST['public_program_review']);
+try { calsys_booking_decision(); expect(false, 'Expected missing listing review'); } catch (TestRedirect $redirect) {
+    expect($redirect->notice === 'invalid', 'A public listing must not be approved without review');
+}
+unset($wpdb->row->public_program_title, $wpdb->row->public_program_description);
 $email_succeeds = false;
 $_POST = array('booking_id' => '17', 'decision' => 'approve', 'staff_initials' => 'TEST', 'calsys_return_page' => 'calsys-room-approvals');
 try { calsys_booking_decision(); expect(false, 'Expected redirect'); } catch (TestRedirect $redirect) {

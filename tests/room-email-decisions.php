@@ -29,6 +29,10 @@ class ReviewDatabase {
             if ($this->booking_update_result !== 1) { return $this->booking_update_result; }
             $this->booking->status = $data['status'];
             if (isset($data['staff_initials'])) { $this->booking->staff_initials = $data['staff_initials']; }
+            if (isset($data['public_program_title'])) {
+                $this->booking->public_program_title = $data['public_program_title'];
+                $this->booking->public_program_description = $data['public_program_description'];
+            }
             $this->updates++;
         }
         return 1;
@@ -46,8 +50,11 @@ function __($value) { return $value; }
 function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
 function esc_html__($value) { return esc_html($value); }
 function esc_attr($value) { return esc_html($value); }
+function esc_textarea($value) { return esc_html($value); }
 function esc_url($value) { return esc_html($value); }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
+function wp_kses_post($value) { return $value; }
 function wp_unslash($value) { return $value; }
 function calsys_validate_staff_initials($value) {
     if (!is_string($value)) { return false; }
@@ -262,4 +269,20 @@ $legacy = array('token' => $legacy_token, 'decision' => 'deny');
 $mail_succeeds = true;
 expect(review('GET', $legacy)->status === 200 && review('POST', $legacy)->status === 200 && !isset($options[$legacy_option]),
     'Previously emailed seven-day links must continue to work after upgrading');
+$wpdb->booking = new_booking();
+$wpdb->booking->public_program_title = '0';
+$wpdb->booking->public_program_description = 'Proposed description';
+$links = calsys_create_room_email_review_links(17);
+$input = link_input($links['approve']);
+$page = review('GET', $input);
+expect(strpos($page->body, 'value="0"') !== false && strpos($page->body, 'Proposed description') !== false,
+    'Email approval must show the public listing for review');
+expect(review('POST', $input)->status === 409 && $wpdb->booking->status === 'pending',
+    'Email approval must not publish a listing without review');
+$input['public_program_review'] = '1';
+$input['public_program_title'] = 'Edited event';
+$input['public_program_description'] = 'Edited description';
+expect(review('POST', $input)->status === 200 && $wpdb->booking->public_program_title === 'Edited event' &&
+    $wpdb->booking->public_program_description === 'Edited description',
+    'Email approval must save reviewed listing details');
 echo "Room email decisions passed.\n";

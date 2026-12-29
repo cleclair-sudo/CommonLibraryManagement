@@ -29,6 +29,7 @@ function calsys_validate_staff_initials($value) {
     return $value !== '' && strlen($value) <= 40 ? $value : false;
 }
 function sanitize_textarea_field($value) { return $value; }
+function calsys_parse_room_buffer($value) { return in_array($value, array('0', '30', '60'), true) ? (int) $value : false; }
 function current_time($format) { return '2026-11-11 12:00:00'; }
 function calsys_posted_room_equipment() { return $GLOBALS['posted_equipment']; }
 function calsys_valid_booking_input($room, $name, $email) {

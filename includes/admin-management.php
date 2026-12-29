@@ -247,7 +247,7 @@ function calsys_admin_room_approvals_page() {
     calsys_require_staff();
     calsys_admin_notice();
     $requests = $wpdb->get_results(
-        "SELECT b.id, b.requester_name, b.requester_email, b.request_reason, b.booking_date, b.starts_at, b.ends_at, r.name AS room_name
+        "SELECT b.id, b.requester_name, b.requester_email, b.request_reason, b.booking_date, b.starts_at, b.ends_at, b.event_starts_at, b.event_ends_at, b.public_program_title, b.public_program_description, r.name AS room_name
         FROM " . calsys_table('bookings') . " b
         INNER JOIN " . calsys_table('rooms') . " r ON r.id = b.room_id
         WHERE b.status = 'pending'
@@ -279,6 +279,7 @@ function calsys_admin_room_approvals_page() {
                                     <input type="hidden" name="calsys_return_page" value="calsys-room-approvals">
                                     <input type="hidden" name="booking_id" value="<?php echo esc_attr($request->id); ?>">
                                     <label><?php esc_html_e('Your initials', 'community-calendar-study-rooms'); ?><br><input name="staff_initials" type="text" maxlength="10" required></label><br>
+                                    <?php echo calsys_room_program_review_fields($request); ?>
                                     <label><?php esc_html_e('Comment to requester (optional)', 'community-calendar-study-rooms'); ?><br><textarea name="decision_comment" rows="2" maxlength="4000"></textarea></label><br>
                                     <button class="button button-primary" type="submit" name="decision" value="approve"><?php esc_html_e('Approve', 'community-calendar-study-rooms'); ?></button>
                                     <button class="button button-secondary" type="submit" name="decision" value="deny" formnovalidate><?php esc_html_e('Deny', 'community-calendar-study-rooms'); ?></button>

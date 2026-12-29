@@ -29,6 +29,12 @@ expect(calsys_parse_datetime(array('2026-12-01', '13:37')) === '2026-12-01 13:37
     calsys_parse_datetime('2026-12-01T13:37') === '2026-12-01 13:37:00', 'Separate and legacy datetime submissions must preserve arbitrary minutes');
 expect(calsys_parse_datetime(array('2026-12-01', array('13:37'))) === false &&
     calsys_parse_datetime(array('2026-02-29', '13:37')) === false, 'Invalid split datetime submissions must be rejected');
+expect(calsys_public_room_buffer_times('2026-12-01', '10:00', '11:00', 30) === array('09:30', '11:30') &&
+    calsys_public_room_buffer_times('2026-12-01', '10:00', '11:00', 60) === array('09:00', '12:00'),
+    'Public request buffers must extend both sides of the room reservation');
+expect(calsys_public_room_buffer_times('2026-12-01', '00:15', '01:00', 30) === false &&
+    calsys_public_room_buffer_times('2026-12-01', '22:30', '23:30', 30) === false,
+    'Public request buffers must not cross into another day');
 
 $weekly = array_fill(0, 7, array('mode' => 'open', 'open' => '09:00', 'close' => '17:00'));
 $weekly[0] = array('mode' => 'closed', 'open' => '', 'close' => '');

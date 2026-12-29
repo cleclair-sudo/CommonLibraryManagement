@@ -536,7 +536,8 @@ $wpdb = new class extends CalendarTestDatabase {
         $this->program_query = $sql;
         return array((object) array(
             'id' => 17, 'public_program_title' => 'Community group', 'public_program_description' => 'Open to all',
-            'booking_date' => '2026-11-12', 'starts_at' => '10:00:00', 'ends_at' => '11:00:00', 'recurrence_group' => '',
+            'booking_date' => '2026-11-12', 'starts_at' => '09:30:00', 'ends_at' => '11:30:00',
+            'event_starts_at' => '2026-11-12 10:00:00', 'event_ends_at' => '2026-11-12 11:00:00', 'recurrence_group' => '',
         ));
     }
 };
@@ -544,6 +545,8 @@ $event_categories = array('adult' => 'Adult');
 $_GET = array();
 $programs = calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01'));
 expect(count($programs) === 1 && $programs[0]->id === -17 && $programs[0]->title === 'Community group', 'A booking must provide its public program details');
+expect($programs[0]->starts_at === '2026-11-12 10:00:00' && $programs[0]->ends_at === '2026-11-12 11:00:00',
+    'Public programs must show event times rather than the buffered room reservation');
 expect(strpos($wpdb->program_query, "b.status = 'approved'") !== false, 'Only approved bookings may publish programs');
 $_GET = array('calsys_series' => 'yes');
 expect(calsys_public_room_programs(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-12-01')) === array(), 'Non-library programs must not match named event series');

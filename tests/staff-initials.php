@@ -154,6 +154,8 @@ function calsys_room_equipment_fields() { return ''; }
 function absint($value) { return abs((int) $value); }
 function wp_unslash($value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function wp_kses_post($value) { return $value; }
+function wp_strip_all_tags($value) { return strip_tags($value); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function sanitize_key($value) { return $value; }
 function sanitize_email($value) { return $value; }
@@ -171,6 +173,7 @@ function calsys_parse_datetime($value) {
     if (is_array($value)) { $value = implode('T', $value); }
     return str_replace('T', ' ', $value) . ':00';
 }
+function calsys_parse_room_buffer($value) { return in_array($value, array('0', '30', '60'), true) ? (int) $value : false; }
 function calsys_lock_linked_room_ids() { return true; }
 function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials, $buffer = 0, &$double_booked = null) {
     $GLOBALS['linked_initials'] = $initials;
@@ -477,6 +480,21 @@ $standalone_room_form = calsys_front_room_form(true);
 expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&
     strpos($standalone_room_form, 'name="staff_booking"') === false,
     'The standalone room form must continue to offer public room requests to visitors');
+expect(strpos($standalone_room_form, 'Add to our public calendar?') !== false &&
+    strpos($standalone_room_form, 'name="public_program_title"') !== false &&
+    strpos($standalone_room_form, 'name="room_buffer_minutes"') !== false,
+    'Visitors must be able to request a public listing and room setup time');
+if ($notification_mode === 'confirmed') {
+    $before = count($wpdb->writes);
+    $_POST = array('calsys_frontend' => '1', 'public_program_present' => '1', 'public_program' => '1',
+        'public_program_title' => '0', 'public_program_description' => 'Open to all');
+    try { calsys_public_room_booking(); expect(false, 'Expected public listing request redirect'); } catch (InitialsRedirect $result) {
+        expect($result->notice === 'room_request_sent', 'Public calendar listings must require review when room approval is disabled');
+    }
+    expect($wpdb->writes[$before][1]['status'] === 'pending' &&
+        $wpdb->writes[$before][1]['public_program_title'] === '0',
+        'A requested public listing must remain pending with its proposed title');
+}
 if ($notification_mode === '') {
     foreach (array('multiple', 'disabled', 'invalid', 'confirmed', 'insecure', 'save_failure', 'links_off', 'never', 'custom', 'single_day', 'invalid_toggle', 'invalid_duration', 'time_intervals') as $mode) {
         $process = proc_open(array(PHP_BINARY, __FILE__, $mode), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);

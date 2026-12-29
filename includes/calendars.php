@@ -98,6 +98,7 @@ function calsys_public_notice($popup = false) {
         'date_too_far' => __('The requested date is too far in the future. Please choose an earlier date.', 'community-calendar-study-rooms'),
         'insufficient_notice' => __('The booking requires more advance notice. Please choose a later date or time.', 'community-calendar-study-rooms'),
         'invalid_time_increment' => __('The times must align with the required time increments. Please adjust your times.', 'community-calendar-study-rooms'),
+        'room_buffer_day' => __('Setup and cleanup time must stay within the selected day.', 'community-calendar-study-rooms'),
         'transaction_failed' => __('A system error occurred while processing your booking. Please try again.', 'community-calendar-study-rooms'),
         'room_lock_failed' => __('The room is not available for booking. Please try again or choose another room.', 'community-calendar-study-rooms'),
         'conflict_check_failed' => __('A system error occurred while checking availability. Please try again.', 'community-calendar-study-rooms'),
@@ -1298,7 +1299,8 @@ function calsys_room_calendar_entries($grid_start, $grid_end, $include_event_boo
         $title = $staff_access || $settings['privacy']['show_room_names']
             ? $booking->room_name
             : __('Reserved room', 'community-calendar-study-rooms');
-        $booking_title = ($booking->booking_title ?? '') ?: (($booking->staff_title ?? '') ?: ($booking->requester_name ?? ''));
+        $program_title = $booking->status === 'approved' ? ($booking->public_program_title ?? '') : '';
+        $booking_title = ($booking->booking_title ?? '') ?: ($program_title !== '' ? $program_title : (($booking->staff_title ?? '') ?: ($booking->requester_name ?? '')));
         if ($include_event_bookings) {
             $title = (($booking->source_type ?? '') === 'event' ? ($booking->event_title ?? '') : $booking_title)
                 ?: __('Room booking', 'community-calendar-study-rooms');
@@ -1345,7 +1347,7 @@ function calsys_public_room_programs($grid_start, $grid_end) {
     }
     $group_sql = $recurring ? " AND b.recurrence_group <> ''" : '';
     $bookings = $wpdb->get_results($wpdb->prepare(
-        "SELECT b.id, b.public_program_title, b.public_program_description, b.booking_date, b.starts_at, b.ends_at, b.recurrence_group
+        "SELECT b.id, b.public_program_title, b.public_program_description, b.booking_date, b.starts_at, b.ends_at, b.event_starts_at, b.event_ends_at, b.recurrence_group
         FROM " . calsys_table('bookings') . " b
         WHERE b.status = 'approved' AND b.public_program_title <> ''
         AND b.booking_date >= %s AND b.booking_date < %s $group_sql
@@ -1363,8 +1365,8 @@ function calsys_public_room_programs($grid_start, $grid_end) {
             'id' => -(int) $booking->id,
             'title' => $booking->public_program_title,
             'description' => $booking->public_program_description ?? '',
-            'starts_at' => $booking->booking_date . ' ' . $booking->starts_at,
-            'ends_at' => $booking->booking_date . ' ' . $booking->ends_at,
+            'starts_at' => !empty($booking->event_starts_at) ? $booking->event_starts_at : $booking->booking_date . ' ' . $booking->starts_at,
+            'ends_at' => !empty($booking->event_ends_at) ? $booking->event_ends_at : $booking->booking_date . ' ' . $booking->ends_at,
             'category' => $category,
             'status' => 'published',
             'calendar_type' => 'event',

@@ -22,7 +22,15 @@ function absint($value) { return abs((int) $value); }
 function admin_url($path) { return '/wp-admin/' . $path; }
 function wp_json_encode($value) { return json_encode($value); }
 function calsys_equipment_for_source() { return array(); }
+function calsys_equipment_for_sources($sources) {
+    $result = array();
+    foreach ($sources as $type => $ids) {
+        foreach ($ids as $id) { $result[$type . ':' . $id] = array(); }
+    }
+    return $result;
+}
 function current_user_can($capability) { return $GLOBALS['staff']; }
+function is_admin() { return $GLOBALS['is_admin'] ?? false; }
 function get_current_user_id() { return 1; }
 function get_transient($key) { return false; }
 function delete_transient($key) {}

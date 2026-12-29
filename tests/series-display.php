@@ -23,7 +23,7 @@ function calsys_get_settings() {
 function calsys_event_capacity($capacity) { return (int) $capacity; }
 function calsys_decode_registration_fields($json) { return json_decode($json, true) ?: array(); }
 function calsys_event_registration_is_open($start) { return $start > '2026-11-12 12:00:00'; }
-function mysql2date($format, $date) { return $date; }
+function mysql2date($format, $date) { $GLOBALS['date_formats'] = ($GLOBALS['date_formats'] ?? 0) + 1; return $date; }
 function get_option($name) { return 'Y-m-d'; }
 function admin_url($path) { return '/wp-admin/' . $path; }
 function wp_nonce_field($action) { echo '<input type="hidden" name="nonce">'; }
@@ -61,6 +61,18 @@ expect((bool) preg_match('/<label class="calsys-checkbox-label"><input type="che
     strpos($html, 'name="series_events[]" value="1"') === false, 'The current event must appear checked and locked without being submitted as an additional event');
 expect(strpos($html, 'data-calsys-select-series-events') !== false && strpos($html, 'name="all_recurrences"') !== false, 'Select all and recurrence registration controls are missing');
 expect(strpos($html, 'name="reminder_opt_in"') === false, 'The global reminder switch must hide the opt-in when disabled');
+$second = clone $anchor;
+$second->id = 2;
+$second->title = 'Second';
+$second->starts_at = '2026-12-02 10:00:00';
+$second->ends_at = '2026-12-02 11:00:00';
+$date_formats = 0;
+$two_events = calsys_render_event_registration_forms(array($anchor, $second));
+expect(substr_count($two_events, 'This event (required)') === 2 &&
+    strpos($two_events, 'name="series_events[]" value="1"') !== false &&
+    strpos($two_events, 'name="series_events[]" value="2"') !== false,
+    'Each event dialog must retain its own current and selectable series entries');
+expect($date_formats === 8, 'Shared series dates must be formatted once while each dialog keeps its own date');
 $anchor->capacity = 1;
 $anchor->registration_count = 1;
 $html = calsys_render_event_registration_forms(array($anchor));

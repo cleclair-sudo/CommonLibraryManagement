@@ -9,8 +9,10 @@ class EquipmentTestDatabase {
     public $results = array();
     public $inserted = array();
     public $sql = '';
+    public $query_count = 0;
     public function prepare($sql, ...$args) { $this->sql = $sql; return $sql; }
     public function get_results($sql, $output = null) {
+        $this->query_count++;
         return $this->results ? array_shift($this->results) : $this->result;
     }
     public function delete($table, $where) { $this->inserted = array(); return 1; }
@@ -46,6 +48,18 @@ require __DIR__ . '/../includes/equipment.php';
 require __DIR__ . '/../includes/reports.php';
 
 $wpdb = new EquipmentTestDatabase();
+$wpdb->result = array(
+    (object) array('source_type' => 'event', 'source_id' => 7, 'equipment_id' => 2, 'quantity' => 3),
+    (object) array('source_type' => 'room', 'source_id' => 7, 'equipment_id' => 4, 'quantity' => 1),
+);
+$equipment = calsys_equipment_for_sources(array('event' => array(7, 7, 8), 'room' => array(7)));
+expect($wpdb->query_count === 1 && $equipment === array('event:7' => array(2 => 3), 'event:8' => array(), 'room:7' => array(4 => 1)),
+    'Batch equipment loading must use one query and distinguish source types, duplicates, and empty reservations');
+$wpdb->last_error = 'Database unavailable';
+expect(calsys_equipment_for_sources(array('event' => array(7))) === false,
+    'Batch equipment loading must report database errors');
+$wpdb->last_error = '';
+$wpdb->result = array();
 $start = '2026-03-08 10:00:00';
 $end = '2026-03-08 11:00:00';
 $inventory = (object) array('id' => 2, 'quantity' => 1, 'active' => 1);

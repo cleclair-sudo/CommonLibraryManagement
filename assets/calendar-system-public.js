@@ -4,7 +4,7 @@
     var labels = window.calsysPublic || {};
     var changedForms = new WeakSet();
     var changedContent = false;
-    var submitting = false;
+    var submitting = null;
 
     ['input', 'change'].forEach(function (name) {
         document.addEventListener(name, function (event) {
@@ -28,8 +28,13 @@
         }
     }, true);
 
-    document.addEventListener('submit', function () {
-        submitting = true;
+    document.addEventListener('submit', function (event) {
+        submitting = event;
+        window.setTimeout(function () {
+            if (submitting === event && event.defaultPrevented) {
+                submitting = null;
+            }
+        }, 0);
     });
 
     window.setInterval(function () {

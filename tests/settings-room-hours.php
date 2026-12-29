@@ -61,6 +61,22 @@ require __DIR__ . '/../includes/room-hours.php';
 require __DIR__ . '/../includes/core.php';
 require __DIR__ . '/../includes/admin-settings.php';
 
+if (($argv[1] ?? '') === 'calendar-display') {
+    $options = array('calsys_settings' => array(
+        'event_categories' => array('closed' => array('label' => 'Closed', 'color' => '#123456', 'hide_public_filter' => 1)),
+        'calendar_display' => array('month_text_size' => 32),
+    ));
+    $settings = calsys_get_settings();
+    expect($settings['event_categories']['closed']['hide_public_filter'] === 1,
+        'Hidden category settings must survive loading');
+    expect($settings['calendar_display']['month_text_size'] === 32,
+        'Public month text size must survive loading');
+    expect(calsys_valid_calendar_month_text_size(10) && calsys_valid_calendar_month_text_size('48') &&
+        !calsys_valid_calendar_month_text_size(9) && !calsys_valid_calendar_month_text_size(49),
+        'Public month text size must enforce its supported bounds');
+    echo "Calendar display settings passed.\n";
+    exit(0);
+}
 if (($argv[1] ?? '') === 'legacy-staff-type') {
     $options = array('calsys_settings' => array(
         'staff_types' => array('meeting' => array('label' => 'Meeting', 'color' => '#59458d')),

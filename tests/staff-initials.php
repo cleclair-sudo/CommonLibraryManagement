@@ -11,7 +11,7 @@ register_shutdown_function(function () use ($fixture) {
 });
 define('ABSPATH', $fixture . DIRECTORY_SEPARATOR);
 define('CALSYS_PLUGIN_FILE', __FILE__);
-define('CALSYS_DB_VERSION', '29');
+define('CALSYS_DB_VERSION', '39');
 define('DAY_IN_SECONDS', 86400);
 define('ARRAY_A', 'ARRAY_A');
 $notification_mode = $argv[1] ?? '';
@@ -29,6 +29,7 @@ class InitialsDatabase {
     public $insert_error_at = null;
     public $missing_column = '';
     public $missing_notes = false;
+    public $missing_calendar_index = false;
     public $last_args = array();
     public $series_anchor = null;
     public $series_entries = null;
@@ -38,6 +39,7 @@ class InitialsDatabase {
     public function prepare($sql, ...$args) { $this->last_args = $args; return $sql; }
     public function get_var($sql) {
         if (strpos($sql, 'SHOW TABLES LIKE') !== false) { return $this->last_args[0]; }
+        if ($this->missing_calendar_index && strpos($sql, "Key_name = 'calendar_date'") !== false) { return null; }
         if ($this->missing_column && strpos($sql, 'SHOW COLUMNS FROM wp_calsys_' . $this->missing_column) !== false) { return null; }
         if ($this->missing_notes && strpos($sql, "LIKE 'notes'") !== false) { return null; }
         return 1;
@@ -218,6 +220,20 @@ $sent_mail = array();
 $schemas = array();
 $updated_options = array();
 $previous_db_version = 13;
+if ($notification_mode === 'calendar-index') {
+    $previous_db_version = 38;
+    $wpdb->missing_calendar_index = true;
+    calsys_activate();
+    expect(!isset($updated_options['calsys_db_version']), 'An absent calendar index must prevent upgrade completion');
+    $wpdb->missing_calendar_index = false;
+    calsys_activate();
+    expect(($updated_options['calsys_db_version'] ?? '') === '39', 'A successful calendar index upgrade must record its version');
+    expect((bool) array_filter($schemas, function ($sql) {
+        return strpos($sql, 'KEY calendar_date (booking_date, starts_at, status)') !== false;
+    }), 'The booking schema must declare the date-oriented calendar index');
+    echo "Calendar index upgrade passed.\n";
+    exit(0);
+}
 if ($notification_mode === 'time_intervals') {
     $room_form = calsys_front_room_form();
     $staff_form = calsys_front_staff_form();
@@ -239,7 +255,7 @@ calsys_activate();
 expect(!isset($updated_options['calsys_db_version']), 'A missing notes column must prevent upgrade completion');
 $wpdb->missing_notes = false;
 calsys_activate();
-expect($updated_options['calsys_db_version'] === '29', 'A successful upgrade must record the current database version');
+expect($updated_options['calsys_db_version'] === '39', 'A successful upgrade must record the current database version');
 foreach (array('bookings', 'staff_calendar') as $table) {
     $matches = array_filter($schemas, function ($sql) use ($table) {
         return strpos($sql, 'CREATE TABLE wp_calsys_' . $table . ' ') !== false &&

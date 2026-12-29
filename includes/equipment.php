@@ -22,6 +22,41 @@ function calsys_equipment_for_source($source_type, $source_id, $lock = false) {
     return $quantities;
 }
 
+function calsys_equipment_for_sources($sources) {
+    global $wpdb;
+    $equipment = array();
+    $conditions = array();
+    $args = array();
+    foreach ($sources as $type => $ids) {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (!$ids) {
+            continue;
+        }
+        foreach ($ids as $id) {
+            $equipment[$type . ':' . $id] = array();
+        }
+        $conditions[] = '(source_type = %s AND source_id IN (' . implode(', ', array_fill(0, count($ids), '%d')) . '))';
+        $args[] = $type;
+        $args = array_merge($args, $ids);
+    }
+    if (!$conditions) {
+        return $equipment;
+    }
+    $rows = $wpdb->get_results($wpdb->prepare(
+        "SELECT source_type, source_id, equipment_id, quantity FROM " . calsys_table('equipment_reservations') . " WHERE " . implode(' OR ', $conditions),
+        $args
+    ));
+    if ($wpdb->last_error || !is_array($rows)) {
+        error_log('CommonCalendar: unable to load equipment reservations: ' . $wpdb->last_error);
+        return false;
+    }
+    foreach ($rows as $row) {
+        $key = $row->source_type . ':' . (int) $row->source_id;
+        $equipment[$key][(int) $row->equipment_id] = (int) $row->quantity;
+    }
+    return $equipment;
+}
+
 function calsys_equipment_description($source_type, $source_id) {
     global $wpdb;
     $rows = $wpdb->get_results($wpdb->prepare(

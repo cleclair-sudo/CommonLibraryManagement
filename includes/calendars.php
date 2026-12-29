@@ -605,6 +605,7 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     $events_by_date = array();
     $staff_spans = array();
     $equipment_by_entry = array();
+    $equipment_sources = array();
 
     foreach ($events as $event) {
         $starts_at = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $event->starts_at, $timezone);
@@ -617,15 +618,8 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
             continue;
         }
         $type = $event->calendar_type ?? 'event';
-        if (current_user_can('manage_calendar_system') && empty($event->is_room_program) && in_array($type, array('event', 'room'), true)) {
-            $key = $type . ':' . $event->id;
-            if (!isset($equipment_by_entry[$key])) {
-                $equipment_by_entry[$key] = calsys_equipment_for_source($type, $event->id);
-                if ($equipment_by_entry[$key] === false) {
-                    return '<div class="calsys-notice" role="status">' .
-                        esc_html__('Calendar equipment could not be loaded. Please contact the site administrator.', 'community-calendar-study-rooms') . '</div>';
-                }
-            }
+        if ($staff_access && empty($event->is_room_program) && in_array($type, array('event', 'room'), true)) {
+            $equipment_sources[$type][] = (int) $event->id;
         }
 
         $first_day = $starts_at->setTime(0, 0, 0);
@@ -659,6 +653,14 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                 'starts_at' => $starts_at,
                 'ends_at' => $ends_at,
             );
+        }
+    }
+
+    if ($equipment_sources) {
+        $equipment_by_entry = calsys_equipment_for_sources($equipment_sources);
+        if ($equipment_by_entry === false) {
+            return '<div class="calsys-notice" role="status">' .
+                esc_html__('Calendar equipment could not be loaded. Please contact the site administrator.', 'community-calendar-study-rooms') . '</div>';
         }
     }
 
@@ -751,6 +753,9 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                         <p class="calsys-category-filter-help screen-reader-text"><?php esc_html_e('Choose categories to filter events by category. Recurring and series selections further limit the results to events matching either selection. Leave a set unchecked to show all in that set.', 'community-calendar-study-rooms'); ?></p>
                         <div class="calsys-category-checkboxes">
                             <?php foreach ($categories as $key => $category_data) :
+                                if ($enable_views && !is_admin() && is_array($category_data) && !empty($category_data['hide_public_filter'])) {
+                                    continue;
+                                }
                                 $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                                 $filter_entry = (object) array(
                                     'calendar_type' => 'event',
@@ -1171,7 +1176,11 @@ function calsys_selected_event_categories() {
             continue;
         }
         $key = sanitize_key($value);
-        if (isset($categories[$key]) && !in_array($key, $selected, true)) {
+        $category = $categories[$key] ?? null;
+        if (!is_admin() && is_array($category) && !empty($category['hide_public_filter'])) {
+            continue;
+        }
+        if ($category !== null && !in_array($key, $selected, true)) {
             $selected[] = $key;
         }
     }
@@ -1651,6 +1660,7 @@ function calsys_render_event_registration_forms($events, $calendar_edit = false)
         }
     }
     $series_events = array();
+    $series_details = array();
     $series_error = false;
     if ($series_ids) {
         $series_ids = array_values(array_unique($series_ids));
@@ -1681,10 +1691,20 @@ function calsys_render_event_registration_forms($events, $calendar_edit = false)
         $choices = array();
         if ($registration_open) {
             foreach ($related as $related_event) {
-                if ((int) $related_event->id !== (int) $event->id && !empty($related_event->registration_enabled) &&
-                    calsys_event_registration_is_open($related_event->starts_at) &&
-                    calsys_decode_registration_fields($related_event->registration_fields ?? '') === $event_fields) {
-                    $choices[(int) $related_event->id] = true;
+                $related_id = (int) $related_event->id;
+                if ($related_id === (int) $event->id || empty($related_event->registration_enabled)) {
+                    continue;
+                }
+                if (!isset($series_details[$related_id]['open'])) {
+                    $series_details[$related_id]['open'] = calsys_event_registration_is_open($related_event->starts_at);
+                }
+                if ($series_details[$related_id]['open']) {
+                    if (!isset($series_details[$related_id]['fields'])) {
+                        $series_details[$related_id]['fields'] = calsys_decode_registration_fields($related_event->registration_fields ?? '');
+                    }
+                    if ($series_details[$related_id]['fields'] === $event_fields) {
+                        $choices[$related_id] = true;
+                    }
                 }
             }
         }
@@ -1701,8 +1721,12 @@ function calsys_render_event_registration_forms($events, $calendar_edit = false)
             $series_markup .= '<ul class="calsys-series-list">';
             foreach ($related as $related_event) {
                 $id = (int) $related_event->id;
-                $title = esc_html($related_event->title);
-                $date = esc_html(mysql2date(get_option('date_format') . ' g:i A', $related_event->starts_at));
+                if (!isset($series_details[$id]['title'])) {
+                    $series_details[$id]['title'] = esc_html($related_event->title);
+                    $series_details[$id]['date'] = esc_html(mysql2date(get_option('date_format') . ' g:i A', $related_event->starts_at));
+                }
+                $title = $series_details[$id]['title'];
+                $date = $series_details[$id]['date'];
                 $series_markup .= '<li>';
                 if (isset($choices[$id])) {
                     $series_markup .= '<label class="calsys-checkbox-label"><input type="checkbox" name="series_events[]" value="' . esc_attr($id) . '"><span><strong>' . $title . '</strong><span class="calsys-series-date">' . $date . '</span></span></label>';

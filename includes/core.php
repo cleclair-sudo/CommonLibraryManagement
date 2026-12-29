@@ -132,6 +132,7 @@ function calsys_activate() {
         created_at datetime NOT NULL,
         PRIMARY KEY  (id),
         KEY room_schedule (room_id, booking_date, starts_at, ends_at, status),
+        KEY calendar_date (booking_date, starts_at, status),
         KEY source_link (source_type, source_id),
         KEY recurrence_group (recurrence_group)
     ) $collate;");
@@ -304,6 +305,14 @@ function calsys_activate() {
         $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
         if ($found !== $table || $wpdb->last_error) {
             error_log('CommonCalendar: unable to create plugin tables: ' . $wpdb->last_error);
+            return;
+        }
+    }
+
+    if ($previous_db_version < 39) {
+        $index = $wpdb->get_var("SHOW INDEX FROM " . calsys_table('bookings') . " WHERE Key_name = 'calendar_date'");
+        if (!$index || $wpdb->last_error) {
+            error_log('CommonCalendar: unable to create booking calendar index: ' . $wpdb->last_error);
             return;
         }
     }
@@ -515,6 +524,11 @@ function calsys_valid_calendar_text_size($size) {
         (int) $size >= 10 && (int) $size <= 20;
 }
 
+function calsys_valid_calendar_month_text_size($size) {
+    return (is_int($size) || (is_string($size) && ctype_digit($size))) &&
+        (int) $size >= 10 && (int) $size <= 48;
+}
+
 function calsys_calendar_time_steps() {
     return array(1, 5, 10, 15, 20, 30, 60);
 }
@@ -545,6 +559,9 @@ function calsys_enqueue_typography() {
     wp_add_inline_style('calsys-typography', '@media screen {' . implode(',', $size_selectors) . '{--calsys-text-size:' . $display['text_size'] . 'px;}}');
     $time_size = $display['time_text_size'] === 'inherit' ? $display['text_size'] : $display['time_text_size'];
     wp_add_inline_style('calsys-typography', '@media screen {' . implode(',', $size_selectors) . '{--calsys-time-text-size:' . $time_size . 'px;}}');
+    if ($display['month_text_size'] !== 'default') {
+        wp_add_inline_style('calsys-typography', '@media screen {.calsys-public-calendar.calsys-view-month {--calsys-month-text-size:' . $display['month_text_size'] . 'px;}}');
+    }
     $selectors = array(
         '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-time',
         '.calsys-calendar .calsys-calendar-entry .calsys-calendar-entry-title',
@@ -1018,6 +1035,7 @@ function calsys_default_settings() {
             'listing_font' => 'system',
             'text_size' => 14,
             'time_text_size' => 'inherit',
+            'month_text_size' => 'default',
             'combined_title' => '',
             'show_registration_counts' => 1,
             'show_category_labels' => 1,
@@ -1164,7 +1182,12 @@ function calsys_get_settings() {
                 error_log('CommonCalendar: invalid saved event category color mode.');
                 $mode = 'background';
             }
-            $settings['event_categories'][$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
+            $hide_public_filter = $category['hide_public_filter'] ?? 0;
+            if (!in_array($hide_public_filter, array(0, 1, '0', '1'), true)) {
+                error_log('CommonCalendar: invalid saved event category filter visibility.');
+                $hide_public_filter = 0;
+            }
+            $settings['event_categories'][$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode, 'hide_public_filter' => (int) $hide_public_filter);
         }
         if (!$settings['event_categories']) {
             $settings['event_categories'] = $defaults['event_categories'];
@@ -1255,6 +1278,11 @@ function calsys_get_settings() {
         error_log('CommonCalendar: invalid saved calendar time text size.');
         $time_text_size = $defaults['calendar_display']['time_text_size'];
     }
+    $month_text_size = $display['month_text_size'] ?? $defaults['calendar_display']['month_text_size'];
+    if ($month_text_size !== 'default' && !calsys_valid_calendar_month_text_size($month_text_size)) {
+        error_log('CommonCalendar: invalid saved calendar month text size.');
+        $month_text_size = $defaults['calendar_display']['month_text_size'];
+    }
     $time_steps = array();
     foreach (array('event_time_step', 'room_time_step', 'staff_time_step') as $key) {
         $value = $display[$key] ?? $defaults['calendar_display'][$key];
@@ -1277,6 +1305,7 @@ function calsys_get_settings() {
         'listing_font' => $listing_font,
         'text_size' => (int) $text_size,
         'time_text_size' => $time_text_size === 'inherit' ? 'inherit' : (int) $time_text_size,
+        'month_text_size' => $month_text_size === 'default' ? 'default' : (int) $month_text_size,
         'combined_title' => calsys_registration_setting_text($display, 'combined_title', '', 200),
         'show_registration_counts' => isset($display['show_registration_counts']) ? (int) (bool) $display['show_registration_counts'] : $defaults['calendar_display']['show_registration_counts'],
         'show_category_labels' => isset($display['show_category_labels']) ? (int) (bool) $display['show_category_labels'] : $defaults['calendar_display']['show_category_labels'],

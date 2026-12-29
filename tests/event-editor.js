@@ -29,12 +29,23 @@ class Element {
 }
 
 const handlers = {};
+const timers = [];
+let refresh;
+let reloads = 0;
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets', 'calendar-system-public.js'), 'utf8');
 vm.runInNewContext(source, {
-    window: {},
+    window: {
+        setInterval(callback) { refresh = callback; },
+        setTimeout(callback) { timers.push(callback); },
+        location: { reload() { reloads++; } }
+    },
     Element,
     document: {
         readyState: 'loading',
+        hidden: false,
+        forms: [],
+        activeElement: null,
+        querySelector(selector) { return selector === '.calsys-calendar-widget' ? {} : null; },
         querySelectorAll() { return []; },
         addEventListener(type, callback, capture) {
             if (!handlers[type]) {
@@ -44,6 +55,18 @@ vm.runInNewContext(source, {
         }
     }
 });
+
+const submit = handlers.submit[0].callback;
+const cancelled = { defaultPrevented: false };
+submit(cancelled);
+cancelled.defaultPrevented = true;
+timers.shift()();
+refresh();
+assert.strictEqual(reloads, 1, 'Cancelled submissions must not permanently stop automatic refresh');
+submit({ defaultPrevented: false });
+timers.shift()();
+refresh();
+assert.strictEqual(reloads, 1, 'A proceeding submission must still pause automatic refresh');
 
 assert.strictEqual(handlers.invalid.length, 1);
 assert.strictEqual(handlers.invalid[0].capture, true, 'Invalid events must be captured before the browser tries to focus a hidden field');

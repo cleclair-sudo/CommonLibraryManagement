@@ -775,9 +775,9 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card">
             <h2><?php esc_html_e('Event categories', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Choose categories and whether their colors apply to the background or text. The other color is chosen for contrast. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available. Categories used by saved events cannot be removed.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Choose categories and whether their colors apply to the background or text. The other color is chosen for contrast. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available. Hide a category from the public filter without hiding its events when no category filter is selected. Categories used by saved events cannot be removed.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-categories-table">
-                <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
+                <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Hide from public filter', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
                 <tbody id="calsys-event-categories">
                 <?php $category_index = 0; foreach ($settings['event_categories'] as $key => $category_data) : 
                     $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
@@ -796,6 +796,7 @@ function calsys_admin_settings_page() {
                             <option value="background" <?php selected($mode, 'background'); ?>><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
                             <option value="text" <?php selected($mode, 'text'); ?>><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
                         </select></td>
+                        <td><input type="checkbox" name="event_categories[<?php echo esc_attr($category_index); ?>][hide_public_filter]" value="1" <?php checked(is_array($category_data) && !empty($category_data['hide_public_filter'])); ?> aria-label="<?php echo esc_attr(sprintf(__('Hide %s from public filter', 'community-calendar-study-rooms'), $label)); ?>"></td>
                         <td><code><?php echo esc_html($key); ?></code></td>
                         <td><button class="button calsys-remove-category" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
                     </tr>
@@ -986,6 +987,13 @@ function calsys_admin_settings_page() {
                             <option value="<?php echo esc_attr($size); ?>" <?php selected($settings['calendar_display']['time_text_size'], $size); ?>><?php echo esc_html(sprintf(__('%d px', 'community-calendar-study-rooms'), $size)); ?></option>
                         <?php endforeach; ?>
                     </select><p class="description"><?php esc_html_e('Changes the size of the time shown on calendar entries without changing their titles.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                <tr><th scope="row"><label for="calsys-month-text-size"><?php esc_html_e('Public calendar month text size', 'community-calendar-study-rooms'); ?></label></th>
+                    <td><select id="calsys-month-text-size" name="calendar_display[month_text_size]">
+                        <option value="default" <?php selected($settings['calendar_display']['month_text_size'], 'default'); ?>><?php esc_html_e('Default', 'community-calendar-study-rooms'); ?></option>
+                        <?php foreach (range(10, 48) as $size) : ?>
+                            <option value="<?php echo esc_attr($size); ?>" <?php selected($settings['calendar_display']['month_text_size'], $size); ?>><?php echo esc_html(sprintf(__('%d px', 'community-calendar-study-rooms'), $size)); ?></option>
+                        <?php endforeach; ?>
+                    </select><p class="description"><?php esc_html_e('Changes the month and year heading in public calendar month view.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Public event details', 'community-calendar-study-rooms'); ?></th>
                     <td><label><input name="calendar_display[show_category_labels]" type="checkbox" value="1" <?php checked($settings['calendar_display']['show_category_labels']); ?>> <?php esc_html_e('Show event category labels', 'community-calendar-study-rooms'); ?></label></td></tr>
                 <tr><th scope="row"><?php esc_html_e('Event calendar entries', 'community-calendar-study-rooms'); ?></th>
@@ -1160,6 +1168,7 @@ function calsys_admin_settings_page() {
                     <option value="background"><?php esc_html_e('Background', 'community-calendar-study-rooms'); ?></option>
                     <option value="text"><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
                 </select></td>
+                <td><input type="checkbox" name="event_categories[<%= data.index %>][hide_public_filter]" value="1" aria-label="<?php esc_attr_e('Hide category from public filter', 'community-calendar-study-rooms'); ?>"></td>
                 <td><?php esc_html_e('Created when saved', 'community-calendar-study-rooms'); ?></td>
                 <td><button class="button calsys-remove-category" type="button"><?php esc_html_e('Remove', 'community-calendar-study-rooms'); ?></button></td>
             </tr>
@@ -1245,11 +1254,12 @@ function calsys_settings_categories($posted_categories) {
         }
         $color = sanitize_hex_color($raw_color);
         $mode = $row['color_mode'] ?? 'background';
+        $hide_public_filter = $row['hide_public_filter'] ?? '0';
         $key = sanitize_key($row['key']);
         if ($key === '') {
             $key = substr(sanitize_key(str_replace('-', '_', sanitize_title($label))), 0, 40);
         }
-        if ($label === '' || strlen($label) > 60 || !$color || $key === '' || !in_array($mode, array('background', 'text'), true)) {
+        if ($label === '' || strlen($label) > 60 || !$color || $key === '' || !in_array($mode, array('background', 'text'), true) || !in_array($hide_public_filter, array('0', '1'), true)) {
             return false;
         }
         $base_key = $key;
@@ -1259,7 +1269,7 @@ function calsys_settings_categories($posted_categories) {
             $key = substr($base_key, 0, 40 - strlen($suffix_text)) . $suffix_text;
             $suffix++;
         }
-        $categories[$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode);
+        $categories[$key] = array('label' => $label, 'color' => $color, 'color_mode' => $mode, 'hide_public_filter' => (int) $hide_public_filter);
     }
     return $categories ?: false;
 }
@@ -1462,6 +1472,10 @@ function calsys_save_settings() {
     if ($time_text_size !== 'inherit' && !calsys_valid_calendar_text_size($time_text_size)) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
+    $month_text_size = $posted_display['month_text_size'] ?? $old_settings['calendar_display']['month_text_size'];
+    if ($month_text_size !== 'default' && !calsys_valid_calendar_month_text_size($month_text_size)) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+    }
 
     $posted_notifications = isset($_POST['notifications']) && is_array($_POST['notifications'])
         ? wp_unslash($_POST['notifications'])
@@ -1585,6 +1599,7 @@ function calsys_save_settings() {
             'listing_font' => $listing_font,
             'text_size' => (int) $text_size,
             'time_text_size' => $time_text_size === 'inherit' ? 'inherit' : (int) $time_text_size,
+            'month_text_size' => $month_text_size === 'default' ? 'default' : (int) $month_text_size,
             'combined_title' => $combined_title,
             'show_registration_counts' => $old_settings['calendar_display']['show_registration_counts'],
             'show_category_labels' => isset($posted_display['show_category_labels']) ? 1 : 0,

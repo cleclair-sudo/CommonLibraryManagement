@@ -784,6 +784,17 @@
     text-decoration: none;
 }
 
+.calsys-calendar-widget > .calsys-day-action[data-calsys-open-room] {
+    background: #fff;
+    border: 1px solid var(--calsys-accent);
+    color: var(--calsys-accent);
+}
+
+.calsys-calendar-widget > .calsys-day-action[data-calsys-open-room]:hover {
+    background: var(--calsys-accent);
+    color: #fff;
+}
+
 .calsys-calendar .calsys-calendar-day .calsys-day-action,
 .calsys-calendar .calsys-calendar-date-cell .calsys-day-action,
 .calsys-calendar .calsys-calendar-day .calsys-entry-action,

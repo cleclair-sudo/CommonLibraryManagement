@@ -1921,9 +1921,9 @@ function calsys_events_shortcode() {
 add_shortcode('calendar_system', 'calsys_events_shortcode');
 
 function calsys_room_request_shortcode() {
+    calsys_disable_calendar_page_cache();
     return '<div class="calsys-calendar-widget calsys-calendar-widget-rooms">' .
         calsys_public_notice(true) .
-        calsys_staff_access_link() .
         calsys_front_room_form(true) .
         '</div>';
 }

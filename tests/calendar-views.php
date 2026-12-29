@@ -62,7 +62,7 @@ function add_query_arg($args, $value, $url = null) {
 function wp_parse_url($url, $component) { return parse_url($url, $component); }
 function calsys_event_categories() { return $GLOBALS['event_categories'] ?? array(); }
 function calsys_staff_types() { return array('meeting' => 'Meeting', 'sick_time' => 'Sick time', 'time_off' => 'Time off'); }
-function calsys_disable_calendar_page_cache() {}
+function calsys_disable_calendar_page_cache() { $GLOBALS['cache_disable_count'] = ($GLOBALS['cache_disable_count'] ?? 0) + 1; }
 function get_permalink() { return 'https://example.org/calendar'; }
 function get_queried_object_id() { return 1; }
 function home_url($path) { return 'https://example.org' . $path; }
@@ -98,6 +98,9 @@ class CalendarTestDatabase {
     public function get_var($sql) { return $GLOBALS['active_rooms'] ? 1 : null; }
     public function get_results($sql) {
         $this->query_count++;
+        if (!empty($GLOBALS['standalone_no_rooms']) && strpos($sql, 'SELECT id, name, capacity FROM wp_calsys_rooms') !== false) {
+            return array();
+        }
         if (strpos($sql, 'FROM wp_calsys_staff_calendar') !== false) {
             $this->staff_queries[] = $sql;
             if ($this->staff_query_fails) { return null; }
@@ -192,6 +195,18 @@ $logged_in = false;
 $active_rooms = false;
 $hide_guest_room_bookings = false;
 $show_room_names = true;
+$standalone_no_rooms = true;
+foreach (array(false, true) as $signed_in) {
+    $staff = $signed_in;
+    $logged_in = $signed_in;
+    $cache_disable_count = 0;
+    $html = calsys_room_request_shortcode();
+    expect(strpos($html, 'calsys-access-links') === false &&
+        strpos($html, 'Room requests are not available right now.') !== false &&
+        $cache_disable_count === 1,
+        'The standalone room request shortcode must omit staff access links and disable page caching');
+}
+$standalone_no_rooms = false;
 $wpdb->staff_entries = array(
     (object) array('id' => 1, 'title' => 'Team meeting', 'entry_type' => 'meeting', 'starts_at' => '2026-11-12 10:00:00', 'ends_at' => '2026-11-12 11:00:00', 'all_day' => 0, 'room_id' => 0, 'notes' => "Agenda \"A\"\nDetails"),
     (object) array('id' => 2, 'title' => 'Sick day', 'entry_type' => 'sick_time', 'starts_at' => '2026-11-13 10:00:00', 'ends_at' => '2026-11-13 11:00:00', 'all_day' => 0, 'room_id' => 0),

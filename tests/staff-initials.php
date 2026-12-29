@@ -354,6 +354,11 @@ try { calsys_public_room_booking(); expect(false, 'Expected event route'); } cat
 }
 $room_form = calsys_front_room_form();
 $staff_form = calsys_front_staff_form();
+$standalone_room_form = calsys_front_room_form(true);
+expect(strpos($standalone_room_form, 'data-calsys-open-room>Add a booking</button>') !== false &&
+    strpos($standalone_room_form, 'name="staff_booking" value="1"') !== false &&
+    strpos($room_form, 'data-calsys-open-room') === false,
+    'The standalone room form must let staff open the staff booking dialog without adding a button to embedded forms');
 expect(substr_count($room_form, 'name="staff_initials"') === 1 &&
     strpos($room_form, 'name="staff_initials" type="text" maxlength="10" required') !== false &&
     strpos($room_form, 'name="staff_initials"') < strpos($room_form, 'data-calsys-public-event-fields'),
@@ -468,6 +473,10 @@ $wpdb->series_anchor = null;
 $wpdb->series_entries = null;
 $staff = false;
 expect(strpos(calsys_front_room_form(), 'name="staff_initials"') === false, 'The public room request form must not ask for staff initials');
+$standalone_room_form = calsys_front_room_form(true);
+expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&
+    strpos($standalone_room_form, 'name="staff_booking"') === false,
+    'The standalone room form must continue to offer public room requests to visitors');
 if ($notification_mode === '') {
     foreach (array('multiple', 'disabled', 'invalid', 'confirmed', 'insecure', 'save_failure', 'links_off', 'never', 'custom', 'single_day', 'invalid_toggle', 'invalid_duration', 'time_intervals') as $mode) {
         $process = proc_open(array(PHP_BINARY, __FILE__, $mode), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes);

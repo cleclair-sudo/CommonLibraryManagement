@@ -288,8 +288,17 @@
     min-width: 0;
 }
 
-.calsys-filter-groups > .calsys-category-filter-options {
+.calsys-calendar .calsys-filter-groups > .calsys-category-filter-options {
+    box-sizing: border-box;
+    display: block;
     flex: 1 1 14rem;
+    width: 100%;
+}
+
+.calsys-calendar .calsys-filter-groups > .calsys-category-filter-options legend {
+    float: none;
+    max-width: 100%;
+    width: auto;
 }
 
 .calsys-category-filter-options legend {
@@ -360,6 +369,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+}
+
+.calsys-calendar .calsys-filter-groups .calsys-category-checkboxes {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
 }
 
 .calsys-category-choice {

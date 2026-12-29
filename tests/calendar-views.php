@@ -95,7 +95,12 @@ class CalendarTestDatabase {
         }
         return $sql;
     }
-    public function get_var($sql) { return $GLOBALS['active_rooms'] ? 1 : null; }
+    public function get_var($sql) {
+        if (!empty($GLOBALS['only_hidden_rooms']) && strpos($sql, 'hide_public_requests = 0') !== false) {
+            return null;
+        }
+        return $GLOBALS['active_rooms'] ? 1 : null;
+    }
     public function get_results($sql) {
         $this->query_count++;
         if (!empty($GLOBALS['standalone_no_rooms']) && strpos($sql, 'SELECT id, name, capacity FROM wp_calsys_rooms') !== false) {
@@ -385,10 +390,27 @@ foreach (array('rooms', 'combined') as $calendar_type) {
 $staff = true;
 $html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'day', $selected, true);
 expect((bool) preg_match('/<button\b[^>]*class="calsys-calendar-date-link"[^>]*data-calsys-add-room\b[^>]*data-date="2026-11-11"/', $html), 'Staff must still be able to book on closed days by selecting the date');
+$only_hidden_rooms = true;
+$open_date = new DateTimeImmutable('2026-11-12', wp_timezone());
+$staff = false;
+$html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'day', $open_date, true);
+expect(strpos($html, 'data-calsys-add-room') === false, 'Public request controls must be hidden when no public rooms remain');
+$staff = true;
+$html = calsys_render_calendar('Rooms', array(), $month, 'combined', 'day', $open_date, true);
+expect(strpos($html, 'data-calsys-add-room') !== false, 'Staff must retain room controls when every room is hidden from the public');
+$only_hidden_rooms = false;
 foreach (array('month', 'week', 'day') as $view) {
     $html = calsys_render_calendar('Staff', array(), $month, 'staff', $view, $selected, true);
     expect((bool) preg_match('/<button\b[^>]*class="calsys-calendar-date-link"[^>]*data-calsys-add-staff\b[^>]*data-date="2026-11-11"/', $html),
         "$view: selecting a staff calendar date must open the staff entry form");
+}
+foreach (array('events', 'staff', 'rooms') as $type) {
+    $html = calsys_render_calendar('Calendar', array(), $month, $type, 'month', $selected, true);
+    expect(strpos($html, 'data-date="2026-11-10"') === false, "$type: past dates must not open creation forms");
+    expect(strpos($html, 'datetime="2026-10-31"') === false && strpos($html, 'datetime="2026-12-01"') === false,
+        "$type: month view must not show adjacent-month dates");
+    expect(strpos($html, 'datetime="2026-11-01"') !== false && strpos($html, 'datetime="2026-11-30"') !== false,
+        "$type: month view must retain its first and last dates");
 }
 $pending = (object) array(
     'id' => 17, 'title' => 'Room', 'calendar_type' => 'room', 'status' => 'pending',
@@ -413,6 +435,8 @@ $events = array(
     (object) array('id' => 5, 'title' => 'Next month', 'starts_at' => '2026-12-01 10:00:00', 'ends_at' => '2026-12-01 11:00:00', 'all_day' => 0, 'calendar_type' => 'event'),
 );
 $html = calsys_render_calendar('Calendar', $events, $month, 'combined', 'month', $selected, true);
+expect(strpos($html, 'Outside month') === false && strpos($html, 'Next month') === false &&
+    strpos($html, 'Overlapping event') !== false, 'Month grids must hide adjacent-month events but retain overlaps');
 expect(strpos($html, '10:00 AM') !== false && strpos($html, '11:00 AM') !== false, 'Calendar times must use AM/PM even when WordPress uses 24-hour time');
 preg_match('/<form class="calsys-category-filter"[^>]*>(.*?)<\/form>/s', $html, $filter);
 expect(strpos($filter[1], 'data-calsys-print') === false && substr_count($html, 'data-calsys-print="calendar"') === 1 &&
@@ -438,6 +462,7 @@ $boundary_events = array(
     (object) array('id' => 9, 'title' => 'First in week', 'starts_at' => '2026-11-30 10:00:00', 'ends_at' => '2026-11-30 11:00:00', 'all_day' => 0, 'calendar_type' => 'event'),
 );
 $html = calsys_render_calendar('Calendar', $boundary_events, $month, 'events', 'week', $date, true);
+expect(strpos($html, 'datetime="2026-12-01"') !== false, 'Week grids must retain dates in adjacent months');
 preg_match('/<div class="calsys-print-events" hidden>(.*?)<\/div>/s', $html, $match);
 expect(strpos($match[1], 'Next month in week') !== false && strpos($match[1], 'First in week') < strpos($match[1], 'Next month in week'), 'Week list must include adjacent months in chronological order');
 expect(strpos($match[1], 'Week end') === false && strpos($match[1], 'Ends at week start') === false, 'Week list must exclude events outside its exclusive boundaries');
@@ -597,6 +622,13 @@ $staff_copy->ends_at = '2026-11-12 01:00:00';
 $html = calsys_render_calendar('Staff', array($staff_copy), $month, 'staff');
 expect((bool) preg_match('/calsys-calendar-entry-time">[^<]+<\/span>\s*<span class="calsys-calendar-buffer-tag">Event: Nov 11, 11:30 PM - Nov 12, 1:00 AM<\/span>/', $html),
     'Multi-day staff bars must show dated original event times immediately below the reserved time');
+$staff_copy->starts_at = '2026-10-30 10:00:00';
+$staff_copy->ends_at = '2026-11-02 11:00:00';
+$staff_copy->room_buffer_minutes = 0;
+$html = calsys_render_calendar('Staff', array($staff_copy), $month, 'staff');
+expect(strpos($html, 'datetime="2026-10-31"') === false && strpos($html, 'datetime="2026-11-01"') !== false &&
+    strpos($html, 'data-calsys-staff-details') !== false,
+    'Staff spans crossing a month boundary must start inside the displayed month');
 list($display_start, $display_end) = calsys_calendar_display_times($buffered_event, $start, $end);
 expect($display_start->format('H:i') === '11:00' && $display_end->format('H:i') === '14:00', 'Staff copies must display their buffer snapshot');
 expect(calsys_calendar_display_times($buffered, $start, $end) === array($start, $end), 'Room bookings already include their buffer and must not expand again');

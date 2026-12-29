@@ -91,6 +91,7 @@ function calsys_activate() {
         name varchar(200) NOT NULL,
         capacity int(10) unsigned NOT NULL DEFAULT 1,
         active tinyint(1) NOT NULL DEFAULT 1,
+        hide_public_requests tinyint(1) NOT NULL DEFAULT 0,
         color varchar(7) NOT NULL DEFAULT '',
         color_mode varchar(10) NOT NULL DEFAULT 'background',
         PRIMARY KEY  (id),
@@ -307,6 +308,11 @@ function calsys_activate() {
             error_log('CommonCalendar: unable to create plugin tables: ' . $wpdb->last_error);
             return;
         }
+    }
+
+    if ($previous_db_version < 40 && !$wpdb->get_var("SHOW COLUMNS FROM " . calsys_table('rooms') . " LIKE 'hide_public_requests'")) {
+        error_log('CommonCalendar: unable to add public room request visibility: ' . $wpdb->last_error);
+        return;
     }
 
     if ($previous_db_version < 39) {
@@ -600,6 +606,10 @@ function calsys_add_calendar_color_styles($handle) {
         if ($color !== '') {
             wp_add_inline_style($handle, '.calsys-calendar-widget-' . $calendar . ' {--calsys-calendar-link:' . $color . ';}');
         }
+    }
+    $button_css = calsys_room_button_css(calsys_get_settings()['room_button']);
+    if ($button_css !== '') {
+        wp_add_inline_style($handle, $button_css);
     }
 }
 
@@ -962,6 +972,58 @@ function calsys_registration_field_editor_row($index, $field = array(), $name_pr
     <?php
 }
 
+// blank means "leave the normal look alone"
+function calsys_room_button_settings($raw) {
+    if (!is_array($raw)) {
+        return false;
+    }
+    $btn = array('text' => '', 'background' => '', 'size' => '', 'width' => '');
+    foreach (array('text', 'background') as $key) {
+        $val = $raw[$key] ?? '';
+        if ($val === '') {
+            continue;
+        }
+        $color = is_string($val) ? sanitize_hex_color($val) : false;
+        if (!$color) {
+            return false;
+        }
+        $btn[$key] = $color;
+    }
+    foreach (array('size' => array(10, 48), 'width' => array(80, 600)) as $key => $range) {
+        $val = $raw[$key] ?? '';
+        if ($val === '') {
+            continue;
+        }
+        if (!is_scalar($val) || !ctype_digit((string) $val) || $val < $range[0] || $val > $range[1]) {
+            return false;
+        }
+        $btn[$key] = (int) $val;
+    }
+    return $btn;
+}
+
+function calsys_room_button_css($btn) {
+    $css = '';
+    if ($btn['text'] !== '' || $btn['background'] !== '') {
+        // set both so hover can't end up white on white
+        $text = $btn['text'] ?: 'var(--calsys-accent)';
+        $bg = $btn['background'] ?: '#fff';
+        $css .= 'color:' . $text . ';border-color:' . $text . ';background:' . $bg . ';';
+    }
+    if ($btn['size'] !== '') {
+        $css .= 'font-size:' . $btn['size'] . 'px;';
+    }
+    if ($btn['width'] !== '') {
+        $css .= 'width:' . $btn['width'] . 'px;max-width:100%;';
+    }
+    if ($css === '') {
+        return '';
+    }
+    // has to be this specific or the typography and toolbar styles win
+    $sel = 'body .calsys-calendar-widget button.calsys-request-room[data-calsys-open-room]';
+    return $sel . ',' . $sel . ':hover{' . $css . '}' . $sel . ':hover{filter:brightness(0.92);}';
+}
+
 function calsys_default_settings() {
     return array(
         'calendar_colors' => array(
@@ -1045,6 +1107,7 @@ function calsys_default_settings() {
             'rounded_entries' => 0,
             'show_filter_heading' => 0,
         ),
+        'room_button' => array('text' => '', 'background' => '', 'size' => '', 'width' => ''),
         'room_requests' => array(
             'submitted_message' => __('We have received your room request. We will be in touch by email, please remember to check your junk folder.', 'community-calendar-study-rooms'),
             'already_booked_message' => __('That room is already booked for this time. Please choose another time or room.', 'community-calendar-study-rooms'),
@@ -1315,6 +1378,8 @@ function calsys_get_settings() {
         'rounded_entries' => isset($display['rounded_entries']) ? (int) (bool) $display['rounded_entries'] : $defaults['calendar_display']['rounded_entries'],
         'show_filter_heading' => isset($display['show_filter_heading']) ? (int) (bool) $display['show_filter_heading'] : $defaults['calendar_display']['show_filter_heading'],
     );
+
+    $settings['room_button'] = calsys_room_button_settings($saved['room_button'] ?? array()) ?: $defaults['room_button'];
 
     $room_requests = is_array($saved['room_requests'] ?? null) ? $saved['room_requests'] : array();
     $settings['room_requests'] = array(

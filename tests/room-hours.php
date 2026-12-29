@@ -11,7 +11,11 @@ function sanitize_email($value) { return $value; }
 function absint($value) { return abs((int) $value); }
 function is_email($value) { return filter_var($value, FILTER_VALIDATE_EMAIL); }
 function get_option($name) { return 'admin@example.org'; }
-function current_time($format) { return $format === 'Y-m-d' ? '2026-11-11' : '2026-11-11 12:00:00'; }
+function current_time($format) {
+    if ($format === 'Y-m-d') { return '2026-11-11'; }
+    if ($format === 'H:i') { return '12:00'; }
+    return '2026-11-11 12:00:00';
+}
 function calsys_get_settings() { global $booking_settings; return array('booking_rules' => $booking_settings); }
 function expect($condition, $message) {
     if (!$condition) { fwrite(STDERR, $message . "\n"); exit(1); }
@@ -82,7 +86,10 @@ class LinkedInitialsDatabase {
         }
         return $this->conflicts;
     }
-    public function get_row($sql) { return (object) array('id' => 1, 'active' => 1, 'name' => 'Room'); }
+    public function get_row($sql) {
+        return (object) array('id' => 1, 'active' => 1, 'name' => 'Room',
+            'hide_public_requests' => !empty($GLOBALS['hidden_room']) ? 1 : 0);
+    }
     public function insert($table, $data, $formats) {
         expect(count($data) === count($formats), 'Linked booking formats must match fields');
         $this->inserted[] = $data;
@@ -92,9 +99,20 @@ class LinkedInitialsDatabase {
 $wpdb = new LinkedInitialsDatabase();
 expect(is_array(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00', true)),
     'Staff bookings must not require contact details');
+expect(calsys_valid_booking_input(1, '', '', '2026-11-10', '10:00', '11:00', true) === 'invalid_date' &&
+    calsys_valid_booking_input(1, '', '', '2026-11-11', '10:00', '11:00', true) === 'past_time',
+    'New staff bookings must not start in the past');
+expect(is_array(calsys_valid_booking_input(1, '', '', '2026-11-10', '10:00', '11:00', true, true)) &&
+    is_array(calsys_valid_booking_input(1, '', '', '2026-11-11', '10:00', '11:00', true, true)),
+    'Past staff bookings must remain editable');
 expect(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00') === 'invalid_name' &&
     calsys_valid_booking_input(1, 'Patron', '', '2026-12-01', '10:00', '11:00') === 'invalid_email',
     'Public requests must continue requiring a contact name and email');
+$hidden_room = true;
+expect(calsys_valid_booking_input(1, 'Patron', 'patron@example.org', '2026-12-01', '10:00', '11:00') === 'invalid_room' &&
+    is_array(calsys_valid_booking_input(1, '', '', '2026-12-01', '10:00', '11:00', true)),
+    'Hidden rooms must reject public submissions while remaining bookable by staff');
+$hidden_room = false;
 $booking_settings = array(
     'max_advance_months' => 1,
     'max_advance_days' => 0,

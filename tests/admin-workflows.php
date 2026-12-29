@@ -271,6 +271,14 @@ expect($wpdb->updated['color'] === '', 'Clearing a room color must restore the d
 unset($_POST['color']);
 try { calsys_save_room(); } catch (TestRedirect $redirect) { expect($redirect->notice === 'saved', 'Older room forms must still save'); }
 expect(!array_key_exists('color', $wpdb->updated), 'Older forms must preserve existing room colors');
+expect(!array_key_exists('hide_public_requests', $wpdb->updated), 'Older forms must preserve room request visibility');
+$_POST['hide_public_requests_present'] = '1';
+$_POST['hide_public_requests'] = '1';
+try { calsys_save_room(); } catch (TestRedirect $redirect) { expect($redirect->notice === 'saved', 'Hidden room must save'); }
+expect($wpdb->updated['hide_public_requests'] === 1, 'Room settings must save the hidden option');
+unset($_POST['hide_public_requests']);
+try { calsys_save_room(); } catch (TestRedirect $redirect) { expect($redirect->notice === 'saved', 'Public room must save'); }
+expect($wpdb->updated['hide_public_requests'] === 0, 'Unchecking the option must allow public requests again');
 $_POST['color'] = 'not-a-color';
 $wpdb->updated = null;
 try { calsys_save_room(); } catch (TestRedirect $redirect) { expect($redirect->notice === 'invalid', 'Invalid room colors must be rejected'); }

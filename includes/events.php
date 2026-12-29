@@ -272,6 +272,9 @@ function calsys_save_event($frontend = false) {
         ($event_id && isset($_POST['recurring']))) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
+    if ((!$event_id || $add_to_staff || ($create_room && $room_id)) && $starts_at <= current_time('mysql')) {
+        calsys_action_redirect($frontend, 'calsys-events', 'past_time');
+    }
     if ($room_id) {
         $active_room = $wpdb->get_var($wpdb->prepare(
             "SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d AND active = 1",
@@ -399,7 +402,7 @@ function calsys_save_event($frontend = false) {
     $equipment_before = calsys_get_settings()['notifications']['notify_equipment'] ? array() : null;
     $equipment_ids = array();
     if ($event_id && $edit_scope !== 'one') {
-        $updated_ids = calsys_update_event_series($event_id, $edit_scope, $data, $room_id, $equipment, $equipment_before, $create_room);
+        $updated_ids = calsys_update_event_series($event_id, $edit_scope, $data, $room_id, $equipment, $equipment_before, $create_room, $add_to_staff);
         if (!is_array($updated_ids)) {
             $wpdb->query('ROLLBACK');
             calsys_action_redirect($frontend, 'calsys-events', is_string($updated_ids) ? $updated_ids : 'invalid');

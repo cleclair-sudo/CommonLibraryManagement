@@ -924,7 +924,9 @@ function calsys_admin_settings_page() {
                     <td><textarea id="calsys-room-already-booked-message" name="room_requests[already_booked_message]" rows="3" maxlength="500" class="large-text"><?php echo esc_textarea($settings['room_requests']['already_booked_message']); ?></textarea><p class="description"><?php esc_html_e('Popup message shown when a room is already booked for the requested time (confirmed bookings only). Requests overlapping with other pending requests are still allowed.', 'community-calendar-study-rooms'); ?></p></td></tr>
                 <tr><th scope="row"><label for="calsys-room-advance-booking-message"><?php esc_html_e('Advance booking limit message', 'community-calendar-study-rooms'); ?></label></th>
                     <td><textarea id="calsys-room-advance-booking-message" name="room_requests[advance_booking_message]" rows="4" maxlength="500" class="large-text"><?php echo esc_textarea($settings['room_requests']['advance_booking_message']); ?></textarea><p class="description"><?php esc_html_e('Informational popup shown when a user clicks Request and the advance booking limit is set. Explain the limitation and provide contact information for exceptions.', 'community-calendar-study-rooms'); ?></p></td></tr>
+                                    <?php calsys_room_button_fields($settings['room_button']); ?>
             </tbody></table>
+                                <p class="description"><?php esc_html_e('Button options apply to the Request a room button, including the [calendar_room_request] shortcode. Leave any of them blank to keep the default look.', 'community-calendar-study-rooms'); ?></p>
             <?php calsys_settings_save_button(); ?>
             </section>
 
@@ -1178,6 +1180,29 @@ function calsys_admin_settings_page() {
     <?php
 }
 
+function calsys_room_button_fields($btn) {
+    $colors = array(
+        'text' => __('Request button text color', 'community-calendar-study-rooms'),
+        'background' => __('Request button background', 'community-calendar-study-rooms'),
+    );
+    $sizes = array(
+        'size' => array(__('Request button font size (px)', 'community-calendar-study-rooms'), 10, 48),
+        'width' => array(__('Request button width (px)', 'community-calendar-study-rooms'), 80, 600),
+    );
+    foreach ($colors as $key => $label) : ?>
+        <tr>
+            <th scope="row"><label for="calsys-room-button-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+            <td><input id="calsys-room-button-<?php echo esc_attr($key); ?>" class="calsys-color-picker" name="room_button[<?php echo esc_attr($key); ?>]" type="text" value="<?php echo esc_attr($btn[$key]); ?>"></td>
+        </tr>
+    <?php endforeach;
+    foreach ($sizes as $key => list($label, $min, $max)) : ?>
+        <tr>
+            <th scope="row"><label for="calsys-room-button-<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></label></th>
+            <td><input id="calsys-room-button-<?php echo esc_attr($key); ?>" name="room_button[<?php echo esc_attr($key); ?>]" type="number" min="<?php echo esc_attr($min); ?>" max="<?php echo esc_attr($max); ?>" value="<?php echo esc_attr($btn[$key]); ?>"></td>
+        </tr>
+    <?php endforeach;
+}
+
 function calsys_room_request_messages($posted) {
     $messages = array();
     foreach (array('submitted_message', 'already_booked_message', 'advance_booking_message') as $key) {
@@ -1422,6 +1447,13 @@ function calsys_save_settings() {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
 
+    $room_button = calsys_room_button_settings(
+        isset($_POST['room_button']) ? wp_unslash($_POST['room_button']) : $old_settings['room_button']
+    );
+    if ($room_button === false) {
+        calsys_admin_redirect('calsys-settings', 'settings_invalid_room_button');
+    }
+
     $posted_display = isset($_POST['calendar_display']) && is_array($_POST['calendar_display'])
         ? wp_unslash($_POST['calendar_display'])
         : array();
@@ -1609,6 +1641,7 @@ function calsys_save_settings() {
             'rounded_entries' => isset($posted_display['rounded_entries']) ? 1 : 0,
             'show_filter_heading' => isset($posted_display['show_filter_heading']) ? 1 : 0,
         ),
+        'room_button' => $room_button,
         'room_requests' => $room_messages,
         'notifications' => array(
             'staff_email' => $staff_email,
@@ -1724,6 +1757,7 @@ function calsys_admin_notice() {
         'outside_hours' => __('The requested time is outside opening hours or on a closed day.', 'community-calendar-study-rooms'),
         'duration_limit' => __('That request exceeds the maximum room booking duration. Please choose a shorter time.', 'community-calendar-study-rooms'),
         'room_buffer_day' => __('Setup and cleanup time must stay within the selected day.', 'community-calendar-study-rooms'),
+        'past_time' => __('Please choose a time in the future.', 'community-calendar-study-rooms'),
         'attendee_cancelled' => __('The attendee was cancelled. Any available places were filled from the waitlist.', 'community-calendar-study-rooms'),
         'attendee_cancelled_email_failed' => __('The attendee was cancelled, but one or more cancellation or waitlist emails failed. Check the site error log.', 'community-calendar-study-rooms'),
         'saved_waitlist_error' => __('The event was saved, but its waitlist could not be updated. Check the site error log.', 'community-calendar-study-rooms'),
@@ -1760,6 +1794,7 @@ function calsys_admin_notice() {
         'settings_invalid_email_templates' => __('Settings were not saved. Check the sender address, logo placement, template lengths and placeholders. Approval and denial messages must include {message} or {comment}.', 'community-calendar-study-rooms'),
         'settings_invalid_room_recipients' => __('Settings were not saved. Enter no more than 10 valid room request notification addresses, separated by commas or new lines.', 'community-calendar-study-rooms'),
         'settings_invalid_equipment_recipients' => __('Settings were not saved. Enter up to 10 valid equipment notification addresses, including at least one when notifications are enabled.', 'community-calendar-study-rooms'),
+        'settings_invalid_room_button' => __('Settings were not saved. Request button colors must be hex colors, font size 10-48, and width 80-600.', 'community-calendar-study-rooms'),
         'settings_invalid_room_review' => __('Settings were not saved. Choose a valid email approval link duration and enter a positive number of days within the supported date range.', 'community-calendar-study-rooms'),
         'test_email_sent' => __('WordPress accepted the test email. Check the staff notification inbox and spam folder.', 'community-calendar-study-rooms'),
         'test_email_failed' => __('The test email could not be sent. Check the site error log and mail configuration.', 'community-calendar-study-rooms'),

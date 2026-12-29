@@ -705,6 +705,9 @@ function calsys_save_personal_entry() {
     } elseif ($ends_at <= $starts_at) {
         calsys_admin_redirect('calsys-personal', 'invalid', $back);
     }
+    if (!$entry_id && ($all_day ? substr($starts_at, 0, 10) < current_time('Y-m-d') : $starts_at <= current_time('mysql'))) {
+        calsys_admin_redirect('calsys-personal', 'past_time', $back);
+    }
 
     global $wpdb;
     $data = array(

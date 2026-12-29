@@ -9,9 +9,12 @@ class BookingDatabase {
     public $insert_id = 12;
     public $inserted = array();
     public $updated = null;
+    public $room_hidden = false;
     public function query($sql) { return 1; }
     public function prepare($sql, ...$args) { return $sql; }
-    public function get_var($sql) { return 1; }
+    public function get_var($sql) {
+        return $this->room_hidden && strpos($sql, 'hide_public_requests = 0') !== false ? null : 1;
+    }
     public function insert($table, $data) { $this->inserted[] = $data; return 1; }
     public function get_row($sql) { return (object) array('id' => 17, 'status' => 'pending'); }
     public function update($table, $data, $where) { $this->updated = $data; return 1; }
@@ -62,6 +65,14 @@ foreach (array(array(false, 'invalid_room_request'), array('disabled', 'equipmen
     }
 }
 $posted_equipment = array();
+$wpdb->room_hidden = true;
+try { calsys_save_booking(false); expect(false, 'Hidden room accepted after visibility changed'); } catch (BookingRedirect $result) {
+    expect($result->notice === 'room_lock_failed' && !$wpdb->inserted, 'The final room lock must reject a newly hidden room');
+}
+try { calsys_save_booking(true); expect(false, 'Expected staff conflict redirect'); } catch (BookingRedirect $result) {
+    expect($result->notice === 'room_conflict', 'Staff must still reach conflict checks for a hidden room');
+}
+$wpdb->room_hidden = false;
 try { calsys_save_booking(true); expect(false, 'Expected staff conflict redirect'); } catch (BookingRedirect $result) {
     expect($result->notice === 'room_conflict' && !$wpdb->inserted, 'Staff conflict must require acknowledgment');
 }

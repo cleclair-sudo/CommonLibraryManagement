@@ -17,6 +17,16 @@ function calsys_save_room() {
     }
     $data = array('name' => $name, 'capacity' => $capacity, 'active' => $active);
     $formats = array('%s', '%d', '%d');
+    if (isset($_POST['hide_public_requests_present'])) {
+        if ($_POST['hide_public_requests_present'] !== '1' ||
+            (isset($_POST['hide_public_requests']) && $_POST['hide_public_requests'] !== '1')) {
+            calsys_admin_redirect('calsys-settings', 'invalid');
+        }
+        $data['hide_public_requests'] = isset($_POST['hide_public_requests']) ? 1 : 0;
+        $formats[] = '%d';
+    } elseif (isset($_POST['hide_public_requests'])) {
+        calsys_admin_redirect('calsys-settings', 'invalid');
+    }
     if (isset($_POST['color'])) {
         $color = wp_unslash($_POST['color']);
         if (!is_string($color) || ($color !== '' && !sanitize_hex_color($color))) {
@@ -157,7 +167,8 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
         $_POST['booking_date'] ?? '',
         $_POST['starts_at'] ?? '',
         $_POST['ends_at'] ?? '',
-        $staff_booking
+        $staff_booking,
+        (bool) $booking_id
     );
     if (!is_array($booking)) {
         $error_code = $booking;
@@ -208,8 +219,9 @@ function calsys_save_booking($staff_booking = false, $frontend = false) {
     if ($wpdb->query('START TRANSACTION') === false) {
         calsys_action_redirect($frontend, 'calsys-rooms', 'transaction_failed');
     }
+    $room_visibility = $staff_booking ? '' : ' AND hide_public_requests = 0';
     $locked_room = $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d AND active = 1 FOR UPDATE",
+        "SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d AND active = 1" . $room_visibility . " FOR UPDATE",
         $booking['room_id']
     ));
     if (!$locked_room) {

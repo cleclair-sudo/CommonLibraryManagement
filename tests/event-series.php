@@ -4,6 +4,7 @@ define('ABSPATH', __DIR__ . '/');
 function wp_timezone() { return new DateTimeZone('America/New_York'); }
 function calsys_table($name) { return 'wp_calsys_' . $name; }
 function calsys_lock_linked_room_ids() { return true; }
+function current_time($format) { return '2026-11-12 12:00:00'; }
 function calsys_sync_equipment() { return 'saved'; }
 function calsys_sync_linked_room_reservations($type, $id, $room, $start, $end, $allow, $initials, $buffer = 0) {
     $GLOBALS['linked_initials'][] = $initials;
@@ -54,4 +55,7 @@ expect($ids === array(1, 2) && !$linked_initials && !$GLOBALS['linked_buffers'],
     'Ordinary event-series edits must not recreate or update independent room bookings');
 expect(!in_array('wp_calsys_bookings', $wpdb->deleted, true),
     'Event-series edits must not delete existing room bookings');
+$ids = calsys_update_event_series(1, 'all', array('starts_at' => '2026-11-01 10:00:00',
+    'ends_at' => '2026-11-01 11:00:00', 'staff_initials' => 'AB'), 2, array(), $equipment_before, true);
+expect($ids === 'past_time', 'Series edits must not create room copies in the past');
 echo "Event series tests passed.\n";

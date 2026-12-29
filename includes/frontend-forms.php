@@ -489,11 +489,16 @@ function calsys_room_availability_messages($staff = false) {
 /** Renders the room-request form, with staff booking and edit controls when authorized. */
 function calsys_front_room_form($standalone = false) {
     global $wpdb;
-    $rooms = $wpdb->get_results("SELECT id, name, capacity FROM " . calsys_table('rooms') . " WHERE active = 1 ORDER BY name ASC");
+    $staff_booking = current_user_can('manage_calendar_system');
+    $room_visibility = $staff_booking ? '' : ' AND hide_public_requests = 0';
+    $rooms = $wpdb->get_results("SELECT id, name, capacity FROM " . calsys_table('rooms') . " WHERE active = 1" . $room_visibility . " ORDER BY name ASC");
+    if (!is_array($rooms)) {
+        error_log('CommonCalendar: unable to load rooms for booking: ' . $wpdb->last_error);
+        return '<section class="calsys-action-card"><p>' . esc_html__('Rooms could not be loaded. Please try again later.', 'community-calendar-study-rooms') . '</p></section>';
+    }
     if (!$rooms) {
         return '<section class="calsys-action-card"><p>' . esc_html__('Room requests are not available right now.', 'community-calendar-study-rooms') . '</p></section>';
     }
-    $staff_booking = current_user_can('manage_calendar_system');
     $booking_rules = calsys_get_settings()['booking_rules'];
     $room_requests_settings = calsys_get_settings()['room_requests'];
     $approval_required = (bool) calsys_get_settings()['room_approval_required'];
@@ -511,7 +516,7 @@ function calsys_front_room_form($standalone = false) {
     ob_start();
     ?>
     <?php if ($standalone) : ?>
-        <button class="calsys-day-action" type="button" data-calsys-open-room><?php echo $staff_booking ? esc_html__('Add a booking', 'community-calendar-study-rooms') : esc_html__('Request a room', 'community-calendar-study-rooms'); ?></button>
+        <button class="calsys-day-action calsys-request-room" type="button" data-calsys-open-room><?php echo $staff_booking ? esc_html__('Add a booking', 'community-calendar-study-rooms') : esc_html__('Request a room', 'community-calendar-study-rooms'); ?></button>
     <?php endif; ?>
     <dialog class="calsys-modal calsys-room-dialog" aria-label="<?php esc_attr_e('Room booking form', 'community-calendar-study-rooms'); ?>">
     <section class="calsys-action-card calsys-room-request" id="calsys-room-request">
@@ -567,7 +572,7 @@ function calsys_front_room_form($standalone = false) {
                         </select>
                     </label>
                 </p>
-                <p><label><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?><input name="booking_date" type="date" min="<?php echo esc_attr(current_time('Y-m-d')); ?>" <?php if ($latest_booking_date !== '') : ?>max="<?php echo esc_attr($latest_booking_date); ?>"<?php endif; ?> required></label></p>
+                <p><label><?php esc_html_e('Date', 'community-calendar-study-rooms'); ?><input name="booking_date" type="date" <?php if (!$staff_booking) : ?>min="<?php echo esc_attr(current_time('Y-m-d')); ?>" <?php endif; ?><?php if ($latest_booking_date !== '') : ?>max="<?php echo esc_attr($latest_booking_date); ?>"<?php endif; ?> required></label></p>
                 <p><label><?php esc_html_e('Start time', 'community-calendar-study-rooms'); ?><select name="starts_at" data-calsys-room-time required><?php echo $time_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></select></label></p>
                 <p><label><?php esc_html_e('End time', 'community-calendar-study-rooms'); ?><select name="ends_at" data-calsys-room-time required><?php echo $time_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></select></label></p>
                 <?php if (!$staff_booking) : ?>

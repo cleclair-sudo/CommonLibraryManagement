@@ -74,7 +74,7 @@ function calsys_booking_exceeds_advance_limit($booking_date, $max_advance_months
 }
 
 /** Returns the booking details or an error code. */
-function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end, $staff_booking = false) {
+function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end, $staff_booking = false, $editing = false) {
     $room = absint($room_id);
     $name = sanitize_text_field(wp_unslash($name));
     $email = sanitize_email(wp_unslash($email));
@@ -83,11 +83,11 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
     $end = sanitize_text_field(wp_unslash($end));
     global $wpdb;
     $room_record = $room ? $wpdb->get_row($wpdb->prepare(
-        "SELECT id, active, name FROM " . calsys_table('rooms') . " WHERE id = %d",
+        "SELECT id, active, hide_public_requests, name FROM " . calsys_table('rooms') . " WHERE id = %d",
         $room
     )) : null;
 
-    if (!$room_record || !$room_record->active) {
+    if (!$room_record || !$room_record->active || (!$staff_booking && $room_record->hide_public_requests)) {
         return 'invalid_room';
     }
     if ((!$staff_booking && $name === '') || strlen($name) > 200) {
@@ -101,7 +101,7 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
     }
     $booking_date = DateTimeImmutable::createFromFormat('!Y-m-d', $date, wp_timezone());
     $date_errors = DateTimeImmutable::getLastErrors();
-    if (!$booking_date || ($date_errors && ($date_errors['warning_count'] || $date_errors['error_count'])) || $booking_date->format('Y-m-d') !== $date || $date < current_time('Y-m-d')) {
+    if (!$booking_date || ($date_errors && ($date_errors['warning_count'] || $date_errors['error_count'])) || $booking_date->format('Y-m-d') !== $date || (!$editing && $date < current_time('Y-m-d'))) {
         return 'invalid_date';
     }
     $start_time = DateTimeImmutable::createFromFormat('!H:i', $start, wp_timezone());
@@ -112,7 +112,7 @@ function calsys_valid_booking_input($room_id, $name, $email, $date, $start, $end
         !$end_time || ($end_errors && ($end_errors['warning_count'] || $end_errors['error_count'])) || $end_time->format('H:i') !== $end) {
         return 'invalid_time';
     }
-    if ($date === current_time('Y-m-d') && $start <= current_time('H:i')) {
+    if (!$editing && $date === current_time('Y-m-d') && $start <= current_time('H:i')) {
         return 'past_time';
     }
     if (!$staff_booking) {
@@ -295,7 +295,8 @@ function calsys_check_room_availability() {
             wp_send_json_error(array('message' => __('Choose a valid room and time range.', 'community-calendar-study-rooms')), 400);
         }
         global $wpdb;
-        $active = $wpdb->get_var($wpdb->prepare("SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d AND active = 1", (int) $room));
+        $room_visibility = current_user_can('manage_calendar_system') ? '' : ' AND hide_public_requests = 0';
+        $active = $wpdb->get_var($wpdb->prepare("SELECT id FROM " . calsys_table('rooms') . " WHERE id = %d AND active = 1" . $room_visibility, (int) $room));
         if ($wpdb->last_error) {
             error_log('CommonCalendar: unable to check room availability: ' . $wpdb->last_error);
             wp_send_json_error(array('message' => __('Room availability could not be checked. Please try again.', 'community-calendar-study-rooms')), 500);

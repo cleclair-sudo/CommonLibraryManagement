@@ -16,7 +16,7 @@ function calsys_shift_event_datetime($value, $seconds) {
 }
 
 /** Updates a series within the caller's transaction, rolling back on any conflict. */
-function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipment, &$equipment_before = null, $create_room = false) {
+function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipment, &$equipment_before = null, $create_room = false, $add_to_staff = false) {
     global $wpdb;
     $events_table = calsys_table('events');
     $anchor = $wpdb->get_row($wpdb->prepare("SELECT * FROM $events_table WHERE id = %d FOR UPDATE", $event_id));
@@ -52,6 +52,9 @@ function calsys_update_event_series($event_id, $scope, $data, $room_id, $equipme
         $end = calsys_shift_event_datetime($event->ends_at, $end_shift);
         if (!$start || !$end || $end <= $start || !calsys_lock_linked_room_ids('event', (int) $event->id, $room_id)) {
             return false;
+        }
+        if (($add_to_staff || ($create_room && $room_id)) && $start <= current_time('mysql')) {
+            return 'past_time';
         }
         $schedules[(int) $event->id] = array($start, $end);
     }

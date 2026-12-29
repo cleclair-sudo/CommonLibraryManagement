@@ -11,7 +11,7 @@ register_shutdown_function(function () use ($fixture) {
 });
 define('ABSPATH', $fixture . DIRECTORY_SEPARATOR);
 define('CALSYS_PLUGIN_FILE', __FILE__);
-define('CALSYS_DB_VERSION', '39');
+define('CALSYS_DB_VERSION', '40');
 define('DAY_IN_SECONDS', 86400);
 define('ARRAY_A', 'ARRAY_A');
 $notification_mode = $argv[1] ?? '';
@@ -50,6 +50,14 @@ class InitialsDatabase {
         return (object) array('id' => 17, 'status' => 'pending');
     }
     public function get_results($sql) {
+        if (!empty($GLOBALS['public_room_visibility_fixture']) && strpos($sql, 'SELECT id, name, capacity FROM wp_calsys_rooms') !== false) {
+            $rooms = empty($GLOBALS['only_hidden_rooms'])
+                ? array((object) array('id' => 1, 'name' => 'Public room', 'capacity' => 5)) : array();
+            if (strpos($sql, 'hide_public_requests = 0') === false) {
+                $rooms[] = (object) array('id' => 2, 'name' => 'Staff room', 'capacity' => 5);
+            }
+            return $rooms;
+        }
         if ($this->series_entries !== null && strpos($sql, 'wp_calsys_staff_calendar') !== false) {
             $this->series_query = $sql;
             return $this->series_entries;
@@ -230,7 +238,7 @@ if ($notification_mode === 'calendar-index') {
     expect(!isset($updated_options['calsys_db_version']), 'An absent calendar index must prevent upgrade completion');
     $wpdb->missing_calendar_index = false;
     calsys_activate();
-    expect(($updated_options['calsys_db_version'] ?? '') === '39', 'A successful calendar index upgrade must record its version');
+    expect(($updated_options['calsys_db_version'] ?? '') === '40', 'A successful calendar index upgrade must record its version');
     expect((bool) array_filter($schemas, function ($sql) {
         return strpos($sql, 'KEY calendar_date (booking_date, starts_at, status)') !== false;
     }), 'The booking schema must declare the date-oriented calendar index');
@@ -246,6 +254,12 @@ if ($notification_mode === 'time_intervals') {
         'The staff form must use the configured staff interval');
     exit(0);
 }
+$previous_db_version = 39;
+$wpdb->missing_column = 'rooms';
+calsys_activate();
+expect(!isset($updated_options['calsys_db_version']), 'A missing public request visibility column must prevent upgrade completion');
+$wpdb->missing_column = '';
+$previous_db_version = 13;
 foreach (array('bookings', 'staff_calendar') as $missing) {
     $wpdb->missing_column = $missing;
     calsys_activate();
@@ -258,7 +272,11 @@ calsys_activate();
 expect(!isset($updated_options['calsys_db_version']), 'A missing notes column must prevent upgrade completion');
 $wpdb->missing_notes = false;
 calsys_activate();
-expect($updated_options['calsys_db_version'] === '39', 'A successful upgrade must record the current database version');
+expect($updated_options['calsys_db_version'] === '40', 'A successful upgrade must record the current database version');
+expect((bool) array_filter($schemas, function ($sql) {
+    return strpos($sql, 'CREATE TABLE wp_calsys_rooms ') !== false &&
+        strpos($sql, 'hide_public_requests tinyint(1) NOT NULL DEFAULT 0') !== false;
+}), 'Existing rooms must remain visible to public requests by default');
 foreach (array('bookings', 'staff_calendar') as $table) {
     $matches = array_filter($schemas, function ($sql) use ($table) {
         return strpos($sql, 'CREATE TABLE wp_calsys_' . $table . ' ') !== false &&
@@ -369,6 +387,8 @@ expect(substr_count($room_form, 'name="staff_initials"') === 1 &&
 expect(strpos($room_form, 'name="title"') !== false && strpos($room_form, 'name="title"') < strpos($room_form, 'name="staff_initials"') &&
     strpos($room_form, 'name="requester_name"') === false && strpos($room_form, 'name="requester_email"') === false,
     'The staff room form must ask for a title first and omit contact fields');
+expect(strpos($room_form, 'name="booking_date" type="date" min=') === false,
+    'Staff must be able to submit edits to past room bookings');
 expect(strpos($staff_form, 'name="staff_initials" type="text" maxlength="10" required') !== false, 'The staff entry form must require initials');
 expect(strpos($staff_form, 'name="notes" rows="3" maxlength="4000"') !== false, 'The staff entry form must offer optional notes');
 expect(strpos($staff_form, 'name="starts_at_date"') !== false && strpos($staff_form, 'name="starts_at_time"') !== false &&
@@ -474,7 +494,38 @@ try { calsys_save_staff_entry(true); expect(false, 'Conflicting staff series edi
 $staff_room_conflict = false;
 $wpdb->series_anchor = null;
 $wpdb->series_entries = null;
+$_POST = $staff_post;
+$_POST['starts_at'] = '2026-11-10T10:00';
+$_POST['ends_at'] = '2026-11-10T11:00';
+$before = count($wpdb->writes);
+try { calsys_save_staff_entry(); expect(false, 'A new past staff entry was accepted'); } catch (InitialsRedirect $result) {
+    expect($result->notice === 'past_time' && count($wpdb->writes) === $before, 'Past staff entries must not be created');
+}
+$_POST['entry_id'] = '17';
+try { calsys_save_staff_entry(); } catch (InitialsRedirect $result) {
+    expect($result->notice === 'staff_event_saved' && count($wpdb->writes) === $before + 1, 'Past staff entries must remain editable');
+}
+$_POST = $staff_post;
+$_POST['starts_at'] = '2026-11-11T00:00';
+$_POST['ends_at'] = '2026-11-11T23:00';
+$_POST['all_day'] = '1';
+try { calsys_save_staff_entry(); } catch (InitialsRedirect $result) {
+    expect($result->notice === 'staff_event_saved', 'An all-day staff entry for today must be allowed');
+}
+$public_room_visibility_fixture = true;
+$staff = true;
+$visible_rooms = calsys_front_room_form();
+expect(strpos($visible_rooms, 'Public room') !== false && strpos($visible_rooms, 'Staff room') !== false,
+    'Staff must see both public and hidden rooms in booking forms');
 $staff = false;
+$visible_rooms = calsys_front_room_form();
+expect(strpos($visible_rooms, 'Public room') !== false && strpos($visible_rooms, 'Staff room') === false,
+    'Public request forms must omit rooms hidden from public requests');
+$only_hidden_rooms = true;
+expect(strpos(calsys_front_room_form(), 'Room requests are not available right now.') !== false,
+    'Public request forms must explain when every room is hidden');
+$only_hidden_rooms = false;
+$public_room_visibility_fixture = false;
 expect(strpos(calsys_front_room_form(), 'name="staff_initials"') === false, 'The public room request form must not ask for staff initials');
 $standalone_room_form = calsys_front_room_form(true);
 expect(strpos($standalone_room_form, 'data-calsys-open-room>Request a room</button>') !== false &&

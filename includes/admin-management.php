@@ -688,6 +688,9 @@ function calsys_admin_rooms_settings_panel() {
                             <option value="text" <?php selected($editing ? $editing->color_mode : 'background', 'text'); ?>><?php esc_html_e('Text', 'community-calendar-study-rooms'); ?></option>
                         </select></p>
                     <p><label><input name="active" type="checkbox" value="1" <?php checked($editing ? (int) $editing->active : 1, 1); ?>> <?php esc_html_e('Available for new requests', 'community-calendar-study-rooms'); ?></label></p>
+                    <input type="hidden" name="hide_public_requests_present" value="1">
+                    <p><label><input name="hide_public_requests" type="checkbox" value="1" <?php checked($editing ? (int) $editing->hide_public_requests : 0, 1); ?>> <?php esc_html_e('Hide from public room requests', 'community-calendar-study-rooms'); ?></label>
+                        <span class="description"><?php esc_html_e('Staff can still book this room when it is available.', 'community-calendar-study-rooms'); ?></span></p>
                     <?php submit_button($editing ? __('Update room', 'community-calendar-study-rooms') : __('Add room', 'community-calendar-study-rooms')); ?>
                     <?php if ($editing) : ?><a class="button" href="<?php echo esc_url(admin_url('admin.php?page=calsys-settings#calsys-settings-rooms')); ?>"><?php esc_html_e('Cancel', 'community-calendar-study-rooms'); ?></a><?php endif; ?>
                 </form>
@@ -708,7 +711,8 @@ function calsys_admin_rooms_settings_panel() {
                         <tr>
                             <td><?php echo esc_html($room->name); ?></td>
                             <td><?php echo esc_html($room->capacity); ?></td>
-                            <td><?php echo $room->active ? esc_html__('Available', 'community-calendar-study-rooms') : esc_html__('Unavailable', 'community-calendar-study-rooms'); ?></td>
+                            <td><?php echo $room->active ? esc_html__('Available', 'community-calendar-study-rooms') : esc_html__('Unavailable', 'community-calendar-study-rooms'); ?>
+                                <?php if ($room->hide_public_requests) : ?><br><?php esc_html_e('Hidden from public requests', 'community-calendar-study-rooms'); ?><?php endif; ?></td>
                             <td>
                                 <a href="<?php echo esc_url(add_query_arg(array('page' => 'calsys-settings', 'edit_room' => $room->id), admin_url('admin.php')) . '#calsys-settings-rooms'); ?>"><?php esc_html_e('Edit', 'community-calendar-study-rooms'); ?></a>
                                 <form class="calsys-inline-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_js(__('Delete this room? Rooms with existing bookings cannot be deleted.', 'community-calendar-study-rooms')); ?>');">
@@ -1191,6 +1195,9 @@ function calsys_save_staff_entry($frontend = false) {
         $ends_at = $end_date . ' 23:59:59';
     } elseif ($ends_at <= $starts_at) {
         calsys_action_redirect($frontend, 'calsys-staff-calendar', 'invalid');
+    }
+    if (!$entry_id && ($all_day ? substr($starts_at, 0, 10) < current_time('Y-m-d') : $starts_at <= current_time('mysql'))) {
+        calsys_action_redirect($frontend, 'calsys-staff-calendar', 'past_time');
     }
 
     $occurrences = calsys_staff_entry_occurrences($starts_at, $ends_at, $entry_id);

@@ -285,7 +285,7 @@ function calsys_calendar_toolbar($month, $calendar_type, $view, $access_action, 
             <a href="<?php echo esc_url(add_query_arg(array('page' => 'calsys-staff-calendar', 'calsys_month' => $month->format('Y-m')), admin_url('admin.php'))); ?>"><?php esc_html_e('Staff calendar', 'community-calendar-study-rooms'); ?></a>
         <?php endif; ?>
         <?php if (!current_user_can('manage_calendar_system') && $has_active_rooms && in_array($access_action, array('rooms', 'combined'), true)) : ?>
-            <button type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
+            <button class="calsys-request-room" type="button" data-calsys-open-room><?php esc_html_e('Request a room', 'community-calendar-study-rooms'); ?></button>
         <?php endif; ?>
         <?php echo calsys_staff_access_link($access_action === 'rooms' ? 'room' : $access_action, true); ?>
     </nav>
@@ -531,7 +531,7 @@ function calsys_calendar_date($date, $calendar_type, $room_action = false) {
     $date_key = $date->format('Y-m-d');
     $action = '';
     $label = '';
-    if (current_user_can('manage_calendar_system')) {
+    if ($date_key >= current_time('Y-m-d') && current_user_can('manage_calendar_system')) {
         if ($calendar_type === 'events') {
             $action = 'event';
             $label = __('Create an event on %s', 'community-calendar-study-rooms');
@@ -558,14 +558,15 @@ function calsys_calendar_date($date, $calendar_type, $room_action = false) {
     return ob_get_clean();
 }
 
-/** Renders an accessible six-week calendar grid with entries and staff controls. */
+/** Renders an accessible calendar grid with entries and staff controls. */
 function calsys_render_calendar($title, $events, $month, $calendar_type, $view = 'month', $selected_date = null, $enable_views = false, $access_action = null) {
     global $wpdb;
     $timezone = wp_timezone();
     $settings = calsys_get_settings();
-    $has_active_rooms = !in_array($calendar_type, array('rooms', 'combined'), true) ||
-        (bool) $wpdb->get_var("SELECT id FROM " . calsys_table('rooms') . " WHERE active = 1 LIMIT 1");
     $staff_access = current_user_can('manage_calendar_system');
+    $room_visibility = $staff_access ? '' : ' AND hide_public_requests = 0';
+    $has_active_rooms = !in_array($calendar_type, array('rooms', 'combined'), true) ||
+        (bool) $wpdb->get_var("SELECT id FROM " . calsys_table('rooms') . " WHERE active = 1" . $room_visibility . " LIMIT 1");
     $filter_rooms = array();
     $selected_rooms = array();
     if ($staff_access && in_array($calendar_type, array('rooms', 'combined'), true)) {
@@ -602,7 +603,9 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
     $grid_end = $range_end->modify('-1 second');
     $hide_sundays = !empty($settings['calendar_display']['hide_sundays']) && $view !== 'day';
     $columns = $view === 'day' ? 1 : ($hide_sundays ? 6 : 7);
-    $rows = $view === 'month' ? 6 : 1;
+    $rows = $view === 'month' ? (int) ceil(((int) $grid_start->diff($month)->days + (int) $month->format('t')) / 7) : 1;
+    $display_start = $view === 'month' ? $month->setTime(0, 0, 0) : $grid_start;
+    $display_end = $view === 'month' ? $month->modify('first day of next month')->setTime(0, 0, 0)->modify('-1 second') : $grid_end;
     $events_by_date = array();
     $staff_spans = array();
     $equipment_by_entry = array();
@@ -630,11 +633,14 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
         }
         $is_staff_span = $calendar_type === 'staff' && $staff_access && $columns > 1 &&
             $type === 'staff' && empty($event->is_personal) && $last_day > $first_day;
-        if ($first_day < $grid_start) {
-            $first_day = $grid_start;
+        if ($first_day < $display_start) {
+            $first_day = $display_start;
         }
-        if ($last_day > $grid_end) {
-            $last_day = $grid_end;
+        if ($last_day > $display_end) {
+            $last_day = $display_end;
+        }
+        if ($first_day > $last_day) {
+            continue;
         }
 
         if ($is_staff_span) {
@@ -879,6 +885,10 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                             $date = $week_start_date->modify('+' . $column . ' days');
                             if ($hide_sundays && $date->format('w') === '0') { continue; }
                             $date_key = $date->format('Y-m-d');
+                            if ($view === 'month' && $date->format('Y-m') !== $month->format('Y-m')) {
+                                echo '<td class="calsys-calendar-date-cell is-outside-month"></td>';
+                                continue;
+                            }
                             ?>
                             <td class="calsys-calendar-date-cell<?php echo $date->format('Y-m') !== $month->format('Y-m') ? ' is-outside-month' : ''; ?><?php echo $date_key === current_time('Y-m-d') ? ' is-today' : ''; ?>">
                                 <?php echo calsys_calendar_date($date, $calendar_type); ?>
@@ -914,6 +924,10 @@ function calsys_render_calendar($title, $events, $month, $calendar_type, $view =
                         $date = $grid_start->modify('+' . (($week * 7) + $column) . ' days');
                         if ($hide_sundays && $date->format('w') === '0') { continue; }
                         $date_key = $date->format('Y-m-d');
+                        if ($view === 'month' && $date->format('Y-m') !== $month->format('Y-m')) {
+                            echo '<td role="cell" class="calsys-calendar-day is-outside-month"></td>';
+                            continue;
+                        }
                         $classes = array('calsys-calendar-day');
                         if ($date->format('Y-m') !== $month->format('Y-m')) {
                             $classes[] = 'is-outside-month';

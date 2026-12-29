@@ -171,4 +171,16 @@ expect(calsys_copy_event_to_staff(1) && $wpdb->staff[2]['entry_type'] === 'meeti
 $GLOBALS['event_staff_type'] = 'missing';
 expect(!calsys_copy_event_to_staff(1) && count($wpdb->staff) === 3,
     'Staff copies must fail rather than use an unavailable selected type');
+$_POST = $post;
+$_POST['starts_at'] = '2026-11-12T11:00';
+$_POST['ends_at'] = '2026-11-12T13:00';
+$_POST['create_room_booking_present'] = '1';
+$before = count($wpdb->writes);
+try { calsys_save_event(); expect(false, 'A new event in the past was accepted'); } catch (EventTestRedirect $redirect) {
+    expect($redirect->notice === 'past_time' && count($wpdb->writes) === $before, 'Past events must not be created');
+}
+$_POST['event_id'] = '1';
+try { calsys_save_event(); } catch (EventTestRedirect $redirect) {
+    expect($redirect->notice === 'saved' && count($wpdb->writes) === $before + 1, 'Past events must remain editable');
+}
 echo "Event initials passed.\n";

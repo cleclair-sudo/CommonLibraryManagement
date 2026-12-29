@@ -577,6 +577,16 @@
         openDialog(dialog);
     }
 
+    function makeCloseX(dialog, label) {
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'calsys-dialog-close';
+        x.setAttribute('aria-label', label);
+        x.textContent = '\u00d7';
+        x.addEventListener('click', function () { closeDialog(dialog); });
+        return x;
+    }
+
     // Enhances the first result notice while keeping an inline fallback without JavaScript.
     function showResultNotice() {
         var notices = document.querySelectorAll('[data-calsys-result-notice]');
@@ -593,12 +603,7 @@
         titleRow.className = 'calsys-dialog-title-row';
         var heading = document.createElement('h2');
         heading.textContent = notice.dataset.calsysNoticeTitle;
-        var closeX = document.createElement('button');
-        closeX.type = 'button';
-        closeX.className = 'calsys-dialog-close';
-        closeX.setAttribute('aria-label', notice.dataset.calsysNoticeClose);
-        closeX.textContent = '\u00d7';
-        closeX.addEventListener('click', function () { closeDialog(dialog); });
+        var closeX = makeCloseX(dialog, notice.dataset.calsysNoticeClose);
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'calsys-result-close';
@@ -660,7 +665,11 @@
                 closeDialog(dialog);
             }
         });
-        card.appendChild(heading);
+        var titleRow = document.createElement('div');
+        titleRow.className = 'calsys-dialog-title-row';
+        titleRow.appendChild(heading);
+        titleRow.appendChild(makeCloseX(dialog, 'Close'));
+        card.appendChild(titleRow);
         card.appendChild(content);
         buttonContainer.appendChild(button);
         card.appendChild(buttonContainer);

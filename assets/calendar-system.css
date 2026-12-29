@@ -1331,6 +1331,23 @@
     outline-offset: 2px;
 }
 
+/* themes love to restyle buttons and the X disappears */
+.calsys-modal.calsys-result-dialog button.calsys-dialog-close,
+.calsys-modal.calsys-message-dialog button.calsys-dialog-close {
+    background: #fff;
+    border: 1px solid #bcc6d0;
+    border-radius: 50%;
+    color: #1f2933;
+    font-size: 1.5rem;
+    height: 2.25rem;
+    line-height: 1;
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    width: 2.25rem;
+}
+
 .calsys-action-card-heading {
     background: var(--calsys-form-background, linear-gradient(135deg, #f3f7fa, #fff));
     border-bottom: 1px solid var(--calsys-border, #d7dce2);
@@ -1740,8 +1757,12 @@
     padding: 1.5rem;
 }
 
+.calsys-message-dialog .calsys-dialog-title-row {
+    margin-bottom: 1rem;
+}
+
 .calsys-message-dialog h2 {
-    margin: 0 0 1rem;
+    margin: 0;
     color: var(--calsys-text, #333);
 }
 

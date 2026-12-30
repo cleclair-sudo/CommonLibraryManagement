@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CLM
  * Description: Publish events, accept registrations, and manage study room requests.
- * Version: 1.0.26
+ * Version: 1.0.27
  * Author: Southern Maine Technology Initiative
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CALSYS_VERSION', '1.0.26');
+define('CALSYS_VERSION', '1.0.27');
 define('CALSYS_DB_VERSION', '40');
 define('CALSYS_PLUGIN_FILE', __FILE__);
 
@@ -22,6 +22,7 @@ require_once __DIR__ . '/includes/core.php';
 require_once __DIR__ . '/includes/updates.php';
 require_once __DIR__ . '/includes/frontend-forms.php';
 require_once __DIR__ . '/includes/admin-settings.php';
+require_once __DIR__ . '/includes/site-export.php';
 require_once __DIR__ . '/includes/calendar-import.php';
 require_once __DIR__ . '/includes/admin-management.php';
 require_once __DIR__ . '/includes/social-media.php';

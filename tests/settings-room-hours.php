@@ -11,6 +11,8 @@ class TestSettingsRedirect extends Exception {
 function add_action() {}
 function register_activation_hook() {}
 function register_deactivation_hook() {}
+function is_multisite() { return false; }
+function current_user_can($capability) { return false; }
 function __($text) { return $text; }
 function _n($single, $plural, $count) { return $count === 1 ? $single : $plural; }
 function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); }
@@ -61,6 +63,7 @@ function save_settings() {
 require __DIR__ . '/../includes/room-hours.php';
 require __DIR__ . '/../includes/core.php';
 require __DIR__ . '/../includes/admin-settings.php';
+require __DIR__ . '/../includes/site-export.php';
 
 if (($argv[1] ?? '') === 'calendar-display') {
     $options = array('calsys_settings' => array(

@@ -647,6 +647,9 @@ function calsys_admin_settings_page() {
                 <a href="#calsys-settings-careers"><?php esc_html_e('Careers', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-calendar-reset"><?php esc_html_e('Reset calendars', 'community-calendar-study-rooms'); ?></a>
                 <a href="#calsys-settings-calendar-import"><?php esc_html_e('Import calendars', 'community-calendar-study-rooms'); ?></a>
+                <?php if (calsys_site_export_allowed()) : ?>
+                    <a href="#calsys-settings-site-export"><?php esc_html_e('Export site', 'community-calendar-study-rooms'); ?></a>
+                <?php endif; ?>
             <?php endif; ?>
             <a href="#calsys-settings-event-emails"><?php esc_html_e('Event emails', 'community-calendar-study-rooms'); ?></a>
             <a href="#calsys-settings-calendars"><?php esc_html_e('Calendars', 'community-calendar-study-rooms'); ?></a>
@@ -669,6 +672,7 @@ function calsys_admin_settings_page() {
         <?php calsys_careers_settings_panel(); ?>
         <?php calsys_calendar_reset_settings_panel(); ?>
         <?php calsys_calendar_import_settings_panel(); ?>
+        <?php calsys_site_export_settings_panel(); ?>
         <form id="calsys-settings-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <?php wp_nonce_field('calsys_save_settings'); ?>
             <input type="hidden" name="action" value="calsys_save_settings">

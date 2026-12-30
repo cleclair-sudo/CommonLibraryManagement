@@ -33,9 +33,10 @@ function calsys_serve_event_ical() {
         return;
     }
     global $wpdb;
+    $category_sql = calsys_event_category_sql('category', false);
     $events = $wpdb->get_results(
         "SELECT id, title, description, starts_at, ends_at, created_at FROM " . calsys_table('events') .
-        " WHERE status = 'published' ORDER BY starts_at ASC, id ASC"
+        " WHERE status = 'published' $category_sql ORDER BY starts_at ASC, id ASC"
     );
     if ($wpdb->last_error || !is_array($events)) {
         error_log('CommonCalendar: unable to load calendar subscription: ' . $wpdb->last_error);

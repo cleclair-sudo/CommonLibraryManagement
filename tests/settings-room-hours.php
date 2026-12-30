@@ -32,6 +32,7 @@ function calsys_admin_rooms_settings_panel() {}
 function calsys_admin_equipment_settings() {}
 function absint($value) { return abs((int) $value); }
 function sanitize_key($value) { return $value; }
+function sanitize_title($value) { return strtolower(str_replace(' ', '-', $value)); }
 function sanitize_text_field($value) { return trim($value); }
 function sanitize_textarea_field($value) { return trim($value); }
 function sanitize_hex_color($value) { return preg_match('/^#[a-f0-9]{6}$/i', $value) ? $value : null; }
@@ -245,13 +246,30 @@ $_POST['event_staff_type'] = 'meeting';
 $wpdb = new class {
     public $prefix = 'wp_';
     public function prepare($sql, ...$args) { return $sql; }
-    public function get_var($sql) { return 0; }
+    public function get_var($sql) { return strpos($sql, 'events') !== false ? 1 : 0; }
 };
 $posted_types = $_POST['staff_types'];
 $_POST['staff_types'] = array_values(array_filter($posted_types, function ($type) { return $type['key'] !== 'meeting'; }));
 expect(save_settings() === 'settings_invalid_event_staff_type' && $options['calsys_settings'] === $saved,
     'Removing the selected event copy staff type must require a replacement');
 $_POST['staff_types'] = $posted_types;
+$posted_categories = $_POST['event_categories'];
+$_POST['event_categories'] = array_values(array_filter($posted_categories, function ($category) { return $category['key'] !== 'teen'; }));
+expect(save_settings() === 'settings_saved', 'A category used by events must be removable');
+expect(!isset($options['calsys_settings']['event_categories']['teen']) &&
+    $options['calsys_settings']['removed_event_categories']['teen'] === $defaults['event_categories']['teen']['label'],
+    'Removing a category must retain its identifier for restoring events');
+$_POST['event_categories'] = $posted_categories;
+expect(save_settings() === 'settings_saved', 'Restoring the category must save');
+$_POST['event_categories'] = array_values(array_filter($posted_categories, function ($category) { return $category['key'] !== 'adult'; }));
+expect(save_settings() === 'settings_saved_program_category_changed' &&
+    $options['calsys_settings']['calendar_display']['public_program_category'] !== 'adult',
+    'Removing the non-library program category must select a remaining category and report the change');
+$_POST['event_categories'] = array();
+expect(save_settings() === 'settings_no_event_categories',
+    'Removing every event category must give an explicit error');
+$_POST['event_categories'] = $posted_categories;
+expect(save_settings() === 'settings_saved', 'Restoring the categories must save');
 unset($_POST['notifications']['email_event_registrant']);
 expect(save_settings() === 'settings_saved', 'Disabling the confirmation must save');
 $saved = $options['calsys_settings'];

@@ -458,6 +458,9 @@ function calsys_admin_events_page() {
                 </select></p>
             <p><label for="calsys-event-category"><?php esc_html_e('Category', 'community-calendar-study-rooms'); ?></label><br>
                 <select id="calsys-event-category" name="category">
+                    <?php if ($editing && !isset($categories[$editing->category])) : ?>
+                        <option value="<?php echo esc_attr($editing->category); ?>" selected><?php echo esc_html(sprintf(__('Removed category: %s', 'community-calendar-study-rooms'), $editing->category)); ?></option>
+                    <?php endif; ?>
                     <?php foreach ($categories as $key => $category_data) :
                         $label = is_array($category_data) ? ($category_data['label'] ?? '') : $category_data;
                         ?>

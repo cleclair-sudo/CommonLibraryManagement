@@ -711,7 +711,7 @@ function calsys_admin_settings_page() {
             </table>
 
             <h2><?php esc_html_e('Calendar and form colors', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Leave a color blank to use the usual default. Calendar-specific link colors override the shared calendar link color; leave them blank to use the shared color. Entry text and title links use automatic contrast against their entry color. Choose other text and background colors with enough contrast to read.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Leave a color blank to use the usual default. Calendar-specific link colors override the shared calendar link color; leave them blank to use the shared color. Entry colors may be lightened or darkened for readable text. Choose other text and background colors with enough contrast to read.', 'community-calendar-study-rooms'); ?></p>
             <table class="form-table" role="presentation">
                 <tbody>
                 <?php
@@ -775,7 +775,7 @@ function calsys_admin_settings_page() {
 
             <section class="calsys-settings-card">
             <h2><?php esc_html_e('Event categories', 'community-calendar-study-rooms'); ?></h2>
-            <p><?php esc_html_e('Choose categories and whether their colors apply to the background or text. The other color is chosen for contrast. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available. Hide a category from the public filter without hiding its events when no category filter is selected. Categories used by saved events cannot be removed.', 'community-calendar-study-rooms'); ?></p>
+            <p><?php esc_html_e('Choose categories and whether their colors apply to the background or text. The other color is chosen for contrast. Public calendars and the dashboard event calendar use category colors; other staff views use room colors for events when available. Hide a category from the public filter without hiding its events when no category filter is selected. Removing a category hides its events from calendars but keeps them in Manage events. Add the category again with the same name to restore them. Keep at least one category.', 'community-calendar-study-rooms'); ?></p>
             <table class="widefat striped calsys-categories-table">
                 <thead><tr><th><?php esc_html_e('Category name', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Color', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Apply color to', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Hide from public filter', 'community-calendar-study-rooms'); ?></th><th><?php esc_html_e('Identifier', 'community-calendar-study-rooms'); ?></th><th></th></tr></thead>
                 <tbody id="calsys-event-categories">
@@ -1263,7 +1263,7 @@ function calsys_settings_staff_types($posted_types, $old_types = array()) {
     return $types ?: false;
 }
 
-function calsys_settings_categories($posted_categories) {
+function calsys_settings_categories($posted_categories, $removed_categories = array()) {
     if (count($posted_categories) > 40) {
         return false;
     }
@@ -1283,13 +1283,20 @@ function calsys_settings_categories($posted_categories) {
         $key = sanitize_key($row['key']);
         if ($key === '') {
             $key = substr(sanitize_key(str_replace('-', '_', sanitize_title($label))), 0, 40);
+            foreach ($removed_categories as $removed_key => $removed_label) {
+                if (sanitize_title($removed_label) === sanitize_title($label) && !isset($categories[$removed_key])) {
+                    $key = $removed_key;
+                    break;
+                }
+            }
         }
         if ($label === '' || strlen($label) > 60 || !$color || $key === '' || !in_array($mode, array('background', 'text'), true) || !in_array($hide_public_filter, array('0', '1'), true)) {
             return false;
         }
         $base_key = $key;
         $suffix = 2;
-        while (isset($categories[$key])) {
+        while (isset($categories[$key]) ||
+            (isset($removed_categories[$key]) && sanitize_title($removed_categories[$key]) !== sanitize_title($label))) {
             $suffix_text = '_' . $suffix;
             $key = substr($base_key, 0, 40 - strlen($suffix_text)) . $suffix_text;
             $suffix++;
@@ -1331,12 +1338,28 @@ function calsys_save_settings() {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
 
+    $old_settings = calsys_get_settings();
     $posted_categories = isset($_POST['event_categories']) && is_array($_POST['event_categories'])
         ? wp_unslash($_POST['event_categories'])
         : array();
-    $categories = calsys_settings_categories($posted_categories);
+    $removed_categories = $old_settings['removed_event_categories'];
+    $posted_keys = array();
+    foreach ($posted_categories as $row) {
+        if (is_array($row) && isset($row['key']) && is_string($row['key'])) {
+            $posted_keys[] = sanitize_key($row['key']);
+        }
+    }
+    foreach ($old_settings['event_categories'] as $key => $category) {
+        if (!in_array($key, $posted_keys, true)) {
+            $removed_categories[$key] = is_array($category) ? $category['label'] : $category;
+        }
+    }
+    $categories = calsys_settings_categories($posted_categories, $removed_categories);
     if ($categories === false) {
-        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+        calsys_admin_redirect('calsys-settings', $posted_categories ? 'settings_invalid' : 'settings_no_event_categories');
+    }
+    foreach ($categories as $key => $category) {
+        unset($removed_categories[$key]);
     }
 
     $posted_rules = isset($_POST['booking_rules']) && is_array($_POST['booking_rules'])
@@ -1351,7 +1374,6 @@ function calsys_save_settings() {
     $min_notice_hours = absint($posted_rules['min_notice_hours'] ?? 0);
     $time_increment = absint($posted_rules['time_increment'] ?? 0);
     $max_advance_months = absint($posted_rules['max_advance_months'] ?? 0);
-    $old_settings = calsys_get_settings();
     $raw_max_duration = $posted_rules['max_duration_minutes'] ?? $old_settings['booking_rules']['max_duration_minutes'];
     if (!is_scalar($raw_max_duration) || !preg_match('/^\d+$/', (string) $raw_max_duration) || (int) $raw_max_duration > 1440) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
@@ -1688,35 +1710,30 @@ function calsys_save_settings() {
         calsys_admin_redirect('calsys-settings', 'settings_invalid_event_staff_type');
     }
     $settings['event_staff_type'] = $event_staff_type;
-    foreach ($old_settings['event_categories'] as $key => $label) {
-        if (isset($categories[$key])) {
-            continue;
-        }
-        $usage_result = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM " . calsys_table('events') . " WHERE category = %s",
-            $key
-        ));
-        if ($usage_result === null || $usage_result === false) {
+    $settings['event_categories'] = $categories;
+    $settings['removed_event_categories'] = $removed_categories;
+    $changed_program_category = false;
+    if (!isset($categories[$program_category])) {
+        if ($program_category !== $old_settings['calendar_display']['public_program_category'] ||
+            !isset($old_settings['event_categories'][$program_category])) {
             calsys_admin_redirect('calsys-settings', 'settings_invalid');
         }
-        if ((int) $usage_result > 0) {
-            // Handle both old string format and new array format
-            if (is_array($label)) {
-                $categories[$key] = $label;
-            } else {
-                $categories[$key] = array('label' => $label, 'color' => '#1d5f8a');
-            }
-        }
-    }
-    $settings['event_categories'] = $categories;
-    if (!isset($categories[$program_category])) {
-        calsys_admin_redirect('calsys-settings', 'settings_invalid');
+        $settings['calendar_display']['public_program_category'] = array_key_first($categories);
+        $changed_program_category = true;
     }
     update_option('calsys_settings', $settings);
     if (get_option('calsys_settings') !== $settings) {
         calsys_admin_redirect('calsys-settings', 'settings_invalid');
     }
-    calsys_admin_redirect('calsys-settings', $kept_in_use_type ? 'settings_saved_types_in_use' : 'settings_saved');
+    $notice = 'settings_saved';
+    if ($kept_in_use_type && $changed_program_category) {
+        $notice = 'settings_saved_types_and_program_category';
+    } elseif ($kept_in_use_type) {
+        $notice = 'settings_saved_types_in_use';
+    } elseif ($changed_program_category) {
+        $notice = 'settings_saved_program_category_changed';
+    }
+    calsys_admin_redirect('calsys-settings', $notice);
 }
 add_action('admin_post_calsys_save_settings', 'calsys_save_settings');
 
@@ -1789,6 +1806,9 @@ function calsys_admin_notice() {
         'equipment_disabled' => __('Equipment requests are disabled for room bookings. Please reload the form and try again.', 'community-calendar-study-rooms'),
         'settings_saved' => __('Calendar settings saved.', 'community-calendar-study-rooms'),
         'settings_saved_types_in_use' => __('Settings saved. Booking types used by existing entries were kept.', 'community-calendar-study-rooms'),
+        'settings_saved_program_category_changed' => __('Settings saved. Choose a new non-library program category under Calendar display; it was changed because the previous category was removed.', 'community-calendar-study-rooms'),
+        'settings_saved_types_and_program_category' => __('Settings saved. Booking types used by existing entries were kept. The non-library program category was changed because its previous category was removed; review it under Calendar display.', 'community-calendar-study-rooms'),
+        'settings_no_event_categories' => __('Settings were not saved. Keep at least one event category.', 'community-calendar-study-rooms'),
         'settings_invalid_event_staff_type' => __('Settings were not saved. Choose an available staff type for event copies before removing the selected type.', 'community-calendar-study-rooms'),
         'settings_invalid_hours' => __('Settings were not saved. Choose Open or Custom hours and enter valid opening and closing times, or clear the times for closed and unrestricted days. Check special dates for duplicates.', 'community-calendar-study-rooms'),
         'settings_invalid_email_templates' => __('Settings were not saved. Check the sender address, logo placement, template lengths and placeholders. Approval and denial messages must include {message} or {comment}.', 'community-calendar-study-rooms'),

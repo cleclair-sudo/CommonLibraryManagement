@@ -296,7 +296,8 @@ function calsys_calendar_toolbar($month, $calendar_type, $view, $access_action, 
 function calsys_calendar_entry_style($event, $settings) {
     $color = calsys_calendar_entry_color($event->calendar_type ?? 'event', $event->entry_type ?? '', $event->room_color ?? '', $event->category_color ?? '');
     $text = calsys_calendar_entry_text_color($color);
-    $background = $color;
+    $readable_color = calsys_calendar_readable_color($color, $text);
+    $background = $readable_color;
     $type = $event->entry_type ?? '';
     $calendar_type = $event->calendar_type ?? 'event';
     $mode = 'background';
@@ -311,7 +312,7 @@ function calsys_calendar_entry_style($event, $settings) {
     }
     if ($mode === 'text') {
         $background = $text;
-        $text = $color;
+        $text = $readable_color;
     }
     return '--calsys-entry-color: ' . $color . '; --calsys-entry-background: ' . $background . '; --calsys-entry-text: ' . $text;
 }
@@ -1238,11 +1239,14 @@ function calsys_staff_type_sql() {
     return $wpdb->prepare(" AND entry_type IN ($placeholders)", $types);
 }
 
-function calsys_event_category_sql($column = 'e.category') {
+function calsys_event_category_sql($column = 'e.category', $use_selection = true) {
     global $wpdb;
-    $categories = calsys_selected_event_categories();
+    $categories = $use_selection ? calsys_selected_event_categories() : array();
     if (!$categories) {
-        return '';
+        $categories = array_keys(calsys_event_categories());
+    }
+    if (!$categories) {
+        return ' AND 1=0';
     }
     $placeholders = implode(', ', array_fill(0, count($categories), '%s'));
     return $wpdb->prepare(" AND $column IN ($placeholders)", $categories);

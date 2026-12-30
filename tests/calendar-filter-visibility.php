@@ -46,10 +46,18 @@ expect($categories['adult']['hide_public_filter'] === 0 && $categories['closed']
 expect(calsys_settings_categories(array(
     array('key' => 'closed', 'label' => 'Closed', 'color' => '#654321', 'hide_public_filter' => array('1')),
 )) === false, 'Invalid filter visibility values must be rejected');
+$restored = calsys_settings_categories(array(
+    array('key' => '', 'label' => 'Teen Programs', 'color' => '#123456'),
+), array('teen' => 'Teen Programs'));
+expect(isset($restored['teen']), 'Recreating a renamed category must restore its original identifier');
+$different = calsys_settings_categories(array(
+    array('key' => '', 'label' => 'Teen', 'color' => '#123456'),
+), array('teen' => 'Teen Programs'));
+expect(isset($different['teen_2']), 'A different category must not reuse a removed category identifier');
 
 $is_admin = false;
 $_GET = array('calsys_category' => array('closed'));
-expect(calsys_selected_event_categories() === array() && calsys_event_category_sql() === '',
+expect(calsys_selected_event_categories() === array() && calsys_event_category_sql() === " AND e.category IN ('adult', 'closed')",
     'An old public link with only a hidden category must not filter events');
 $_GET['calsys_category'][] = 'adult';
 expect(calsys_selected_event_categories() === array('adult') && calsys_event_category_sql() === " AND e.category IN ('adult')",
@@ -57,6 +65,14 @@ expect(calsys_selected_event_categories() === array('adult') && calsys_event_cat
 $is_admin = true;
 expect(calsys_selected_event_categories() === array('closed', 'adult'),
     'Staff dashboard filters must continue accepting categories hidden from the public');
+unset($categories['closed']);
+$_GET = array();
+expect(calsys_event_category_sql() === " AND e.category IN ('adult')" &&
+    calsys_event_category_sql('category', false) === " AND category IN ('adult')",
+    'Removed categories must be excluded from calendars and the subscription feed');
+$categories['closed'] = array('label' => 'Closed');
+expect(calsys_event_category_sql() === " AND e.category IN ('adult', 'closed')",
+    'Restored categories must be included in calendars again');
 $equipment_calls = array();
 $date = new DateTimeImmutable('2026-11-12', wp_timezone());
 $entries = array(

@@ -150,6 +150,18 @@ function calsys_save_event($frontend = false) {
     $category = sanitize_key(wp_unslash($_POST['category'] ?? 'adult'));
     $categories = calsys_event_categories();
     $event_id = absint($_POST['event_id'] ?? 0);
+    $valid_category = isset($categories[$category]);
+    if (!$valid_category && $event_id) {
+        $saved_category = $wpdb->get_var($wpdb->prepare(
+            "SELECT category FROM " . calsys_table('events') . " WHERE id = %d",
+            $event_id
+        ));
+        if ($wpdb->last_error) {
+            error_log('CommonCalendar: unable to load event category: ' . $wpdb->last_error);
+            calsys_action_redirect($frontend, 'calsys-events', 'invalid');
+        }
+        $valid_category = is_string($saved_category) && $category === $saved_category;
+    }
     if (isset($_POST['create_room_booking']) && $_POST['create_room_booking'] !== '1') {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }
@@ -268,7 +280,7 @@ function calsys_save_event($frontend = false) {
     $until = sanitize_text_field(wp_unslash($_POST['recurrence_until'] ?? ''));
 
     if ($title === '' || strlen($title) > 200 || !$starts_at || !$ends_at || $ends_at <= $starts_at ||
-        !in_array($status, array('draft', 'published'), true) || !isset($categories[$category]) ||
+        !in_array($status, array('draft', 'published'), true) || !$valid_category ||
         ($event_id && isset($_POST['recurring']))) {
         calsys_action_redirect($frontend, 'calsys-events', 'invalid');
     }

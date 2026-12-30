@@ -1159,6 +1159,7 @@ function calsys_get_settings() {
         'staff_types' => $defaults['staff_types'],
         'event_staff_type' => $defaults['event_staff_type'],
         'event_categories' => $defaults['event_categories'],
+        'removed_event_categories' => array(),
         'booking_rules' => $defaults['booking_rules'],
         'room_approval_required' => $defaults['room_approval_required'],
         'room_equipment_enabled' => $defaults['room_equipment_enabled'],
@@ -1246,6 +1247,16 @@ function calsys_get_settings() {
         }
         if (!$settings['event_categories']) {
             $settings['event_categories'] = $defaults['event_categories'];
+        }
+    }
+    if (isset($saved['removed_event_categories']) && is_array($saved['removed_event_categories'])) {
+        foreach ($saved['removed_event_categories'] as $key => $label) {
+            if (is_string($key) && sanitize_key($key) === $key && $key !== '' && is_string($label)) {
+                $label = sanitize_text_field($label);
+                if ($label !== '' && strlen($label) <= 60 && !isset($settings['event_categories'][$key])) {
+                    $settings['removed_event_categories'][$key] = $label;
+                }
+            }
         }
     }
 
@@ -1674,7 +1685,7 @@ function calsys_calendar_entry_color($calendar_type, $entry_type = '', $room_col
     return $settings['calendar_colors']['events'];
 }
 
-function calsys_calendar_entry_text_color($color) {
+function calsys_calendar_color_luminance($color) {
     $hex = ltrim($color, '#');
     if (strlen($hex) === 3) {
         $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
@@ -1684,8 +1695,54 @@ function calsys_calendar_entry_text_color($color) {
         $channel = hexdec(substr($hex, $offset, 2)) / 255;
         $channels[] = $channel <= 0.04045 ? $channel / 12.92 : pow(($channel + 0.055) / 1.055, 2.4);
     }
-    $luminance = 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+}
+
+function calsys_calendar_entry_text_color($color) {
+    $luminance = calsys_calendar_color_luminance($color);
     return ($luminance + 0.05) / 0.05 >= 1.05 / ($luminance + 0.05) ? '#000000' : '#ffffff';
+}
+
+function calsys_calendar_readable_color($color, $contrast) {
+    static $adjusted = array();
+    $key = $color . ':' . $contrast;
+    if (isset($adjusted[$key])) {
+        return $adjusted[$key];
+    }
+    $luminance = calsys_calendar_color_luminance($color);
+    $ratio = $contrast === '#000000' ? ($luminance + 0.05) / 0.05 : 1.05 / ($luminance + 0.05);
+    if ($ratio >= 7) {
+        return $adjusted[$key] = $color;
+    }
+
+    $hex = ltrim($color, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $channels = array(hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2)));
+    $target = $contrast === '#000000' ? 255 : 0;
+    $low = 0;
+    $high = 255;
+    while ($low < $high) {
+        $step = intdiv($low + $high, 2);
+        $rgb = array();
+        foreach ($channels as $channel) {
+            $rgb[] = (int) round($channel + ($target - $channel) * $step / 255);
+        }
+        $candidate = sprintf('#%02x%02x%02x', $rgb[0], $rgb[1], $rgb[2]);
+        $luminance = calsys_calendar_color_luminance($candidate);
+        $ratio = $contrast === '#000000' ? ($luminance + 0.05) / 0.05 : 1.05 / ($luminance + 0.05);
+        if ($ratio >= 7) {
+            $high = $step;
+        } else {
+            $low = $step + 1;
+        }
+    }
+    foreach ($channels as &$channel) {
+        $channel = (int) round($channel + ($target - $channel) * $low / 255);
+    }
+    unset($channel);
+    return $adjusted[$key] = sprintf('#%02x%02x%02x', $channels[0], $channels[1], $channels[2]);
 }
 
 /** Prevents caching calendar pages whose content depends on staff permissions. */

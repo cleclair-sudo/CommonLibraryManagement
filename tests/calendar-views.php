@@ -79,6 +79,8 @@ function checked($value) { if ($value) { echo 'checked'; } }
 function selected($value, $expected) { if ($value === $expected) { echo 'selected'; } }
 function sanitize_html_class($value) { return preg_replace('/[^a-zA-Z0-9_-]/', '', $value); }
 function calsys_calendar_entry_color() { return '#123456'; }
+function calsys_calendar_entry_text_color() { return '#ffffff'; }
+function calsys_calendar_readable_color($color) { return $color; }
 function calsys_show_public_category_labels() { return true; }
 function wp_strip_all_tags($value, $remove_breaks = false) { return strip_tags($value); }
 class CalendarTestDatabase {
